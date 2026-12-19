@@ -1,0 +1,118 @@
+"""Host driver for the in-network evidence check (WI-5; R1.13-R1.17, R1.52).
+
+    python netcheck.py --sha <commit> [--repo C:/ws/result] [--seed 9301] [--kill-day 90]
+
+Clones the repository at ``sha``, builds ``stage-1/``, starts it with the
+spec's limits (2 CPU, 3 GiB, -e PORT) on a private Docker network, and runs
+probe.py from df-harness-runner:latest on that network:
+
+1. start to first healthy response (< 60 s), timed from inside the network;
+2. a largest-size world_1 quarter with 50-request bursts, all under 1 s;
+3. ``docker kill -s KILL`` then ``docker start`` mid-quarter: every acknowledged
+   response and idempotent replay must survive, and the quarter must finish.
+
+Results land in ``run-<sha12>/``. Run it under
+``python factory/tools/bg.py run --lock heavy --timeout 3000 -- ...``.
+Every container, network and image it creates is named ``designer-*`` and
+removed at the end.
+"""
+
+import argparse
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+INSTRUMENTS = "C:/ws/instruments"
+RUNNER = "df-harness-runner:latest"
+NETWORK = "designer-net"
+SERVICE = "designer-svc"
+PORT = 8080
+HOST_PORT = 18300
+
+
+def sh(*cmd, check=True, timeout=900) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, check=check, timeout=timeout, capture_output=True, text=True)
+
+
+def runner(work: pathlib.Path, *args, name: str) -> subprocess.Popen:
+    return subprocess.Popen([
+        "docker", "run", "--rm", "--name", name, "--network", NETWORK,
+        "-v", f"{INSTRUMENTS}:/instruments:ro", "-v", f"{HERE.as_posix()}:/probe:ro",
+        "-v", f"{work.as_posix()}:/work", RUNNER,
+        "python", "/probe/probe.py", *args, "--base", f"http://{SERVICE}:{PORT}",
+    ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+
+def cleanup(image: str) -> None:
+    for cmd in (("docker", "rm", "-f", SERVICE, "designer-probe-health", "designer-probe-play"),
+                ("docker", "network", "rm", NETWORK), ("docker", "image", "rm", "-f", image)):
+        sh(*cmd, check=False)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sha", required=True)
+    parser.add_argument("--repo", default="C:/ws/result")
+    parser.add_argument("--seed", type=int, default=9301)
+    parser.add_argument("--kill-day", type=int, default=90)
+    args = parser.parse_args()
+
+    work = HERE / f"run-{args.sha[:12]}"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    image = f"designer-exposure:{args.sha[:12]}"
+    report = {"sha": args.sha, "image": image}
+    clone = pathlib.Path(tempfile.mkdtemp(prefix="designer-clone-"))
+    try:
+        sh("git", "clone", "-q", "--no-checkout", args.repo, str(clone))
+        sh("git", "-C", str(clone), "checkout", "-q", args.sha)
+        started = time.monotonic()
+        sh("docker", "build", "-q", "-t", image, str(clone / "stage-1"), timeout=900)
+        report["build_s"] = round(time.monotonic() - started, 1)
+
+        sh("docker", "rm", "-f", SERVICE, check=False)
+        sh("docker", "network", "create", NETWORK, check=False)
+        started = time.monotonic()
+        sh("docker", "run", "-d", "--name", SERVICE, "--network", NETWORK, "--cpus", "2",
+           "--memory", "3g", "-e", f"PORT={PORT}", "-p", f"127.0.0.1:{HOST_PORT}:{PORT}", image)
+        health = runner(work, "health", name="designer-probe-health")
+        health.communicate(timeout=120)
+        report["cold_start_upper_bound_s"] = round(time.monotonic() - started, 2)
+        report["health"] = json.loads((work / "health.json").read_text())
+
+        play = runner(work, "play", "--seed", str(args.seed), "--kill-day", str(args.kill_day),
+                      name="designer-probe-play")
+        while play.poll() is None and not (work / "kill-now").exists():
+            time.sleep(0.05)
+        if play.poll() is None:
+            sh("docker", "kill", "-s", "KILL", SERVICE)
+            sh("docker", "start", SERVICE)
+            (work / "restarted").write_text("1", encoding="utf-8")
+        output, _ = play.communicate(timeout=3000)
+        (work / "probe.log").write_text(output, encoding="utf-8")
+        report["memory"] = sh("docker", "stats", "--no-stream", "--format", "{{.MemUsage}}",
+                              SERVICE, check=False).stdout.strip()
+        report["play"] = json.loads((work / "play.json").read_text()) \
+            if (work / "play.json").exists() else {"ok": False, "problems": [output[-2000:]]}
+        report["service_log_tail"] = sh("docker", "logs", "--tail", "40", SERVICE,
+                                        check=False).stdout[-4000:]
+    finally:
+        cleanup(image)
+        shutil.rmtree(clone, ignore_errors=True)
+
+    report["ok"] = bool(report.get("health", {}).get("ok")) and bool(report.get("play", {}).get("ok"))
+    (work / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    play = report.get("play", {})
+    print(json.dumps({"ok": report["ok"], "health_s": report.get("health", {}).get("start_to_healthy_s"),
+                      "restart_s": play.get("restart_to_healthy_s"), "slowest_s": play.get("slowest_any_s"),
+                      "replayed": play.get("replayed_after_kill"), "problems": play.get("problems")}))
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
