@@ -1,0 +1,10 @@
+{"scenario": "seed-301", "group": "default", "control": 53154350, "candidate": 36827903, "broken": null, "slowest_s": 0.023568199947476387}
+{"scenario": "seed-302", "group": "default", "control": 78858652, "candidate": 47210941, "broken": null, "slowest_s": 0.02262719999998808}
+{"scenario": "seed-303", "group": "default", "control": 62589056, "candidate": 34332491, "broken": null, "slowest_s": 0.04741990007460117}
+{"scenario": "seed-304", "group": "default", "control": 81405676, "candidate": 53508902, "broken": null, "slowest_s": 0.026335699949413538}
+{"scenario": "seed-305", "group": "default", "control": 78118963, "candidate": 46711173, "broken": null, "slowest_s": 0.02169560012407601}
+{"scenario": "seed-306", "group": "default", "control": 61873445, "candidate": 41682145, "broken": null, "slowest_s": 0.03259049984626472}
+{"scenario": "seed-307", "group": "default", "control": 64057551, "candidate": 41074435, "broken": null, "slowest_s": 0.023398400051519275}
+{"scenario": "seed-308", "group": "default", "control": 71474615, "candidate": 38139042, "broken": null, "slowest_s": 0.029648100025951862}
+{"scenario": "seed-309", "group": "default", "control": 69534009, "candidate": 41096405, "broken": null, "slowest_s": 0.04112359997816384}
+{"scenario": "seed-310", "group": "default", "control": 57368492, "candidate": 38456971, "broken": null, "slowest_s": 0.02165639982558787}

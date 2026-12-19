@@ -1,0 +1,21 @@
+{
+  "n": 10,
+  "broken": 0,
+  "broken_reasons": [],
+  "score_mean": 37.94,
+  "score_by_group": {
+    "default": 37.94
+  },
+  "score_min": 30.7,
+  "gain_mean_raw": 0.379482,
+  "wins": 10,
+  "ties": 0,
+  "losses": 0,
+  "slowest_s_max": 0.04741990007460117,
+  "latency_limit": null,
+  "latency_headroom": null,
+  "over_latency_limit": null,
+  "baseline_score_mean": null,
+  "delta_vs_baseline": null,
+  "regressed_vs_baseline": null
+}
