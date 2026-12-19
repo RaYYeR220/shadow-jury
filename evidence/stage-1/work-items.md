@@ -7,7 +7,7 @@ File ownership this round is disjoint: Engineer `stage-1/app/**` + `evidence/adr
 |----|-------|-------|--------------|--------|
 | WI-1 | Engineer | ADR 0001: stack and service shape (`evidence/adr/0001-stack.md`) | R1.3, R1.5, R1.6, R1.8, R1.19 | done acbb40b (merged c894d9e) |
 | WI-2 | Engineer | Counter service `stage-1/app/__init__.py`, `stage-1/app/server.py` (`python -m app.server`) | R1.4, R1.5, R1.9–R1.23 | done db472b1 (merged 5cb3ee3) |
-| WI-3 | Optimizer | `stage-1/Dockerfile` + `.dockerignore` (excludes `verify/`), `evidence/optimizer/stage-1/load_check.py` (R-4) (concurrency, latency, limits, offline start) | R1.1, R1.5, R1.6, R1.7, R1.8, R1.16, R1.19 | Dockerfile c19f501 merged bf687ef; load-check evidence pending |
+| WI-3 | Optimizer | `stage-1/Dockerfile` + `.dockerignore` (excludes `verify/`), `evidence/optimizer/stage-1/load_check.py` (R-4) (concurrency, latency, limits, offline start) | R1.1, R1.5, R1.6, R1.7, R1.8, R1.16, R1.19 | done; load check 11/11 PASS (cb5dc35) |
 | WI-4 | Designer | `stage-1/RUN.md` (one command builds+starts), `evidence/design/stage-1/contract_check.py` (R-4) (endpoint contract) | R1.1, R1.2, R1.10–R1.22 | done 866304b; contract 31/31 PASS on ed3fc21 container |
 
 Acceptance criteria per requirement: see the ledger column of the same name (quoted in full in each handoff).
