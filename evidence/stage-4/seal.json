@@ -1,0 +1,23 @@
+{
+  "stage": 4,
+  "versions": [
+    {
+      "version": 1,
+      "created_utc": "2026-12-19T19:27:46Z",
+      "note": "v1: by amounts, rejections (0,-1,strings,fractions) with 400 and no move, amount bursts 1..20 = 210 with prefix-sum check, host + docker-network",
+      "files": [
+        {
+          "path": "by_suite.py",
+          "sha256": "0dcbe37f3473c96ff814d82fa876b20257130fc39c8f3c7f814cd413d088c98c",
+          "bytes": 13795
+        },
+        {
+          "path": "run_gate.py",
+          "sha256": "dc32b5a3086d2378f09938f81fc0ac9bbb118e32798b6690bd8d54ffd7b2710a",
+          "bytes": 5980
+        }
+      ],
+      "digest": "6b04e686ab9a8e0dd7827ea989ce297c953d5ea92765dcf2b8b362a34ebb6d76"
+    }
+  ]
+}
