@@ -15,7 +15,9 @@ Acceptance criteria per requirement: see the ledger column of the same name (quo
 ## Blocked-on
 - Seal: on main 600aa0e (cleared).
 - WI-4 container run: unblocked, forwarded at bf687ef.
-- Candidate 1: bf687ef sent to Examiner; awaiting [VERDICT].
+- Candidate 1: bf687ef superseded by seal v2.
+- Candidate 2: b3eeb08 FAIL (gate faults only: external --out pre-created; author-only integrity vs merges). Product findings: none. No rework round charged.
+- Candidate 3: after merging gate v2 (60940b7).
 
 ## Rework / retry budget
 (none yet)
