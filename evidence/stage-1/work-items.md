@@ -27,3 +27,12 @@ Base: `main` (seal pending). Ledger: `evidence/stage-1/ledger.md`. Rulings: `evi
 
 ## Carry-forward notes
 - Latency margin (Optimizer WI-4 follow-up, d46036a): worst answer 0.14 s; GC full passes up to 55 ms and a deep copy of state per plan. Candidate items for stage 2: gc.freeze() after reset/recover/import, no deep copy into the planner.
+
+## Rework (from seal v5, finding F1-1)
+| WI | owner | title | requirements | files | status |
+|----|-------|-------|--------------|-------|--------|
+| WI-7 | Engineer | Export ≤0.5 s, import ≤3 s at full volume (F1-1); rework round 1/2 | R1.16, R1.53 | Engineer's core files | assigned |
+| WI-8 | Optimizer | Planner gain on small/wide families; 0 broken | R1.49, R1.4, R1.5 | `stage-1/app/planner.py`, tests | assigned |
+| WI-9 | Designer | In-network full-volume timing probe for export/reset/import | R1.16 | `evidence/designer/stage-1/` | assigned |
+- Seal v5 merged at 5284bef. C2 fb7bb5b superseded (carries seal v4).
+- Blocked-on: next candidate ← WI-7 (+ WI-8 if it lands in time).
