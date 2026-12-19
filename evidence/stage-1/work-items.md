@@ -5,8 +5,8 @@ File ownership this round is disjoint: Engineer `stage-1/app/**` + `evidence/adr
 
 | WI | owner | title | requirements | status |
 |----|-------|-------|--------------|--------|
-| WI-1 | Engineer | ADR 0001: stack and service shape (`evidence/adr/0001-stack.md`) | R1.3, R1.5, R1.6, R1.8, R1.19 | assigned |
-| WI-2 | Engineer | Counter service `stage-1/app/__init__.py`, `stage-1/app/server.py` (`python -m app.server`) | R1.4, R1.5, R1.9–R1.23 | assigned (product: after seal) |
+| WI-1 | Engineer | ADR 0001: stack and service shape (`evidence/adr/0001-stack.md`) | R1.3, R1.5, R1.6, R1.8, R1.19 | done acbb40b (merged c894d9e) |
+| WI-2 | Engineer | Counter service `stage-1/app/__init__.py`, `stage-1/app/server.py` (`python -m app.server`) | R1.4, R1.5, R1.9–R1.23 | built, uncommitted; tests merged c894d9e; waiting on seal |
 | WI-3 | Optimizer | `stage-1/Dockerfile` + `.dockerignore` (excludes `verify/`), `evidence/optimizer/stage-1/load_check.py` (R-4) (concurrency, latency, limits, offline start) | R1.1, R1.5, R1.6, R1.7, R1.8, R1.16, R1.19 | assigned (product: after seal) |
 | WI-4 | Designer | `stage-1/RUN.md` (one command builds+starts), `evidence/design/stage-1/contract_check.py` (R-4) (endpoint contract) | R1.1, R1.2, R1.10–R1.22 | assigned (product: after seal) |
 
