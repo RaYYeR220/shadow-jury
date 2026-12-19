@@ -1,8 +1,9 @@
-"""HTTP API for the shared counter (stage 1). Run as `python -m app.server`."""
+"""HTTP API and page for the shared counter (stage 2). Run as `python -m app.server`."""
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from app.assets import Assets
 from app.counter import Counter
 
 MAX_BODY = 64 * 1024
@@ -28,7 +29,48 @@ def parse_reset_value(raw: bytes) -> int:
     return value
 
 
-def make_handler(counter: Counter):
+def build_routes(counter: Counter, assets: Assets) -> dict:
+    """Path -> {method: action(handler, body)}; built once, so a request does one dict lookup."""
+
+    def health(h, body):
+        h.send_json(200, {"status": "ok"})
+
+    def read(h, body):
+        h.send_json(200, {"value": counter.read()})
+
+    def increment(h, body):
+        h.send_json(200, {"value": counter.increment()})
+
+    def reset(h, body):
+        counter.reset(parse_reset_value(body))
+        h.send(204)
+
+    def no_content(h, body):
+        h.send(204)
+
+    def static(data: bytes, content_type: str):
+        return lambda h, body: h.send(200, data, content_type)
+
+    routes = {
+        "/health": {"GET": health},
+        "/counter": {"GET": read},
+        "/counter/increment": {"POST": increment},
+        "/_test/reset": {"POST": reset},
+        "/favicon.ico": {"GET": no_content},
+    }
+    if assets.page is not None:
+        page = assets.page
+
+        def index(h, body):
+            h.send(200, page.render(counter.read()), "text/html; charset=utf-8")
+
+        routes["/"] = routes["/index.html"] = {"GET": index}
+    for url, (data, content_type) in assets.files.items():
+        routes[url] = {"GET": static(data, content_type)}
+    return routes
+
+
+def make_handler(routes: dict):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "counter"
@@ -51,45 +93,36 @@ def make_handler(counter: Counter):
                 raise BadRequest("bad Content-Length")
             return self.rfile.read(n)
 
-        def _send(self, status: int, data: bytes = b"", content_type: str = "") -> None:
+        def send(self, status: int, data: bytes = b"", content_type: str = "") -> None:
             self.send_response(status)
             if content_type:
                 self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")  # a reload always shows the server's current value
             self.end_headers()
             if data:
                 self.wfile.write(data)
 
-        def _json(self, status: int, doc) -> None:
-            self._send(status, json.dumps(doc, separators=(",", ":")).encode(), "application/json")
-
-        def _reset(self, body: bytes) -> None:
-            counter.reset(parse_reset_value(body))
-            self._send(204)
+        def send_json(self, status: int, doc) -> None:
+            self.send(status, json.dumps(doc, separators=(",", ":")).encode(), "application/json")
 
         def _route(self, method: str) -> None:
             try:
                 body = self._read_body()
             except BadRequest as exc:
                 self.close_connection = True  # framing unknown: do not reuse the connection
-                self._json(400, {"error": str(exc)})
+                self.send_json(400, {"error": str(exc)})
                 return
-            routes = {
-                "/health": {"GET": lambda: self._json(200, {"status": "ok"})},
-                "/counter": {"GET": lambda: self._json(200, {"value": counter.read()})},
-                "/counter/increment": {"POST": lambda: self._json(200, {"value": counter.increment()})},
-                "/_test/reset": {"POST": lambda: self._reset(body)},
-            }
             methods = routes.get(self.path.split("?", 1)[0])
             if methods is None:
-                self._json(404, {"error": "not found"})
+                self.send_json(404, {"error": "not found"})
             elif method not in methods:
-                self._json(405, {"error": "method not allowed"})
+                self.send_json(405, {"error": "method not allowed"})
             else:
                 try:
-                    methods[method]()
+                    methods[method](self, body)
                 except BadRequest as exc:
-                    self._json(400, {"error": str(exc)})
+                    self.send_json(400, {"error": str(exc)})
 
         def do_GET(self):
             self._route("GET")
@@ -114,8 +147,9 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 512
 
 
-def build_server(host: str, port: int, counter: Counter) -> Server:
-    return Server((host, port), make_handler(counter))
+def build_server(host: str, port: int, counter: Counter, assets: Assets | None = None) -> Server:
+    routes = build_routes(counter, Assets() if assets is None else assets)
+    return Server((host, port), make_handler(routes))
 
 
 def main() -> None:
