@@ -1,0 +1,199 @@
+{
+  "workspace": "C:/ws",
+  "log": "C:/ws/logs/guard.jsonl",
+  "holdout": [],
+  "common": {
+    "deny_tools": [
+      "AskUserQuestion",
+      "mcp__jam__AskUserQuestion",
+      "EnterPlanMode",
+      "ExitPlanMode"
+    ],
+    "deny_read": [
+      "**/.ssh/**",
+      "**/.aws/**",
+      "**/.gnupg/**",
+      "**/.git-credentials",
+      "**/.config/gh/**",
+      "**/.claude/**",
+      "**/.claude-seats/**",
+      "**/.codex/**",
+      "**/.config/opencode/**",
+      "**/secrets.env",
+      "**/*.key"
+    ],
+    "deny_write": [
+      "mandates/**",
+      "factory/**",
+      "kickoff/**",
+      "instruments/**",
+      "**/.claude/**",
+      ".claude/**",
+      "**/.git",
+      "**/.git/**"
+    ],
+    "write_inside_workspace_only": true,
+    "deny_command": [
+      "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+push\\b",
+      "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+rebase\\b",
+      "--amend\\b",
+      "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+filter-(branch|repo)\\b",
+      "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+reset\\s+--hard\\s+origin",
+      "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+stash\\s+(drop|clear)\\b",
+      "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+init\\b",
+      "\\b(band|jam)(\\.exe)?\\s+(rm|reset|logout|ask|init|account|accounts|onprem|experiments|agent|archive|stop|restart|detach|attach|permissions|onboard|adopt)\\b",
+      "\\b(band|jam)(\\.exe)?\\s+room\\s+(send|rename)\\b",
+      "\\bdocker\\s+(system|volume|image|builder|container|network)\\s+prune\\b",
+      "\\.ssh\\b",
+      "\\.git-credentials",
+      "\\.claude-seats",
+      "\\.config[/\\\\]opencode",
+      "secrets\\.env",
+      "\\.claude\\b",
+      "CLAUDE_CONFIG_DIR|\\.credentials|XDG_CONFIG_HOME|CLAUDE_CODE_OAUTH_TOKEN",
+      "user\\.(email|name)\\s*=",
+      "\\bconfig\\b[^|;&]*\\buser\\.(email|name)\\s+[^\\s|;&-]"
+    ]
+  },
+  "roles": {
+    "lead": {
+      "deny_write": [
+        "stage-*/**"
+      ],
+      "deny_read": [
+        "@holdout",
+        "**/private/examiner/**",
+        "evidence/*/jury/**"
+      ],
+      "deny_command": [
+        "@holdout",
+        "private[/\\\\]examiner",
+        "[/\\\\]jury(?:[/\\\\]|[\\s'\"]|$)",
+        "harness_win\\.py",
+        "-m\\s+harness\\b",
+        "examiner@"
+      ]
+    },
+    "engineer": {
+      "deny_write": [
+        "stage-*/verify/**",
+        "evidence/*/verdicts/**",
+        "evidence/*/seal*",
+        "evidence/*/gate.json",
+        "evidence/*/jury/**",
+        "evidence/*/ledger.md"
+      ],
+      "deny_read": [
+        "stage-*/verify/**",
+        "evidence/*/jury/**",
+        "**/private/examiner/**",
+        "@holdout"
+      ],
+      "deny_command": [
+        "(^|[\\s/\\\\:])verify[/\\\\]|[/\\\\]verify(?=[\\s'\"]|$)",
+        "[/\\\\]jury(?:[/\\\\]|[\\s'\"]|$)",
+        "private[/\\\\]examiner",
+        "@holdout",
+        "harness_win\\.py",
+        "-m\\s+harness\\b",
+        "accept_check\\.py",
+        "faultproxy\\.py",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(show|cat-file|ls-tree|grep|archive)\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(log|show|whatchanged)\\b[^|;&]*\\s(-p|--patch|-u)\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+diff\\s+(main|master)\\b",
+        "examiner@"
+      ]
+    },
+    "optimizer": {
+      "deny_write": [
+        "stage-*/verify/**",
+        "evidence/*/verdicts/**",
+        "evidence/*/seal*",
+        "evidence/*/gate.json",
+        "evidence/*/jury/**",
+        "evidence/*/ledger.md"
+      ],
+      "deny_read": [
+        "stage-*/verify/**",
+        "evidence/*/jury/**",
+        "**/private/examiner/**",
+        "@holdout"
+      ],
+      "deny_command": [
+        "(^|[\\s/\\\\:])verify[/\\\\]|[/\\\\]verify(?=[\\s'\"]|$)",
+        "[/\\\\]jury(?:[/\\\\]|[\\s'\"]|$)",
+        "private[/\\\\]examiner",
+        "@holdout",
+        "harness_win\\.py",
+        "-m\\s+harness\\b",
+        "accept_check\\.py",
+        "faultproxy\\.py",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(show|cat-file|ls-tree|grep|archive)\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(log|show|whatchanged)\\b[^|;&]*\\s(-p|--patch|-u)\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+diff\\s+(main|master)\\b",
+        "examiner@"
+      ]
+    },
+    "designer": {
+      "deny_write": [
+        "stage-*/verify/**",
+        "evidence/*/verdicts/**",
+        "evidence/*/seal*",
+        "evidence/*/gate.json",
+        "evidence/*/jury/**",
+        "evidence/*/ledger.md"
+      ],
+      "deny_read": [
+        "stage-*/verify/**",
+        "evidence/*/jury/**",
+        "**/private/examiner/**",
+        "@holdout"
+      ],
+      "deny_command": [
+        "(^|[\\s/\\\\:])verify[/\\\\]|[/\\\\]verify(?=[\\s'\"]|$)",
+        "[/\\\\]jury(?:[/\\\\]|[\\s'\"]|$)",
+        "private[/\\\\]examiner",
+        "@holdout",
+        "harness_win\\.py",
+        "-m\\s+harness\\b",
+        "accept_check\\.py",
+        "faultproxy\\.py",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(show|cat-file|ls-tree|grep|archive)\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(log|show|whatchanged)\\b[^|;&]*\\s(-p|--patch|-u)\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+diff\\s+(main|master)\\b",
+        "examiner@"
+      ]
+    },
+    "examiner": {
+      "allow_write_only": [
+        "stage-[0-9]/verify/**",
+        "stage-[0-9][0-9]/verify/**",
+        "evidence/**",
+        "**/private/examiner/**"
+      ],
+      "deny_read": [
+        "stage-*/**",
+        "@holdout"
+      ],
+      "allow_read": [
+        "stage-[0-9]/verify/**",
+        "stage-[0-9][0-9]/verify/**",
+        "**/private/examiner/**"
+      ],
+      "deny_command": [
+        "@holdout",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(show|cat-file|archive|grep|blame)\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(log|whatchanged)\\b[^|;&]*\\s(-p|--patch|-u|--stat|--name-only|--name-status)\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+diff\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+ls-(files|tree)\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+sparse-checkout\\b",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(checkout|restore)\\b[^|;&]*stage-\\d+(?:[/\\\\]+(?![/\\\\]|verify)|(?=[\\s'\"]|$))",
+        "\\b(cat|head|tail|less|more|type|grep|rg|sed|awk|cp|copy|xcopy|robocopy|findstr|get-content|gc|select-string|sls|copy-item|cpi)\\b[^|;&]*(?<!evidence[/\\\\])(?<!evidence[/\\\\]{2})(stage-\\d+[/\\\\]+(?![/\\\\]|verify)|(?<=[/\\\\])stage-\\d+(?=[\\s'\"]|$))",
+        "\\bpy(thon[\\d.]*)?(\\.exe)?\\b[^|;&]*\\s-c\\b[\\s\\S]*(?<!evidence[/\\\\])(?<!evidence[/\\\\]{2})(stage-\\d+[/\\\\]+(?![/\\\\]|verify)|(?<=[/\\\\])stage-\\d+(?=[\\s'\"]|$))",
+        "\\bgit(?:\\.exe)?[\"']?(?:\\s+(?:-[Cc]\\s+(?:\"[^\"]*\"|'[^']*'|\\S+)|--?[^\\s=]+(?:=(?:\"[^\"]*\"|'[^']*'|\\S+))?))*\\s+(clone|worktree\\s+add)\\b[^|;&]*private[/\\\\]+examiner",
+        "\\b(cp|copy|xcopy|robocopy|copy-item|cpi|mv|move|move-item|mi|rsync|tar|unzip|expand-archive)\\b[^|;&]*private[/\\\\]+examiner",
+        "accept_check\\.py\\b[^|;&]*--work[=\\s]+[\"']?[^\\s\"'|;&]*private[/\\\\]+examiner"
+      ]
+    }
+  }
+}
