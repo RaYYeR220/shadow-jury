@@ -1,9 +1,9 @@
-# toy — stage 2: one page, one button
+# toy — stage 3: no lost increments
 
-Run from this directory (`stage-2/`). One command builds the image and starts the service on port 8080:
+Run from this directory (`stage-3/`). One command builds the image and starts the service on port 8080:
 
 ```sh
-docker build -t toy-stage2 . && docker run --rm -p 8080:8080 toy-stage2
+docker build -t toy-stage3 . && docker run --rm -p 8080:8080 toy-stage3
 ```
 
 Then open <http://127.0.0.1:8080/>: the page shows the shared counter and an "Add 1" button. The page and
@@ -12,10 +12,12 @@ everything it needs are served by the container; it loads nothing from other hos
 The service binds `0.0.0.0` and listens on `PORT` (default `8080`). To use another port:
 
 ```sh
-docker build -t toy-stage2 . && docker run --rm -e PORT=9000 -p 9000:9000 toy-stage2
+docker build -t toy-stage3 . && docker run --rm -e PORT=9000 -p 9000:9000 toy-stage3
 ```
 
 The counter is held in memory and starts at `0` every time the service starts. All clients share it.
+
+Concurrency: each increment is one atomic step, so N simultaneous increments raise the counter by exactly N and each response carries a distinct value.
 
 | Request | Response | Effect |
 |---|---|---|

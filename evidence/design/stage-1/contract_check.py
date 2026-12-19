@@ -16,6 +16,7 @@ import http.client
 import json
 import random
 import sys
+import time
 import urllib.parse
 
 REQUEST_TIMEOUT_S = 5.0
@@ -36,6 +37,27 @@ class Response:
             return None
 
 
+PORTS_EXHAUSTED = 10048  # WSAEADDRINUSE: this machine ran out of ephemeral client ports
+
+
+def connect(host: str, port: int, timeout: float) -> http.client.HTTPConnection:
+    """Open a connection, retrying only when the client host has no free local port.
+
+    Nothing has been sent at that point, so a retry never repeats a request.
+    """
+    for attempt in range(40):
+        conn = http.client.HTTPConnection(host, port, timeout=timeout)
+        try:
+            conn.connect()
+            return conn
+        except OSError as exc:
+            conn.close()
+            if getattr(exc, "winerror", None) != PORTS_EXHAUSTED or attempt == 39:
+                raise
+            time.sleep(0.5)
+    raise AssertionError("unreachable")
+
+
 class Client:
     def __init__(self, base_url: str):
         parsed = urllib.parse.urlsplit(base_url)
@@ -47,7 +69,7 @@ class Client:
 
     def request(self, method: str, path: str, body: bytes | None = None,
                 content_type: str | None = None, timeout: float = REQUEST_TIMEOUT_S) -> Response:
-        conn = http.client.HTTPConnection(self.host, self.port, timeout=timeout)
+        conn = connect(self.host, self.port, timeout)
         headers = {"Connection": "close"}
         if content_type:
             headers["Content-Type"] = content_type
