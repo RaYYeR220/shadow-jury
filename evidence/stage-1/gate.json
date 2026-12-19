@@ -6,6 +6,15 @@
   "seal": {"file": "evidence/stage-1/seal.json", "dir": "{private}/s1"},
   "steps": [
     {
+      "name": "integrity per ruling R-13: non-Examiner commits of gate.json/seal.json are content-free merges; both files equal the Examiner's latest commits",
+      "kind": "other",
+      "cmd": ["{python}", "{private}/s1/integrity_check.py", "--clone", "{clone}", "--sha", "{sha}", "--stage", "1",
+              "--examiner", "examiner@shadowjury.local", "--out", "{work}/integrity-r13.json"],
+      "timeout_s": 120,
+      "result_json": "{work}/integrity-r13.json",
+      "require": [{"path": "ok", "op": "==", "value": true}]
+    },
+    {
       "name": "image build",
       "kind": "build",
       "cmd": ["docker", "build", "-t", "examiner-exposure-s1:{sha}", "{clone}/stage-1"],
