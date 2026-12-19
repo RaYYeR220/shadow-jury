@@ -6,7 +6,7 @@
   "product_exclude": [
     "stage-3/verify/"
   ],
-  "carry_commit": "7a2d197c1fb6a646ac7ba24f65813dd34439fac3",
+  "carry_commit": "b3ae8d428b4feb0d9f661fb19b487ab1022a9baa",
   "seal": {
     "file": "evidence/stage-3/seal.json",
     "dir": "{private}/stage-3"
@@ -23,6 +23,35 @@
         "{clone}/stage-3"
       ],
       "timeout_s": 900
+    },
+    {
+      "name": "carry stand-in b3ae8d4 holds exactly the [CARRY] 7a2d197 stage-3/ tree",
+      "kind": "other",
+      "cmd": [
+        "{python}",
+        "{private}/gatetools/carry_equiv.py",
+        "--clone",
+        "{clone}",
+        "--sha",
+        "{sha}",
+        "--carry",
+        "7a2d197c1fb6a646ac7ba24f65813dd34439fac3",
+        "--stand-in",
+        "b3ae8d428b4feb0d9f661fb19b487ab1022a9baa",
+        "--path",
+        "stage-3",
+        "--out",
+        "{work}/carry-equiv-3.json"
+      ],
+      "timeout_s": 60,
+      "result_json": "{work}/carry-equiv-3.json",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true
+        }
+      ]
     },
     {
       "name": "sealed stage-3 suite: simultaneous bursts from the host and from a Docker network (2 CPUs, 3 GiB)",
