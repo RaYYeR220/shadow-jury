@@ -1,0 +1,1 @@
+{"ok": true, "planner": "reference", "error": null, "health_s": 0.059, "contract": {"ok": true, "checks": 812, "passed": 812, "failed": 0, "failures_by_id": [], "crashed_sections": []}, "restart_s": 1.35, "slowest_s": 0.277256302000751, "replayed": 52, "problems": [], "quarter_slowest_s": 0.277, "loss": 271850353}
