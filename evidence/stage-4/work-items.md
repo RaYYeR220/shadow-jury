@@ -13,7 +13,7 @@ File ownership this round is disjoint:
 | WI-13 | Designer | RUN.md documents `by` with the validation table; `by` contract check covering the R-9 table (0, -1, "5", 1.5, 2.0, true, null, [], {}, junk, extra keys, big int) plus "next request works normally"; page unchanged check (stage-2 shoot.py + stage-3 concurrency_check on the stage-4 image) | R4.1-R4.8 | assigned (product: after seal) |
 
 ## Blocked-on
-- Product WIs: Examiner [SEAL] stage 4 on main.
+- Product WIs: Examiner [SEAL] stage 4 on main (Examiner holds the open item). WI-11, WI-12, WI-13 all built uncommitted, waiting on it; WI-12 runs also wait on WI-11 merged.
 
 ## Rework / retry budget
 (none yet)
