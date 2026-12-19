@@ -296,3 +296,22 @@ def test_export_import_transport_and_big_integers(c, tmp_path):
     assert bumped != raw
     assert code(other.call("POST", "/_test/import", raw=bumped)) == (422, "validation_failed")
     assert other.call("GET", "/_test/export")[1] == raw
+
+
+def test_planner_reads_live_state_without_changing_it(c):
+    seed(c)
+    before = c.call("GET", "/_test/export")[1]
+    seen = []
+
+    def planner(day, slots, **kwargs):
+        seen.append(kwargs)
+        return []
+    c.service.planner = planner
+    c.post("/plans", "O", {"day": 7, "slots": 2})
+    inputs = seen[0]
+    assert inputs["releases"] == {"libz": ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]}
+    assert inputs["deployments"]["d1"]["packages"] == {"libz": "1.0.0"}
+    assert inputs["exposures"][0]["deployment_id"] == "d1"
+    after = json.loads(c.call("GET", "/_test/export")[1])["state"]
+    for name in ("deployments", "advisories", "releases", "open"):
+        assert after[name] == json.loads(before)["state"][name]

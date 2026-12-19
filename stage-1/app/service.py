@@ -19,7 +19,7 @@ from .errors import ApiError, conflict, invalid, not_found
 from .journal import Journal
 from .jsonio import canonical, decoders, encode, parse_json, paused_gc
 from .model import FORMAT, FORMAT_VERSION, State
-from .planning import MakePlan, make_plan
+from .planning import MakePlan, make_plan, warm_caches
 
 log = logging.getLogger("exposure")
 
@@ -68,6 +68,7 @@ class Service:
         self.state = journal.recover()
         self._summary: tuple[int, dict] | None = None
         self._export: tuple[int, bytes] | None = None
+        warm_caches(self.state)
         gc.freeze()
 
     # --- entry point -----------------------------------------------------------------
@@ -184,6 +185,7 @@ class Service:
         self._summary = None
         self._export = None
         self.journal.compact(state, encoded)
+        warm_caches(state)
         gc.freeze()          # the long-lived state is not scanned by every later collection
 
     # --- tokens (§5) ------------------------------------------------------------------
@@ -317,6 +319,7 @@ class Service:
             upgrades = make_plan(self.state, day, slots, self.planner, self.policy)
             self._commit({"t": "plan", "day": day, "slots": slots,
                           "upgrades": [list(u) for u in upgrades]})
+            gc.freeze()      # once a day: what the day added is not rescanned by later GCs
             return 201, {"plan": {"day": day, "slots": slots, "upgrades": [
                 {"deployment_id": d, "package": p, "version": ver} for d, p, ver in upgrades]}}
         return self._mutate(caller, key, path, parsed, body["day"], execute)
