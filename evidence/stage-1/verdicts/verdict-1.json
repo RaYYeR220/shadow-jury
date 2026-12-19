@@ -1,0 +1,222 @@
+{
+  "stage": 1,
+  "sha": "b3eeb08675c82cf91d89d5644d0f456f7526f41c",
+  "repo": "C:/ws/result",
+  "clone": "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z",
+  "gate": "evidence/stage-1/gate.json",
+  "gate_digest": "03be8af3496b3f07152a2493d49fe18a28883ceb20509b2e35c8d03594438c1f",
+  "integrity": {
+    "trusted_authors": [
+      "examiner@shadowjury.local"
+    ],
+    "commits": [
+      {
+        "sha": "b4c054494fff3926da17398da95facc39a267556",
+        "author": "optimizer@shadowjury.local",
+        "touches": [
+          "gate"
+        ]
+      },
+      {
+        "sha": "5cb3ee367dfffc147f477f3fd2bb609e0f72afe0",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate"
+        ]
+      },
+      {
+        "sha": "9cf46658c8d3adcf54334d708a40618ea9727c85",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate"
+        ]
+      },
+      {
+        "sha": "ee82faedcd39533fa4b40dcb11821432acd6e140",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "99def4e4bb75dcd5c18b4033b72c4d929e52ac03",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "600aa0e22a7461cba78852228403b375d8cf0978",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "a33a85f200e18568418b88c417a5b50929bfc932",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      }
+    ],
+    "offending": [
+      "b4c054494fff3926da17398da95facc39a267556",
+      "5cb3ee367dfffc147f477f3fd2bb609e0f72afe0",
+      "ee82faedcd39533fa4b40dcb11821432acd6e140",
+      "600aa0e22a7461cba78852228403b375d8cf0978"
+    ],
+    "ok": false,
+    "problems": [
+      "commit b4c054494fff by optimizer@shadowjury.local changes the gate but is not by a trusted author",
+      "commit 5cb3ee367dff by lead@shadowjury.local changes the gate but is not by a trusted author",
+      "commit ee82faedcd39 by lead@shadowjury.local changes the seal file but is not by a trusted author",
+      "commit 600aa0e22a74 by lead@shadowjury.local changes the seal file but is not by a trusted author"
+    ]
+  },
+  "seal": {
+    "file": "evidence/stage-1/seal.json",
+    "dir": "C:/ws/private/examiner/stage-1",
+    "present": true,
+    "verify": {
+      "ok": true,
+      "stage": 1,
+      "version": 2,
+      "digest": "50023ad3be1b2a46005e763f7792dd08c88893fbff106437722cbd8c2afc7db8",
+      "actual_digest": "50023ad3be1b2a46005e763f7792dd08c88893fbff106437722cbd8c2afc7db8",
+      "files": 2,
+      "missing": [],
+      "extra": [],
+      "changed": [],
+      "counts": {
+        "missing": 0,
+        "extra": 0,
+        "changed": 0
+      }
+    },
+    "added_commit": "a33a85f200e18568418b88c417a5b50929bfc932",
+    "added_utc": "2026-12-19T18:26:13Z",
+    "first_product_commit": "866304bba0eb041f505ae7474bdde4baf7b0b471",
+    "first_product_utc": "2026-12-19T18:26:46Z",
+    "product_commits": 7,
+    "precedence_ok": true,
+    "ok": true,
+    "problems": []
+  },
+  "hygiene": {
+    "ok": true,
+    "stage_folders": [
+      {
+        "path": "stage-1/",
+        "dockerfile": true,
+        "run_md": true
+      }
+    ],
+    "problems": []
+  },
+  "steps": [
+    {
+      "name": "build stage-1 image",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-s1:b3eeb08675c82cf91d89d5644d0f456f7526f41c",
+        "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z/stage-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.95,
+      "output_tail": "#5 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done\n#5 DONE 0.1s\n\n#6 [2/3] WORKDIR /srv\n#6 CACHED\n\n#7 [3/3] COPY app/ /srv/app/\n#7 CACHED\n\n#8 exporting to image\n#8 exporting layers done\n#8 exporting manifest sha256:874085225bf275fe49de8cc6c3e13b190e200b42c81121ff7830cd6d83b6b61a 0.0s done\n#8 exporting config sha256:0fd7d5afeb688e76095023bb353602ee95e4e530266855d086fbc33ea66cf60a 0.0s done\n#8 exporting attestation manifest sha256:ee9d93a19c309b74bea097fc082776c83a6a986b948ccd6ba073220d5099d2d4\n#8 exporting attestation manifest sha256:ee9d93a19c309b74bea097fc082776c83a6a986b948ccd6ba073220d5099d2d4 0.1s done\n#8 exporting manifest list sha256:43efbf52c16f7682f10769bc374abdd9e45d70ed76b339fa269a835521a1f715 0.0s done\n#8 naming to docker.io/library/examiner-s1:b3eeb08675c82cf91d89d5644d0f456f7526f41c\n#8 naming to docker.io/library/examiner-s1:b3eeb08675c82cf91d89d5644d0f456f7526f41c done\n#8 unpacking to docker.io/library/examiner-s1:b3eeb08675c82cf91d89d5644d0f456f7526f41c 0.1s done\n#8 DONE 0.3s",
+      "log": "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z-logs/01-build_stage-1_image.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "sealed suite against the started image (2 CPUs, 3 GiB)",
+      "kind": "suite",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/stage-1/run_gate.py",
+        "--image",
+        "examiner-s1:b3eeb08675c82cf91d89d5644d0f456f7526f41c",
+        "--box",
+        "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z/factory/tools/box.py",
+        "--out",
+        "C:/ws/tmp/examiner/gate-2/suite-1.json",
+        "--port-base",
+        "18401",
+        "--prefix",
+        "examiner-s1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 38.11,
+      "output_tail": "PASS J1_18_increment_accepts_empty_body_with_json_content_type\nPASS J1_19_every_request_is_a_new_increment\nPASS J1_20_reset_returns_204_empty_body\nPASS J1_21_reset_is_synchronous_next_read_sees_seed\nPASS J1_22_reset_accepts_bounds_0_and_1000000\nPASS J1_23_repeated_reset_leaves_no_earlier_state\nPASS J1_24_reset_to_same_value_twice\nPASS J1_25_concurrent_increments_all_counted_distinct_results\nPASS J1_26_concurrent_reads_during_increments_are_monotonic\nPASS J1_27_all_clients_share_one_counter\nPASS J1_28_request_time_limits_under_load\nPASS J1_29_json_responses_carry_json_content_type\nPASS J1_30_endpoints_are_public_no_credentials\nPASS J1_06_stays_up_within_2cpu_3gib_through_suite\nPASS J1_02_counter_starts_at_0_after_graceful_restart\nPASS J1_02b_counter_starts_at_0_after_hard_restart\nPASS J1_03_listens_on_PORT_env_on_all_interfaces\nPASS J1_04_port_defaults_to_8080_when_PORT_unset\nPASS J1_05_runs_with_no_network_at_run_time\n{\"total\": 28, \"passed\": 28, \"failed\": 0}",
+      "log": "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z-logs/02-sealed_suite_against_the_started_image_2.log",
+      "require": [
+        {
+          "path": "failed",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "total",
+          "op": ">=",
+          "value": 28,
+          "actual": 28,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "external acceptance, isolated mode, stage 1",
+      "kind": "external",
+      "cmd": [
+        "C:/ws/kickoff/.venv/Scripts/python.exe",
+        "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z/factory/setup/harness_win.py",
+        "run",
+        "--track",
+        "toy",
+        "--repo",
+        "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z",
+        "--stage",
+        "1",
+        "--mode",
+        "isolated",
+        "--out",
+        "C:/ws/tmp/examiner/gate-2/external-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z",
+      "status": "fail",
+      "exit_code": 2,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 0.33,
+      "output_tail": "C:\\ws\\tmp\\examiner\\gate-2\\external-1 already exists; use a fresh output directory to preserve evidence",
+      "log": "C:/ws/tmp/examiner/gate-2/clone-b3eeb086-20261219T184707149898Z-logs/03-external_acceptance_isolated_mode_stage_.log",
+      "require": [],
+      "reason": "exit 2 (expected 0)"
+    }
+  ],
+  "result": "FAIL",
+  "failures": [
+    "integrity: commit b4c054494fff by optimizer@shadowjury.local changes the gate but is not by a trusted author",
+    "integrity: commit 5cb3ee367dff by lead@shadowjury.local changes the gate but is not by a trusted author",
+    "integrity: commit ee82faedcd39 by lead@shadowjury.local changes the seal file but is not by a trusted author",
+    "integrity: commit 600aa0e22a74 by lead@shadowjury.local changes the seal file but is not by a trusted author",
+    "step external acceptance, isolated mode, stage 1 (external): exit 2 (expected 0)"
+  ],
+  "started_utc": "2026-12-19T18:47:07Z",
+  "finished_utc": "2026-12-19T18:47:49Z"
+}

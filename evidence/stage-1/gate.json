@@ -31,10 +31,30 @@
               "--track", "toy", "--repo", "{clone}", "--stage", "1", "--mode", "isolated",
               "--out", "{work}/external-1"],
       "env": {"KICKOFF_DIR": "C:/ws/kickoff", "PYTHONUTF8": "1"},
-      "timeout_s": 2700,
-      "result_json": "{work}/external-1/report.json",
+      "timeout_s": 2700
+    },
+    {
+      "name": "external acceptance claims exactly stage 1 (reads the harness report)",
+      "kind": "external",
+      "cmd": ["{python}", "{private}/gatetools/copy_report.py", "{work}/external-1/report.json",
+              "{work}/external-1-report.json"],
+      "timeout_s": 60,
+      "result_json": "{work}/external-1-report.json",
       "require": [
         {"path": "claimed_stage", "op": "in", "value": [1, "1"]}
+      ]
+    },
+    {
+      "name": "integrity: only the Examiner changes gate.json and seal.json (merges may carry them unchanged)",
+      "kind": "other",
+      "cmd": ["{python}", "{private}/gatetools/integrity.py", "--clone", "{clone}", "--sha", "{sha}",
+              "--trusted", "examiner@shadowjury.local",
+              "--files", "evidence/stage-1/gate.json", "evidence/stage-1/seal.json",
+              "--out", "{work}/integrity-1.json"],
+      "timeout_s": 120,
+      "result_json": "{work}/integrity-1.json",
+      "require": [
+        {"path": "ok", "op": "==", "value": true}
       ]
     }
   ]
