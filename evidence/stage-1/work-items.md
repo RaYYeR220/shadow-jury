@@ -23,3 +23,6 @@ Base: `main` (seal pending). Ledger: `evidence/stage-1/ledger.md`. Rulings: `evi
 
 ## Candidates
 - C1 ca6a446f6c0a53edc459077b6f491c4f18fd029b: sent.
+
+## Carry-forward notes
+- Latency margin (Optimizer WI-4 follow-up, d46036a): worst answer 0.14 s; GC full passes up to 55 ms and a deep copy of state per plan. Candidate items for stage 2: gc.freeze() after reset/recover/import, no deep copy into the planner.
