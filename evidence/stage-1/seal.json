@@ -18,6 +18,24 @@
         }
       ],
       "digest": "50f060529740e6662ed6c6b8550405a724825572697073998752566b765ca655"
+    },
+    {
+      "version": 2,
+      "created_utc": "2026-12-19T18:45:38Z",
+      "note": "v2: client-side port-exhaustion retry, paced readers in J1_26, J1_11 checks its health responses",
+      "files": [
+        {
+          "path": "run_gate.py",
+          "sha256": "ab3f89bc070cfdc7921d3162111b583303448181c8ed2958f98ac84b549c246e",
+          "bytes": 8214
+        },
+        {
+          "path": "suite.py",
+          "sha256": "c9faf2fdaacceaf3e4932c9aec148d596b055800072e27dff79ef2d9e6e98cdc",
+          "bytes": 15028
+        }
+      ],
+      "digest": "50023ad3be1b2a46005e763f7792dd08c88893fbff106437722cbd8c2afc7db8"
     }
   ]
 }
