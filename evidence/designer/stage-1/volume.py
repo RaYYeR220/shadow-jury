@@ -10,11 +10,18 @@ volcheck.py. It builds the largest state §2 allows, then times
 each alone and while a burst of 50 reads is in flight, and checks that an
 import restores what the service showed before.
 
-    python volume.py --base URL [--seed 7] [--repeats 3] [--out /work/volume.json]
+``--mode plans`` (WI-12; R1.16) instead builds a state with wide advisory
+ranges (about 40k open exposures), asks the host for a SIGKILL restart
+(/work/kill-now -> /work/restarted), then times 180 daily plans with slots
+cycling 12/36/1000, up to 40 upgrades scanned back per day, and a burst of 50
+reads in flight during every third plan.
+
+    python volume.py --base URL [--mode transfer|plans] [--seed 7] [--repeats 3] [--out /work/volume.json]
 """
 
 import argparse
 import json
+import os
 import random
 import statistics
 import sys
@@ -38,8 +45,9 @@ def version(i: int) -> str:
 class Builder:
     """Drives the service to full volume through its own API."""
 
-    def __init__(self, base: str, seed: int):
+    def __init__(self, base: str, seed: int, wide: bool = False):
         self.base = base
+        self.wide = wide
         self.rng = random.Random(seed)
         self.local = threading.local()
         self.keys = 0
@@ -86,8 +94,8 @@ class Builder:
         packages = [{"package": p, "version": v} for p, v in sorted(self.running[deployment_id].items())]
         self.post(f"/deployments/{deployment_id}/scans", "tok-scanner", {"day": day, "packages": packages}, 200)
 
-    def build(self) -> dict:
-        started = time.monotonic()
+    def build_base(self) -> None:
+        """Reset, every release and advisory, and a 30-package scan of every deployment, all on day 0."""
         resp = self.client().post("/_test/reset", json=self.reset_body)
         if resp.status_code != 204:
             raise RuntimeError(f"reset -> {resp.status_code} {resp.text[:200]}")
@@ -99,6 +107,10 @@ class Builder:
             chosen = self.rng.sample(self.packages, PACKAGES_PER_DEPLOYMENT)
             self.running[row["deployment_id"]] = {p: version(self.rng.randint(0, 12)) for p in chosen}
         self.parallel(lambda d: self.scan(d, 0), sorted(self.running))
+
+    def build(self) -> dict:
+        started = time.monotonic()
+        self.build_base()
         upgrades = 0
         advisory_ids = [f"ADV{n:04d}" for n in range(ADVISORIES)]
         for day in range(DAYS):
@@ -122,10 +134,24 @@ class Builder:
 
     def advisory(self, n: int) -> dict:
         rng = random.Random(f"adv-{n}")
+        if self.wide:
+            return self.wide_advisory(n, rng)
         cuts = sorted(rng.sample(range(RELEASES_PER_PACKAGE), min(RELEASES_PER_PACKAGE, 2 * rng.randint(1, 10))))
         ranges = [{"introduced": version(cuts[i]), "fixed": version(cuts[i + 1])} for i in range(0, len(cuts) - 1, 2)]
         if rng.random() < 0.2:
             ranges[-1]["fixed"] = None
+        return {"advisory_id": f"ADV{n:04d}", "package": self.packages[rng.randrange(PACKAGES)], "ranges": ranges,
+                "severity": rng.randint(0, 100), "likelihood": rng.randint(0, 1000), "day": 0}
+
+
+    def wide_advisory(self, n: int, rng: random.Random) -> dict:
+        """1-10 overlapping ranges, each starting at or below 1.3.0 and fixed between 1.13.0 and
+        1.29.0 (a few open-ended), so most running versions (1.0.0-1.12.0) are inside."""
+        ranges = []
+        for _ in range(rng.randint(1, 10)):
+            introduced = None if rng.random() < 0.3 else version(rng.randint(0, 3))
+            fixed = None if rng.random() < 0.05 else version(rng.randint(13, RELEASES_PER_PACKAGE - 1))
+            ranges.append({"introduced": introduced, "fixed": fixed})
         return {"advisory_id": f"ADV{n:04d}", "package": self.packages[rng.randrange(PACKAGES)], "ranges": ranges,
                 "severity": rng.randint(0, 100), "likelihood": rng.randint(0, 1000), "day": 0}
 
@@ -198,11 +224,15 @@ def snapshot(client: httpx.Client) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", required=True)
+    parser.add_argument("--mode", choices=("transfer", "plans"), default="transfer")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--out", default="/work/volume.json")
     args = parser.parse_args()
+    return plans_mode(args) if args.mode == "plans" else transfer_mode(args)
 
+
+def transfer_mode(args) -> int:
     builder = Builder(args.base, args.seed)
     out = {"state": {"teams": TEAMS, "deployments": DEPLOYMENTS, "releases": PACKAGES * RELEASES_PER_PACKAGE,
                      "advisories": ADVISORIES, "packages_per_deployment": PACKAGES_PER_DEPLOYMENT,
@@ -276,6 +306,97 @@ def main() -> int:
     print(json.dumps({"ok": out["ok"], "build": out["build"], "open_exposures": out["state"]["open_exposures"],
                       "export_bytes": out["export_bytes"],
                       "timings": {k: v["max_s"] for k, v in out["timings"].items()}, "problems": problems}))
+    return 0 if out["ok"] else 1
+
+
+def wait_healthy(base: str, budget_s: float) -> float:
+    started = time.monotonic()
+    while time.monotonic() - started < budget_s:
+        try:
+            if httpx.get(f"{base}/health", timeout=1.0).status_code == 200:
+                return time.monotonic() - started
+        except httpx.HTTPError:
+            pass
+        time.sleep(0.05)
+    raise RuntimeError(f"/health not 200 within {budget_s} s")
+
+
+def sigkill_restart(work: str, base: str) -> float:
+    """Ask the host to SIGKILL and start the service; seconds until it is healthy again."""
+    with open(os.path.join(work, "kill-now"), "w", encoding="utf-8") as fh:
+        fh.write("1")
+    deadline = time.monotonic() + 120
+    while not os.path.exists(os.path.join(work, "restarted")):
+        if time.monotonic() > deadline:
+            raise RuntimeError("host did not restart the service")
+        time.sleep(0.05)
+    return wait_healthy(base, 90)
+
+
+def plans_mode(args) -> int:
+    """F3-1: plan latency at about 40k open exposures, right after a SIGKILL restart."""
+    builder = Builder(args.base, args.seed, wide=True)
+    ops = {"Authorization": "Bearer tok-ops"}
+    out = {"mode": "plans", "state": {"teams": TEAMS, "deployments": DEPLOYMENTS,
+                                      "releases": PACKAGES * RELEASES_PER_PACKAGE, "advisories": ADVISORIES,
+                                      "packages_per_deployment": PACKAGES_PER_DEPLOYMENT, "plans": DAYS,
+                                      "slots_cycle": [12, 36, 1000], "scanned_back_per_day": 40}}
+    started = time.monotonic()
+    builder.build_base()
+    out["build_s"] = round(time.monotonic() - started, 1)
+    out["state"]["open_exposures_before_kill"] = httpx.get(f"{args.base}/summary", headers=ops).json()["open_exposures"]
+    out["restart_to_healthy_s"] = round(sigkill_restart(os.path.dirname(args.out), args.base), 3)
+    builder.local = threading.local()                  # fresh connections to the restarted process
+
+    plans, reads_slowest, read_statuses = [], 0.0, set()
+    for day in range(DAYS):
+        body = {"day": day, "slots": (12, 36, 1000)[day % 3]}
+        plan = lambda: builder.post("/plans", "tok-ops", body, 201)["plan"]  # noqa: E731
+        burst = day % 4 == 0                           # rotates over all three slot sizes
+        if burst:
+            seconds, result, statuses, slowest = with_burst(args.base, plan)
+            reads_slowest = max(reads_slowest, slowest)
+            read_statuses.update(statuses)
+        else:
+            seconds, result = timed(plan)
+        ups = result["upgrades"]
+        carried = builder.rng.sample(ups, min(40, len(ups)))
+        moved = {}
+        for up in carried:
+            moved.setdefault(up["deployment_id"], {})[up["package"]] = up["version"]
+        for deployment_id, packages in moved.items():
+            builder.running[deployment_id].update(packages)
+        builder.parallel(lambda d: builder.scan(d, day), sorted(moved))
+        plans.append({"day": day, "slots": body["slots"], "s": round(seconds, 3), "upgrades": len(ups),
+                      "burst": burst})
+
+    times = [p["s"] for p in plans]
+    worst = max(plans, key=lambda p: p["s"])
+    out["state"]["open_exposures_at_end"] = httpx.get(f"{args.base}/summary", headers=ops).json()["open_exposures"]
+    out["plans"] = {
+        "max_s": worst["s"], "max_at": {k: worst[k] for k in ("day", "slots", "upgrades", "burst")},
+        "mean_s": round(statistics.mean(times), 3), "p95_s": round(sorted(times)[int(0.95 * len(times))], 3),
+        "first_after_restart_s": plans[0]["s"],
+        "max_by_slots": {str(n): max(p["s"] for p in plans if p["slots"] == n) for n in (12, 36, 1000)},
+        "max_with_burst_s": max(p["s"] for p in plans if p["burst"]),
+        "max_without_burst_s": max(p["s"] for p in plans if not p["burst"]),
+    }
+    out["reads"] = {"slowest_s": round(reads_slowest, 3), "statuses": sorted(read_statuses),
+                    "bursts": sum(p["burst"] for p in plans)}
+    out["all_plans"] = plans
+    problems = []
+    if worst["s"] >= LIMITS["read"]:
+        problems.append(f"R1.16 POST /plans day {worst['day']} slots {worst['slots']}: {worst['s']} s >= 1 s")
+    if reads_slowest >= LIMITS["read"]:
+        problems.append(f"R1.16 read during a plan: {reads_slowest:.3f} s >= 1 s")
+    if read_statuses - {"200"}:
+        problems.append(f"reads during plans answered {sorted(read_statuses)}")
+    out["problems"] = problems
+    out["ok"] = not problems
+    with open(args.out, "w", encoding="utf-8") as fh:
+        json.dump(out, fh, indent=2)
+    print(json.dumps({"ok": out["ok"], "state": out["state"], "restart_to_healthy_s": out["restart_to_healthy_s"],
+                      "plans": out["plans"], "reads": out["reads"], "problems": problems}))
     return 0 if out["ok"] else 1
 
 
