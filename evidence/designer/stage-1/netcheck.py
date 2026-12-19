@@ -7,8 +7,9 @@ spec's limits (2 CPU, 3 GiB, -e PORT) on a private Docker network, and runs
 probe.py from df-harness-runner:latest on that network:
 
 1. start to first healthy response (< 60 s), timed from inside the network;
-2. a largest-size world_1 quarter with 50-request bursts, all under 1 s;
-3. ``docker kill -s KILL`` then ``docker start`` mid-quarter: every acknowledged
+2. the black-box contract probe, contract.py (WI-6);
+3. a largest-size world_1 quarter with 50-request bursts, all under 1 s;
+4. ``docker kill -s KILL`` then ``docker start`` mid-quarter: every acknowledged
    response and idempotent replay must survive, and the quarter must finish.
 
 Results land in ``run-<sha12>/``. Run it under
@@ -39,17 +40,22 @@ def sh(*cmd, check=True, timeout=900) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, check=check, timeout=timeout, capture_output=True, text=True)
 
 
-def runner(work: pathlib.Path, *args, name: str) -> subprocess.Popen:
+def runner(work: pathlib.Path, script: str, *args, name: str) -> subprocess.Popen:
     return subprocess.Popen([
         "docker", "run", "--rm", "--name", name, "--network", NETWORK,
         "-v", f"{INSTRUMENTS}:/instruments:ro", "-v", f"{HERE.as_posix()}:/probe:ro",
         "-v", f"{work.as_posix()}:/work", RUNNER,
-        "python", "/probe/probe.py", *args, "--base", f"http://{SERVICE}:{PORT}",
+        "python", f"/probe/{script}", *args, "--base", f"http://{SERVICE}:{PORT}",
     ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
 
+def read_json(path: pathlib.Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"ok": False, "missing": path.name}
+
+
 def cleanup(image: str) -> None:
-    for cmd in (("docker", "rm", "-f", SERVICE, "designer-probe-health", "designer-probe-play"),
+    for cmd in (("docker", "rm", "-f", SERVICE, "designer-probe-health", "designer-probe-contract",
+                 "designer-probe-play"),
                 ("docker", "network", "rm", NETWORK), ("docker", "image", "rm", "-f", image)):
         sh(*cmd, check=False)
 
@@ -80,12 +86,19 @@ def main() -> int:
         started = time.monotonic()
         sh("docker", "run", "-d", "--name", SERVICE, "--network", NETWORK, "--cpus", "2",
            "--memory", "3g", "-e", f"PORT={PORT}", "-p", f"127.0.0.1:{HOST_PORT}:{PORT}", image)
-        health = runner(work, "health", name="designer-probe-health")
+        health = runner(work, "probe.py", "health", name="designer-probe-health")
         health.communicate(timeout=120)
         report["cold_start_upper_bound_s"] = round(time.monotonic() - started, 2)
-        report["health"] = json.loads((work / "health.json").read_text())
+        report["health"] = read_json(work / "health.json")
 
-        play = runner(work, "play", "--seed", str(args.seed), "--kill-day", str(args.kill_day),
+        contract = runner(work, "contract.py", "--out", "/work/contract.json", name="designer-probe-contract")
+        output, _ = contract.communicate(timeout=600)
+        (work / "contract.log").write_text(output, encoding="utf-8")
+        full = read_json(work / "contract.json")
+        report["contract"] = {k: full.get(k) for k in ("ok", "checks", "passed", "failed",
+                                                       "failures_by_id", "crashed_sections")}
+
+        play = runner(work, "probe.py", "play", "--seed", str(args.seed), "--kill-day", str(args.kill_day),
                       name="designer-probe-play")
         while play.poll() is None and not (work / "kill-now").exists():
             time.sleep(0.05)
@@ -101,14 +114,18 @@ def main() -> int:
             if (work / "play.json").exists() else {"ok": False, "problems": [output[-2000:]]}
         report["service_log_tail"] = sh("docker", "logs", "--tail", "40", SERVICE,
                                         check=False).stdout[-4000:]
+    except subprocess.CalledProcessError as error:
+        report["error"] = f"{error.cmd[:3]} exited {error.returncode}: {(error.stderr or '')[-2000:]}"
     finally:
         cleanup(image)
         shutil.rmtree(clone, ignore_errors=True)
 
-    report["ok"] = bool(report.get("health", {}).get("ok")) and bool(report.get("play", {}).get("ok"))
+    report["ok"] = all(bool(report.get(part, {}).get("ok")) for part in ("health", "contract", "play"))
     (work / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     play = report.get("play", {})
-    print(json.dumps({"ok": report["ok"], "health_s": report.get("health", {}).get("start_to_healthy_s"),
+    print(json.dumps({"ok": report["ok"], "error": report.get("error"),
+                      "health_s": report.get("health", {}).get("start_to_healthy_s"),
+                      "contract": report.get("contract"),
                       "restart_s": play.get("restart_to_healthy_s"), "slowest_s": play.get("slowest_any_s"),
                       "replayed": play.get("replayed_after_kill"), "problems": play.get("problems")}))
     return 0 if report["ok"] else 1
