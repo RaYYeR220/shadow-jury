@@ -1,0 +1,129 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": "docker_build",
+      "ok": true,
+      "requirements": "R2.2",
+      "seconds": 2.07
+    },
+    {
+      "check": "image_layout",
+      "ok": true,
+      "requirements": "R2.2 R2.13",
+      "workdir": "/srv",
+      "srv_contents": "['app']",
+      "static_index": "True",
+      "port_env": "None"
+    },
+    {
+      "check": "startup_health",
+      "ok": true,
+      "requirements": "R2.1",
+      "seconds": 0.32
+    },
+    {
+      "check": "page_load",
+      "ok": true,
+      "requirements": "R2.3 R2.4 R2.5 R2.6",
+      "status": 200,
+      "inner_text": "41",
+      "counter_value_count": 1,
+      "button_count": 1,
+      "button_tag": "BUTTON",
+      "visible": true,
+      "get_counter_on_load": 1
+    },
+    {
+      "check": "single_click",
+      "ok": true,
+      "requirements": "R2.7",
+      "posts": 1,
+      "returned": 42,
+      "shown": "42",
+      "server": 42
+    },
+    {
+      "check": "rapid_clicks",
+      "ok": true,
+      "requirements": "R2.7 R-7",
+      "clicks": 20,
+      "posts": 20,
+      "start": 42,
+      "settle_s": 0.065,
+      "server_first": 62,
+      "server": 62,
+      "shown_first": "62",
+      "shown": "62"
+    },
+    {
+      "check": "multi_client",
+      "ok": true,
+      "requirements": "R2.8",
+      "initial": [
+        "1000",
+        "1000"
+      ],
+      "server": 1010,
+      "after_reload": [
+        "1010",
+        "1010"
+      ],
+      "new_page": "1010"
+    },
+    {
+      "check": "same_origin_only",
+      "ok": true,
+      "requirements": "R2.10",
+      "foreign_requests": [],
+      "console_errors": []
+    },
+    {
+      "check": "no_store",
+      "ok": true,
+      "requirements": "R2.8 R-5",
+      "cache_control": {
+        "/": "no-store",
+        "/counter": "no-store"
+      },
+      "root_content_type": "text/html; charset=utf-8"
+    },
+    {
+      "check": "page_under_load",
+      "ok": true,
+      "requirements": "R2.14",
+      "paths": [
+        "/"
+      ],
+      "max_ms": {
+        "/": 69.3
+      },
+      "browser_load_s": 0.075,
+      "api_requests": 7649,
+      "api_bad": 0,
+      "shown_after_click": "8427",
+      "returned": 8427
+    },
+    {
+      "check": "port_env_page",
+      "ok": true,
+      "requirements": "R2.13",
+      "shown": [
+        "5",
+        "6"
+      ],
+      "foreign": []
+    },
+    {
+      "check": "offline_assets",
+      "ok": true,
+      "requirements": "R2.10",
+      "refs": [
+        "data:,"
+      ],
+      "status": {},
+      "absolute": [],
+      "has_testids": true
+    }
+  ]
+}

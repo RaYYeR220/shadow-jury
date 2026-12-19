@@ -1,0 +1,153 @@
+{
+  "ok": true,
+  "seed": 3,
+  "checks": [
+    {
+      "check": "docker_build",
+      "ok": true,
+      "requirements": "R1.1",
+      "context": "stage-2",
+      "seconds": 2.54
+    },
+    {
+      "check": "image_layout",
+      "ok": true,
+      "requirements": "R1.1 R1.5",
+      "workdir": "/srv",
+      "srv_contents": "['app']",
+      "server_present": "True",
+      "port_env": "None"
+    },
+    {
+      "check": "startup_first_health_200",
+      "ok": true,
+      "requirements": "R1.6",
+      "seconds_from_docker_run": 1.903
+    },
+    {
+      "check": "docker_healthcheck",
+      "ok": true,
+      "requirements": "R1.6",
+      "status": "healthy",
+      "seconds_from_docker_run": 7.116
+    },
+    {
+      "check": "concurrent_increments_exact",
+      "ok": true,
+      "requirements": "R1.16 R1.19",
+      "seed_value": 124761,
+      "increments": 400,
+      "workers": 32,
+      "statuses": [
+        200
+      ],
+      "distinct_values": 400,
+      "min": 124762,
+      "max": 125161,
+      "final": 125161,
+      "expected_final": 125161
+    },
+    {
+      "check": "mixed_load_latency",
+      "ok": true,
+      "requirements": "R1.7",
+      "requests": 2000,
+      "workers": 32,
+      "seed": 3,
+      "wall_s": 2.98,
+      "rps": 671.3,
+      "bad_statuses": [],
+      "per_kind": {
+        "inc": {
+          "n": 1035,
+          "p50_ms": 47.6,
+          "p99_ms": 77.5,
+          "max_ms": 106.7
+        },
+        "get": {
+          "n": 687,
+          "p50_ms": 46.9,
+          "p99_ms": 75.3,
+          "max_ms": 87.1
+        },
+        "health": {
+          "n": 181,
+          "p50_ms": 46.2,
+          "p99_ms": 72.2,
+          "max_ms": 86.4
+        },
+        "reset": {
+          "n": 97,
+          "p50_ms": 4.4,
+          "p99_ms": 71.4,
+          "max_ms": 72.1
+        }
+      }
+    },
+    {
+      "check": "post_load_sequence_7_8_9_9",
+      "ok": true,
+      "requirements": "R1.16",
+      "observed": [
+        8,
+        9,
+        9
+      ]
+    },
+    {
+      "check": "memory_info",
+      "ok": true,
+      "requirements": "R1.7",
+      "mem_usage": "14.28MiB / 3GiB"
+    },
+    {
+      "check": "in_network_load_latency",
+      "ok": true,
+      "requirements": "R1.7",
+      "requests": 4000,
+      "workers": 64,
+      "seed": 4,
+      "wall_s": 2.45,
+      "bad": 0,
+      "inc": {
+        "n": 2011,
+        "p50_ms": 36.6,
+        "p99_ms": 51.0,
+        "max_ms": 68.0
+      },
+      "get": {
+        "n": 1377,
+        "p50_ms": 36.6,
+        "p99_ms": 57.0,
+        "max_ms": 68.5
+      },
+      "health": {
+        "n": 398,
+        "p50_ms": 36.6,
+        "p99_ms": 53.3,
+        "max_ms": 63.8
+      },
+      "reset": {
+        "n": 214,
+        "p50_ms": 36.3,
+        "p99_ms": 48.4,
+        "max_ms": 54.8
+      }
+    },
+    {
+      "check": "port_env_9123",
+      "ok": true,
+      "requirements": "R1.5",
+      "seconds": 0.5,
+      "healthcheck": "healthy"
+    },
+    {
+      "check": "offline_startup_internal_network",
+      "ok": true,
+      "requirements": "R1.8",
+      "egress_possible": false,
+      "health_after_s": 0.01030874252319336,
+      "seconds_from_docker_run": 1.614
+    }
+  ]
+}
