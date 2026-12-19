@@ -14,3 +14,8 @@
 - Ruling: each click sends exactly one `POST /counter/increment` (empty body), with no retry, debounce, or optimistic +1. The button is never disabled (rapid clicks each count). The display shows the value returned by the response; when responses come back out of order, a response older than the one already shown is ignored (sequence numbers), so the display ends on the newest server value. On a failed POST the shown value stays unchanged and a message appears in a separate status element (not inside `counter-value`).
 - Rejected: disabling the button while in flight (drops clicks: k clicks must give +k); optimistic local +1 (can disagree with the server).
 - Requirements: R2.5, R2.7.
+
+## R-7a Overlapping clicks (amends R-7)
+- Ruling: while clicks overlap (a burst of in-flight POSTs), the page shows the highest value returned in that burst. A burst starts when no request is in flight. This keeps every R-7 goal: one POST per click, no stale overwrite, and the display ends on the newest server value even when the server answers out of order. The first click after any other change (reset, another client) starts a new burst, so it shows exactly that response's value.
+- Rejected: plain sequence numbers. The last-issued request can be served before an earlier one, so the display would end at N+k-1 while the server holds N+k.
+- Requirements: R2.7.
