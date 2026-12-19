@@ -11,9 +11,10 @@ class Counter:
         with self._lock:
             return self._value
 
-    def increment(self) -> int:
+    def increment(self, by: int = 1) -> int:
+        """Adds `by` and returns the value right after this addition: read, add and store in one step."""
         with self._lock:
-            self._value += 1
+            self._value += by
             return self._value
 
     def reset(self, value: int) -> None:
