@@ -22,7 +22,8 @@ Base: `main` (seal pending). Ledger: `evidence/stage-1/ledger.md`. Rulings: `evi
 (none used)
 
 ## Candidates
-- C1 ca6a446f6c0a53edc459077b6f491c4f18fd029b: sent.
+- C1 ca6a446f6c0a53edc459077b6f491c4f18fd029b: FAIL x2 (verdict-1, verdict-2) — gate defects only (integrity merges → R-13; external step folder + claimed_stage type → seal v4). Product: suite 434/434, objective 0 broken gain 41.98, external 8/8 by hand.
+- C2 fb7bb5b2ac84cd48067a3551ea5983ffd0318fad (same stage-1/ as C1, seal v4): sent.
 
 ## Carry-forward notes
 - Latency margin (Optimizer WI-4 follow-up, d46036a): worst answer 0.14 s; GC full passes up to 55 ms and a deep copy of state per plan. Candidate items for stage 2: gc.freeze() after reset/recover/import, no deep copy into the planner.
