@@ -1,0 +1,23 @@
+{
+  "stage": 2,
+  "versions": [
+    {
+      "version": 1,
+      "created_utc": "2026-12-19T18:57:51Z",
+      "note": "v1: page at /, testids, load via GET /counter, click = one POST showing returned value, reload, no CDN, restart, PORT",
+      "files": [
+        {
+          "path": "run_gate.py",
+          "sha256": "271519d1e3b2a598c581ddb6b06e7e8c30b60dd37cfde44433a1e99b05ab91e6",
+          "bytes": 5172
+        },
+        {
+          "path": "ui_suite.py",
+          "sha256": "28ccc503a6bd07e1df45e405b71a70d23ecb36d5d1be17da38b9d3e2b55c931f",
+          "bytes": 14903
+        }
+      ],
+      "digest": "7eb557e6bb49a16fdb46a215e0f9158e67dd3b882d164021097aa86c5ef283b4"
+    }
+  ]
+}
