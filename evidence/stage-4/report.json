@@ -6,7 +6,7 @@
   "work_items": {"engineer": 1, "optimizer": 1, "designer": 1},
   "candidates": 1,
   "failed_verdicts": [],
-  "jury": {"tests": 39, "seal_versions": 2, "faults_applied": 2, "faults_caught": 2},
+  "jury": {"tests": 39, "seal_versions": 2, "faults_applied": 3, "faults_caught": 3},
   "external": {"claimed_stage": 4, "escapes": []},
   "blockers": []
 }

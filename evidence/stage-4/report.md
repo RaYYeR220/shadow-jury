@@ -21,6 +21,6 @@ Machine-readable twin: `evidence/stage-4/report.json`.
 - Process: no seat merged main between [CARRY] and the seal (stage-3 lesson applied).
 
 ## Jury
-- Sealed suite: 39 tests in 2 sealed versions (v2 added the R-9 cases); fault calibration: a reference without validation fails 12, a read-before-lock/write-after reference fails 12 (both caught); regression on the stage-4 image: stage 1 28/28, stage 2 19/19, stage 3 19/19
+- Sealed suite: 39 tests in 2 sealed versions (v2 added the R-9 cases); fault calibration (3 faulty references, all caught): v1 suite: no validation fails 6, read-before-lock/write-after fails 12; v2 suite: no validation fails 12, the R-9-unaware v1 reference fails 4; regression on the stage-4 image: stage 1 28/28, stage 2 19/19, stage 3 19/19
 - External acceptance: claimed stage 4 (8/8, 4/4, 2/2, 10/10); escapes: none
 - Objective: none
