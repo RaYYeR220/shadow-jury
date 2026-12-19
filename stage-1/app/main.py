@@ -60,7 +60,7 @@ class App:
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
         service = self.service
         try:
-            status, payload = service.handle(scope["method"], scope["path"],
+            status, payload = await service.handle_async(scope["method"], scope["path"],
                                              scope.get("query_string", b"").decode("latin-1"),
                                              headers, b"".join(chunks))
             await service.journal.wait()
