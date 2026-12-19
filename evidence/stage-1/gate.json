@@ -41,7 +41,8 @@
     {
       "name": "external acceptance, isolated mode",
       "kind": "external",
-      "cmd": ["C:/ws/kickoff/.venv/Scripts/python.exe", "{clone}/factory/setup/harness_win.py", "run",
+      "cmd": ["{python}", "{private}/s1/ext_wrap.py", "--",
+              "C:/ws/kickoff/.venv/Scripts/python.exe", "{clone}/factory/setup/harness_win.py", "run",
               "--track", "exposure", "--repo", "{clone}", "--stage", "1", "--mode", "isolated",
               "--out", "{work}/external-1"],
       "env": {"KICKOFF_DIR": "C:/ws/kickoff", "PYTHONUTF8": "1"},
