@@ -1,0 +1,373 @@
+{
+  "stage": 1,
+  "sha": "3c93faf4f945174c90ab30fc5432f996baa58bef",
+  "repo": "C:/ws/result",
+  "clone": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z",
+  "gate": "evidence/stage-1/gate.json",
+  "gate_digest": "9b7abbd8fd1f603ea1a62e810ef65b520e61ec051f3dcfdeed3766216b5b3505",
+  "integrity": {
+    "trusted_authors": [
+      "designer@shadowjury.local",
+      "engineer@shadowjury.local",
+      "examiner@shadowjury.local",
+      "lead@shadowjury.local",
+      "optimizer@shadowjury.local"
+    ],
+    "commits": [
+      {
+        "sha": "710f355f7454e0e1d6e59ccad4dee79ce5ed6585",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "29097597a9058c8de4a4775dc29f84572de214f7",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "70fc02ea139b96855676102f7978630c07fc4fc4",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "fb7bb5b2ac84cd48067a3551ea5983ffd0318fad",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "5ea8af03f0c0308816a6c2f9ad378f3ced874a01",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate"
+        ]
+      },
+      {
+        "sha": "2a95a014c4a9e78878f3620a497c55b0dc34e6cd",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "6299ed576adc4746901dc9000c5ea6fe812bf21f",
+        "author": "engineer@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "e15c3d4c9a1f6c16c51552beca633a12c137d7ba",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "d28c602fb1eb737f748c98aa0827276fca7fc22a",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "ab4c74c38a253ba8c98e320899ccd9a95dfd984b",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "2aca67e3c37109fe20479d4413047e02a56ccbcf",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "5284bef6724de30ea9defb99d37efe8757181434",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "8ef84734dcd63f4e79c2fa6804faaa8eb116f913",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "a35cca74ac7f660f430802a6507b4e6fb022282c",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "0d76048cf6ce1db19fc80e7c512b36e26a12763f",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "b7a7a49f7b809bce886d196b9e2b94c7795239c7",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      }
+    ],
+    "offending": [],
+    "ok": true,
+    "problems": []
+  },
+  "seal": {
+    "file": "evidence/stage-1/seal.json",
+    "dir": "C:/ws/private/examiner/s1",
+    "present": true,
+    "verify": {
+      "ok": true,
+      "stage": 1,
+      "version": 6,
+      "digest": "0f4a58194c205b869c1d67634b9a3b78d3b864e35fef5ef6d47f8b3435e66afa",
+      "actual_digest": "0f4a58194c205b869c1d67634b9a3b78d3b864e35fef5ef6d47f8b3435e66afa",
+      "files": 13,
+      "missing": [],
+      "extra": [],
+      "changed": [],
+      "counts": {
+        "missing": 0,
+        "extra": 0,
+        "changed": 0
+      }
+    },
+    "added_commit": "b7a7a49f7b809bce886d196b9e2b94c7795239c7",
+    "added_utc": "2026-12-19T19:53:45Z",
+    "first_product_commit": "8256f2e6089ea79edcd3687bbdb4b2ad76d185ec",
+    "first_product_utc": "2026-12-19T19:54:06Z",
+    "product_commits": 4,
+    "precedence_ok": true,
+    "ok": true,
+    "problems": []
+  },
+  "hygiene": {
+    "ok": true,
+    "stage_folders": [
+      {
+        "path": "stage-1/",
+        "dockerfile": true,
+        "run_md": true
+      }
+    ],
+    "problems": []
+  },
+  "steps": [
+    {
+      "name": "integrity per ruling R-13: non-Examiner commits of gate.json/seal.json are content-free merges; both files equal the Examiner's latest commits",
+      "kind": "other",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s1/integrity_check.py",
+        "--clone",
+        "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z",
+        "--sha",
+        "3c93faf4f945174c90ab30fc5432f996baa58bef",
+        "--stage",
+        "1",
+        "--examiner",
+        "examiner@shadowjury.local",
+        "--out",
+        "C:/ws/tmp/examiner/c3-run1/integrity-r13.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 2.26,
+      "output_tail": "{\"ok\": true, \"problems\": 0, \"listed\": {\"gate.json\": 11, \"seal.json\": 15}}",
+      "log": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z-logs/01-integrity_per_ruling_R-13_non-Examiner_c.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "image build",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s1:3c93faf4f945174c90ab30fc5432f996baa58bef",
+        "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z/stage-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.39,
+      "output_tail": "#6 CACHED\n\n#7 [3/5] COPY requirements.txt .\n#7 CACHED\n\n#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt && mkdir -p /var/lib/exposure\n#8 CACHED\n\n#9 [5/5] COPY app ./app\n#9 CACHED\n\n#10 exporting to image\n#10 exporting layers done\n#10 exporting manifest sha256:8c4b9522e47ff9bac2d3e4bccd5f6a009698f28ca15c867fc0957da08af55298 done\n#10 exporting config sha256:cf37799c258bd83d17dd07fd8dd62ec73dc21d5935d35341dbcd75368bf326f8 done\n#10 exporting attestation manifest sha256:73719d931c3d6865011e26fb4bef464b02d606b51162e92287ac48bac7c02115 0.0s done\n#10 exporting manifest list sha256:e876ea74e52310a367f460cb26c473ed2aa7bddec2cb0f5b00904edf0f5ee164 0.0s done\n#10 naming to docker.io/library/examiner-exposure-s1:3c93faf4f945174c90ab30fc5432f996baa58bef done\n#10 unpacking to docker.io/library/examiner-exposure-s1:3c93faf4f945174c90ab30fc5432f996baa58bef done\n#10 DONE 0.1s",
+      "log": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z-logs/02-image_build.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "sealed suite in-network under 2 vCPU / 3 GiB: contract, rules, order, retries, transfer, kill-restart, kill under load, full data volume, 50 in flight",
+      "kind": "suite",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s1/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s1:3c93faf4f945174c90ab30fc5432f996baa58bef",
+        "--work",
+        "C:/ws/tmp/examiner/c3-run1/suite",
+        "--out",
+        "C:/ws/tmp/examiner/c3-run1/suite-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z",
+      "status": "fail",
+      "exit_code": 1,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 155.5,
+      "output_tail": "+ docker run --rm --network examiner-net-6c98520e -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/c3-run1/suite,target=/out -w /jury df-harness-runner:latest python limits_check.py after --state /out/limits.json --out /out/limits-after.json\n  {\"phase\": \"after\", \"ok\": true, \"requests\": 62, \"slowest\": 0.05967235900607193, \"slowest_what\": \"GET /summary\", \"late\": 0, \"seconds\": 0.3}\n+ docker logs --tail 20 examiner-svc-6c98520e\n  INFO:     Started server process [1]\n  INFO:     Waiting for application startup.\n  INFO:     Application startup complete.\n  INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)\n  INFO:     Started server process [1]\n  INFO:     Waiting for application startup.\n  INFO:     Application startup complete.\n  INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)\n  INFO:     Started server process [1]\n  INFO:     Waiting for application startup.\n  INFO:     Application startup complete.\n  INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)\n  INFO:     Started server process [1]\n  INFO:     Waiting for application startup.\n  INFO:     Application startup complete.\n  INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)\n{\"part\": \"suite\", \"image\": \"examiner-exposure-s1:3c93faf4f945174c90ab30fc5432f996baa58bef\", \"ok\": false, \"start\": true, \"pytest\": true, \"restart\": true, \"kill_under_load\": true, \"limits\": false}",
+      "log": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z-logs/03-sealed_suite_in-network_under_2_vCPU_3_G.log",
+      "require": [],
+      "reason": "exit 1 (expected 0)"
+    },
+    {
+      "name": "objective: sealed quarters, candidate vs its control mode (paired, clamped gain)",
+      "kind": "objective",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s1/run_gate.py",
+        "objective",
+        "--image",
+        "examiner-exposure-s1:3c93faf4f945174c90ab30fc5432f996baa58bef",
+        "--work",
+        "C:/ws/tmp/examiner/c3-run1/objective",
+        "--out",
+        "C:/ws/tmp/examiner/c3-run1/objective-result.json",
+        "--paired",
+        "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z/factory/tools/paired.py"
+      ],
+      "cwd": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 575.14,
+      "output_tail": "      \"dense\": 56.2,\n      \"largest\": 50.6,\n      \"small\": 16.85,\n      \"wide\": 40.0\n    },\n    \"score_min\": 15.6,\n    \"gain_mean_raw\": 0.41968,\n    \"wins\": 8,\n    \"ties\": 0,\n    \"losses\": 0,\n    \"slowest_s_max\": 0.1124,\n    \"latency_limit\": 1.0,\n    \"latency_headroom\": 0.8876,\n    \"over_latency_limit\": 0,\n    \"baseline_score_mean\": null,\n    \"delta_vs_baseline\": null,\n    \"regressed_vs_baseline\": null\n  }\n{\"part\": \"objective\", \"image\": \"examiner-exposure-s1:3c93faf4f945174c90ab30fc5432f996baa58bef\", \"ok\": true, \"start\": {\"candidate\": [true, 2.0], \"control\": [true, 2.1]}, \"play_exit\": 0, \"margin_required_s\": 0.25}\n{\"n\": 8, \"broken\": 0, \"score_mean\": 41.975, \"score_min\": 15.6, \"wins\": 8, \"ties\": 0, \"losses\": 0, \"slowest_s_max\": 0.1124, \"latency_headroom\": 0.8876}",
+      "log": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z-logs/04-objective_sealed_quarters_candidate_vs_i.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "summary.broken",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "external acceptance, isolated mode",
+      "kind": "external",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s1/ext_wrap.py",
+        "--",
+        "C:/ws/kickoff/.venv/Scripts/python.exe",
+        "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z/factory/setup/harness_win.py",
+        "run",
+        "--track",
+        "exposure",
+        "--repo",
+        "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z",
+        "--stage",
+        "1",
+        "--mode",
+        "isolated",
+        "--out",
+        "C:/ws/tmp/examiner/c3-run1/external-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 14.33,
+      "output_tail": "building C:\\ws\\tmp\\examiner\\c3-run1\\clone-3c93faf4-20261219T230835581104Z\\stage-1 ...\n  stage 1: pass  (log: C:\\ws\\tmp\\examiner\\c3-run1\\external-1\\stage-1.log)\n  stage 2: fail  (log: C:\\ws\\tmp\\examiner\\c3-run1\\external-1\\stage-2.log)\nhighest contiguous stage: 1\nclaimed stage: 1 on the shipped checks\nreport: C:\\ws\\tmp\\examiner\\c3-run1\\external-1\\report.json\nNOTE: this run only includes a portion of the full tests that are applied before judging; this is meant to provide directional feedback, and ultimately you may not pass the stage with the full set of tests.",
+      "log": "C:/ws/tmp/examiner/c3-run1/clone-3c93faf4-20261219T230835581104Z-logs/05-external_acceptance_isolated_mode.log",
+      "require": [
+        {
+          "path": "claimed_stage",
+          "op": "in",
+          "value": [
+            1,
+            "1"
+          ],
+          "actual": "1",
+          "ok": true
+        },
+        {
+          "path": "stages.1",
+          "op": "==",
+          "value": "pass",
+          "actual": "pass",
+          "ok": true
+        },
+        {
+          "path": "state",
+          "op": "==",
+          "value": "completed",
+          "actual": "completed",
+          "ok": true
+        }
+      ],
+      "reason": null
+    }
+  ],
+  "result": "FAIL",
+  "failures": [
+    "step sealed suite in-network under 2 vCPU / 3 GiB: contract, rules, order, retries, transfer, kill-restart, kill under load, full data volume, 50 in flight (suite): exit 1 (expected 0)"
+  ],
+  "started_utc": "2026-12-19T23:08:35Z",
+  "finished_utc": "2026-12-19T23:21:06Z"
+}
