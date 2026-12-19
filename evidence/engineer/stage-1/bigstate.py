@@ -6,6 +6,8 @@
                                        are scanned back; saves the reset body to <out_dir>
   bigstate.py time <base> <out_dir>    time export (x3), reset, import; check byte-identical
                                        re-export, replay of a recorded key, tamper -> 422
+  bigstate.py plans <base> <days>      time POST /plans (slots 12, 36, 1000 in turn) on the
+                                       next <days> days, alone and with 50 reads in flight
 """
 from __future__ import annotations
 
@@ -122,5 +124,42 @@ def time_it(base: str, out: Path) -> None:
     (out / "before.json").write_bytes(doc)
 
 
+def plans(base: str, days: str) -> None:
+    http = httpx.Client(base_url=base, timeout=30)
+    ops = {"Authorization": "Bearer ops-token"}
+    start = http.get("/summary", headers=ops).json()["day"] + 1
+    alone, loaded, first = [], [], None
+    for day in range(start, start + int(days)):
+        busy = day % 2 == 0
+        stop = False
+
+        def reader():
+            with httpx.Client(base_url=base, timeout=30) as c:
+                while not stop:
+                    c.get("/exposures", params={"limit": "500"}, headers=ops)
+        pool = ThreadPoolExecutor(50) if busy else None
+        if busy:
+            for _ in range(50):
+                pool.submit(reader)
+            time.sleep(0.5)
+        started = time.monotonic()
+        resp = http.post("/plans", json={"day": day, "slots": (12, 36, 1000)[day % 3]},
+                         headers={**ops, "Idempotency-Key": f"plan-{day}"})
+        took = time.monotonic() - started
+        first = took if first is None else first
+        stop = True
+        if pool:
+            pool.shutdown()
+        assert resp.status_code == 201, resp.text
+        (loaded if busy else alone).append(took)
+    print(f"first plan after start {first:.3f}s; POST /plans alone: max {max(alone):.3f}s mean {sum(alone) / len(alone):.3f}s "
+          f"({len(alone)} days); with 50 reads in flight: max {max(loaded):.3f}s "
+          f"mean {sum(loaded) / len(loaded):.3f}s ({len(loaded)} days)")
+
+
 if __name__ == "__main__":
-    {"build": build, "time": time_it}[sys.argv[1]](sys.argv[2], Path(sys.argv[3]))
+    command = sys.argv[1]
+    if command == "plans":
+        plans(sys.argv[2], sys.argv[3])
+    else:
+        {"build": build, "time": time_it}[command](sys.argv[2], Path(sys.argv[3]))

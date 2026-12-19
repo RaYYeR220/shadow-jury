@@ -89,7 +89,7 @@ class Journal:
             state = State.load(doc["state"])
         log = self._log_path(self.generation)
         if log.exists():
-            with open(log, "rb") as f:
+            with open(log, "rb") as f, paused_gc():
                 for line in f:
                     mutation = _decode(line)
                     if mutation is None:

@@ -1,6 +1,7 @@
 """Focused tests of the service core, in process (no HTTP)."""
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
 from pathlib import Path
@@ -43,7 +44,7 @@ class Client:
                 key = f"k{self.keys}"
             headers["idempotency-key"] = key
         data = raw if raw is not None else (b"" if body is None else json.dumps(body).encode())
-        result = self.service.handle(method, path, query, headers, data)
+        result = asyncio.run(self.service.handle_async(method, path, query, headers, data))
         self.acknowledge()
         return result
 
@@ -296,3 +297,57 @@ def test_export_import_transport_and_big_integers(c, tmp_path):
     assert bumped != raw
     assert code(other.call("POST", "/_test/import", raw=bumped)) == (422, "validation_failed")
     assert other.call("GET", "/_test/export")[1] == raw
+
+
+def test_planner_reads_live_state_without_changing_it(c):
+    seed(c)
+    before = c.call("GET", "/_test/export")[1]
+    seen = []
+
+    def planner(day, slots, **kwargs):
+        seen.append(kwargs)
+        return []
+    c.service.planner = planner
+    c.post("/plans", "O", {"day": 7, "slots": 2})
+    inputs = seen[0]
+    assert inputs["releases"] == {"libz": ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]}
+    assert inputs["deployments"]["d1"]["packages"] == {"libz": "1.0.0"}
+    assert inputs["exposures"][0]["deployment_id"] == "d1"
+    after = json.loads(c.call("GET", "/_test/export")[1])["state"]
+    for name in ("deployments", "advisories", "releases", "open"):
+        assert after[name] == json.loads(before)["state"][name]
+
+
+def test_plan_runs_off_the_loop_reads_pass_writes_wait(c):
+    import threading  # pylint: disable=import-outside-toplevel
+    seed(c)
+    release = threading.Event()
+    order = []
+
+    def planner(day, slots, **kwargs):
+        release.wait(5)
+        order.append("planned")
+        return []
+    c.service.planner = planner
+
+    async def scenario():
+        svc = c.service
+        ops = {"authorization": "Bearer O", "idempotency-key": "p"}
+        plan = asyncio.create_task(svc.handle_async("POST", "/plans", "", ops,
+                                                    b'{"day": 7, "slots": 1}'))
+        await asyncio.sleep(0.05)
+        status, _ = await svc.handle_async("GET", "/summary", "", {"authorization": "Bearer O"}, b"")
+        order.append(f"read {status}")
+        write = asyncio.create_task(svc.handle_async(
+            "POST", "/plans", "", {**ops, "idempotency-key": "q"}, b'{"day": 7, "slots": 1}'))
+        await asyncio.sleep(0.05)
+        assert not write.done()                    # a write waits for the plan
+        release.set()
+        first, second = await plan, await write
+        order.append("done")
+        return first, second
+
+    first, second = asyncio.run(scenario())
+    assert order == ["read 200", "planned", "done"]
+    assert first[0] == 201 and first[1]["plan"]["upgrades"]          # topped up by the guard
+    assert code(second) == (409, "already_planned")

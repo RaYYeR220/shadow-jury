@@ -11,14 +11,17 @@ import bisect
 import importlib
 import logging
 import os
+import time
 from typing import Callable
 
+from .jsonio import paused_gc
 from .model import State
 from .versions import inside, key
 
 log = logging.getLogger("exposure.planning")
 
 POLICIES = ("candidate", "reference")
+SLOW_PLAN = 0.1            # seconds: a plan slower than this is logged with its planner share
 
 MakePlan = Callable[..., list]
 
@@ -45,32 +48,41 @@ def load_planner() -> MakePlan | None:
 
 
 def planner_input(state: State) -> dict:
-    """Copies of the state in the shapes `make_plan` takes."""
+    """The state in the shapes `make_plan` takes. The mappings are the live state, not copies:
+    the planner only reads them (its owner's contract); rows carry a few more fields than it uses."""
     return {
-        "deployments": {d: {"criticality": row["criticality"], "windows": list(row["windows"]),
-                            "packages": dict(row["packages"])}
-                        for d, row in state.deployments.items()},
-        "releases": {p: [text for _, text, _ in rows] for p, rows in state.releases.items()},
-        "advisories": {a: {"package": row["package"],
-                           "ranges": [dict(r) for r in row["ranges"]],
-                           "severity": row["severity"], "likelihood": row["likelihood"],
-                           "published_day": row["published_day"],
-                           "exploited_day": row["exploited_day"]}
-                       for a, row in state.advisories.items()},
-        "exposures": [{"deployment_id": d, "advisory_id": a, **e}
-                      for d in state.deployment_order for a, e in sorted(state.open[d].items())],
+        "deployments": state.deployments,
+        "releases": state.release_texts,
+        "advisories": state.advisories,
+        "exposures": state.open_rows(),
     }
 
 
 def make_plan(state: State, day: int, slots: int, planner: MakePlan | None,  # pylint: disable=too-many-arguments,too-many-positional-arguments
               policy: str) -> list[tuple[str, str, str]]:
+    started = time.perf_counter()
+    with paused_gc():
+        upgrades, planner_seconds = _guarded(state, day, slots, planner, policy)
+    total = time.perf_counter() - started
+    if total > SLOW_PLAN:
+        log.warning("slow plan for day %s: %.3fs, of which the planner %.3fs", day, total,
+                    planner_seconds)
+    return upgrades
+
+
+def _guarded(state: State, day: int, slots: int, planner: MakePlan | None,  # pylint: disable=too-many-arguments,too-many-positional-arguments
+             policy: str) -> tuple[list[tuple[str, str, str]], float]:
     chosen: list = []
+    planner_seconds = 0.0
     if planner is not None:
+        inputs = planner_input(state)
+        started = time.perf_counter()
         try:
-            chosen = list(planner(day, slots, policy=policy, **planner_input(state)))
+            chosen = list(planner(day, slots, policy=policy, **inputs))
         except Exception:  # pylint: disable=broad-exception-caught
             log.exception("planner failed on day %s; the guard plans alone", day)
             chosen = []
+        planner_seconds = time.perf_counter() - started
     upgrades: list[tuple[str, str, str]] = []
     used: set[tuple[str, str]] = set()
     for upgrade in chosen:
@@ -83,7 +95,23 @@ def make_plan(state: State, day: int, slots: int, planner: MakePlan | None,  # p
         used.add(kept[:2])
         upgrades.append(kept)
     _top_up(state, day, slots, upgrades, used)
-    return upgrades
+    return upgrades, planner_seconds
+
+
+def warm_caches(state: State) -> None:
+    """Parse every version the state names once, so the first plans after a start, reset or
+    import find them in the version cache instead of parsing tens of thousands of them."""
+    for rows in state.releases.values():
+        for _, text, _ in rows:
+            key(text)
+    for advisory in state.advisories.values():
+        for bound in advisory["ranges"]:
+            for text in bound.values():
+                if text is not None:
+                    key(text)
+    for row in state.deployments.values():
+        for text in row["packages"].values():
+            key(text)
 
 
 def in_window(state: State, deployment_id: str, day: int) -> bool:
@@ -121,23 +149,39 @@ def first_closer(state: State, deployment_id: str, advisory_id: str) -> str | No
     return None
 
 
+def closable(state: State, deployment_id: str, advisory_id: str) -> bool:
+    """Whether any newer released version closes the exposure. Searched newest first: the
+    newest release is usually past every range, so this answers in a step or two."""
+    advisory = state.advisories[advisory_id]
+    package = advisory["package"]
+    rows = state.releases.get(package, [])
+    floor = key(state.deployments[deployment_id]["packages"][package])
+    for at in range(len(rows) - 1, -1, -1):
+        v, text, _ = rows[at]
+        if v <= floor:
+            return False
+        if not inside(text, advisory["ranges"]):
+            return True
+    return False
+
+
 def _top_up(state: State, day: int, slots: int, upgrades: list, used: set) -> None:
-    """Rule 4 of §1 with the §14 choice: rank the open exposures in a window by weight on
-    `day` (then deployment, then advisory) and add one closing upgrade for each deployment and
-    package not yet in the plan, until `slots` or the list ends."""
+    """Rule 4 of §1 with the §14 choice: among the open exposures in a window whose deployment
+    and package have no upgrade yet and that some upgrade would close, take the heaviest on
+    `day` (then deployment, then advisory) and add its oldest closing upgrade, until `slots`
+    or none is left. A planner that kept rule 4 leaves no such exposure, and finding that out
+    costs one cheap check per remaining exposure."""
     if len(upgrades) >= slots:
         return
-    ranked = sorted(
-        ((-state.exposure_weight(d, a, day), d, a)
-         for d in state.deployment_order if in_window(state, d, day) for a in state.open[d]))
-    for _, deployment_id, advisory_id in ranked:
+    candidates = [(-state.exposure_weight(d, a, day), d, a)
+                  for d in state.deployment_order if in_window(state, d, day)
+                  for a, e in state.open[d].items()
+                  if (d, e["package"]) not in used and closable(state, d, a)]
+    for _, deployment_id, advisory_id in sorted(candidates):
         package = state.open[deployment_id][advisory_id]["package"]
         if (deployment_id, package) in used:
             continue
-        target = first_closer(state, deployment_id, advisory_id)
-        if target is None:
-            continue
         used.add((deployment_id, package))
-        upgrades.append((deployment_id, package, target))
+        upgrades.append((deployment_id, package, first_closer(state, deployment_id, advisory_id)))
         if len(upgrades) >= slots:
             return

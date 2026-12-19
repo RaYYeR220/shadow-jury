@@ -44,6 +44,7 @@ class State:  # pylint: disable=too-many-instance-attributes
         self.deployment_order: list[str] = sorted(self.deployments)
         self.releases: dict[str, list[tuple]] = {}        # package -> sorted [(vtuple, text, day)]
         self.release_set: dict[str, set[str]] = {}         # package -> {text}
+        self.release_texts: dict[str, list[str]] = {}      # package -> [text] ascending
         self.advisories: dict[str, dict] = {}
         self.by_package: dict[str, list[str]] = {}         # package -> [advisory]
         self.running: dict[str, set[str]] = {}             # package -> {deployment}
@@ -73,7 +74,11 @@ class State:  # pylint: disable=too-many-instance-attributes
 
     def _apply_release(self, m: dict) -> None:
         package, text = m["package"], m["version"]
-        bisect.insort(self.releases.setdefault(package, []), (key(text), text, m["day"]))
+        row = (key(text), text, m["day"])
+        rows = self.releases.setdefault(package, [])
+        at = bisect.bisect(rows, row)
+        rows.insert(at, row)
+        self.release_texts.setdefault(package, []).insert(at, text)
         self.release_set.setdefault(package, set()).add(text)
 
     def _apply_advisory(self, m: dict) -> None:
@@ -138,7 +143,8 @@ class State:  # pylint: disable=too-many-instance-attributes
               d: int) -> None:
         severity = self.advisories[advisory_id]["severity"]
         self.open[deployment_id][advisory_id] = {
-            "package": package, "version": running, "opened_day": d, "fix_by": fix_by(d, severity)}
+            "deployment_id": deployment_id, "advisory_id": advisory_id, "package": package,
+            "version": running, "opened_day": d, "fix_by": fix_by(d, severity)}
         self.open_count += 1
 
     def _reevaluate(self, deployment_id: str, d: int) -> None:
@@ -153,8 +159,7 @@ class State:  # pylint: disable=too-many-instance-attributes
         for advisory_id in [a for a in held if a not in holding]:
             exposure = held.pop(advisory_id)
             self.open_count -= 1
-            self.closed.append({"deployment_id": deployment_id, "advisory_id": advisory_id,
-                                **exposure, "closed_day": d})
+            self.closed.append({**exposure, "closed_day": d})
         for advisory_id, (package, running) in holding.items():
             if advisory_id in held:
                 held[advisory_id]["version"] = running
@@ -176,11 +181,14 @@ class State:  # pylint: disable=too-many-instance-attributes
 
     def exposure_view(self, deployment_id: str, advisory_id: str) -> dict:
         e = self.open[deployment_id][advisory_id]
-        return {"deployment_id": deployment_id, "advisory_id": advisory_id,
-                "package": e["package"], "version": e["version"], "opened_day": e["opened_day"],
-                "fix_by": e["fix_by"],
+        return {**e,
                 "exploited": self.advisories[advisory_id]["exploited_day"] is not None,
                 "overdue": self.highest_day > e["fix_by"]}
+
+    def open_rows(self) -> list[dict]:
+        """Every open exposure record, in (deployment_id, advisory_id) order. The records are
+        the live ones: read them, never change them."""
+        return [e for d in self.deployment_order for _, e in sorted(self.open[d].items())]
 
     def exposure_weight(self, deployment_id: str, advisory_id: str, d: int) -> int:
         e = self.open[deployment_id][advisory_id]
@@ -235,8 +243,7 @@ class State:  # pylint: disable=too-many-instance-attributes
             "releases": [[p, text, d] for p, rows in sorted(self.releases.items())
                          for _, text, d in rows],
             "advisories": list(self.advisories.values()),
-            "open": [[d, a, e] for d in self.deployment_order
-                     for a, e in sorted(self.open[d].items())],
+            "open": self.open_rows(),
             "closed": self.closed,
             "scans": self.scans,
             "changes": self.changes,
@@ -266,7 +273,7 @@ class State:  # pylint: disable=too-many-instance-attributes
         for deployment_id, row in s.deployments.items():
             for package in row["packages"]:
                 s.running.setdefault(package, set()).add(deployment_id)
-        s.releases, s.release_set = {}, {}
+        s.releases, s.release_set, s.release_texts = {}, {}, {}
         for package, text, d in doc["releases"]:
             s._apply_release({"package": package, "version": text, "day": d})
         s.advisories, s.by_package = {}, {}
@@ -278,9 +285,10 @@ class State:  # pylint: disable=too-many-instance-attributes
                 "published_day": a["published_day"], "exploited_day": a["exploited_day"]}
             s.by_package.setdefault(a["package"], []).append(a["advisory_id"])
         s.open = {d: {} for d in s.deployments}
-        for d, a, e in doc["open"]:
-            s.open[d][a] = {"package": e["package"], "version": e["version"],
-                            "opened_day": e["opened_day"], "fix_by": e["fix_by"]}
+        for e in doc["open"]:
+            s.open[e["deployment_id"]][e["advisory_id"]] = {
+                name: e[name] for name in ("deployment_id", "advisory_id", "package", "version",
+                                           "opened_day", "fix_by")}
         s.open_count = sum(len(h) for h in s.open.values())
         s.closed = list(doc["closed"])
         s.scans = list(doc["scans"])

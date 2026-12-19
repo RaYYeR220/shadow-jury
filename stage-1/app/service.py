@@ -6,12 +6,13 @@ sending the response, so nothing is ever answered that is not on disk.
 """
 from __future__ import annotations
 
+import asyncio
 import gc
 import hashlib
 import hmac
 import logging
 import re
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 from urllib.parse import parse_qs
 
 from . import validate as v
@@ -19,11 +20,21 @@ from .errors import ApiError, conflict, invalid, not_found
 from .journal import Journal
 from .jsonio import canonical, decoders, encode, parse_json, paused_gc
 from .model import FORMAT, FORMAT_VERSION, State
-from .planning import MakePlan, make_plan
+from .planning import MakePlan, make_plan, warm_caches
 
 log = logging.getLogger("exposure")
 
 Result = tuple[int, Any]          # status, JSON body (None for 204)
+
+
+class PendingPlan(NamedTuple):
+    """A plan request that passed every check and still has to be computed."""
+    caller: str
+    key: str
+    path: str
+    parsed: Any
+    day: int
+    slots: int
 
 FEED, SCANNER, OPS, TEAM = "feed", "scanner", "ops", "team"
 
@@ -68,6 +79,8 @@ class Service:
         self.state = journal.recover()
         self._summary: tuple[int, dict] | None = None
         self._export: tuple[int, bytes] | None = None
+        self._planning: asyncio.Future | None = None
+        warm_caches(self.state)
         gc.freeze()
 
     # --- entry point -----------------------------------------------------------------
@@ -184,6 +197,7 @@ class Service:
         self._summary = None
         self._export = None
         self.journal.compact(state, encoded)
+        warm_caches(state)
         gc.freeze()          # the long-lived state is not scanned by every later collection
 
     # --- tokens (§5) ------------------------------------------------------------------
@@ -309,17 +323,49 @@ class Service:
     def post_plan(self, caller: str, *, raw: bytes, key: str | None, path: str) -> Result:
         parsed = parse_json(raw)
         body = v.plan(parsed)
+        key = v.idempotency_key(key)
+        day, slots = body["day"], body["slots"]
+        if (caller, key) not in self.state.idem and day >= self.state.highest_day \
+                and day not in self.state.plans:
+            return 0, PendingPlan(caller, key, path, parsed, day, slots)    # see handle_async
+        return self._mutate(caller, key, path, parsed, day,
+                            lambda: self._commit_plan(day, slots, []))
 
-        def execute() -> Result:
-            day, slots = body["day"], body["slots"]
-            if day in self.state.plans:
-                raise conflict("already_planned", f"day {day} already has a plan")
-            upgrades = make_plan(self.state, day, slots, self.planner, self.policy)
-            self._commit({"t": "plan", "day": day, "slots": slots,
-                          "upgrades": [list(u) for u in upgrades]})
-            return 201, {"plan": {"day": day, "slots": slots, "upgrades": [
-                {"deployment_id": d, "package": p, "version": ver} for d, p, ver in upgrades]}}
-        return self._mutate(caller, key, path, parsed, body["day"], execute)
+    def _commit_plan(self, day: int, slots: int, upgrades: list) -> Result:
+        if day in self.state.plans:
+            raise conflict("already_planned", f"day {day} already has a plan")
+        self._commit({"t": "plan", "day": day, "slots": slots,
+                      "upgrades": [list(u) for u in upgrades]})
+        gc.freeze()          # once a day: what the day added is not rescanned by later GCs
+        return 201, {"plan": {"day": day, "slots": slots, "upgrades": [
+            {"deployment_id": d, "package": p, "version": ver} for d, p, ver in upgrades]}}
+
+    # --- planning off the event loop --------------------------------------------------
+
+    async def handle_async(self, method: str, path: str, query: str,  # pylint: disable=too-many-arguments,too-many-positional-arguments
+                           headers: dict[str, str], raw: bytes) -> Result:
+        """`handle`, except that a plan is computed in a worker thread. While it runs, reads
+        go on (the planner only reads the state) and every other request that may change
+        state waits, so the plan sees one state and nothing interleaves with its commit."""
+        if method != "GET":
+            while self._planning is not None:
+                await asyncio.shield(self._planning)
+        status, payload = self.handle(method, path, query, headers, raw)
+        if not isinstance(payload, PendingPlan):
+            return status, payload
+        self._planning = asyncio.get_running_loop().create_future()
+        try:
+            upgrades = await asyncio.to_thread(make_plan, self.state, payload.day,
+                                               payload.slots, self.planner, self.policy)
+        finally:
+            planning, self._planning = self._planning, None
+            planning.set_result(None)
+        try:              # no await from here on: the commit follows the plan directly
+            return self._mutate(payload.caller, payload.key, payload.path, payload.parsed,
+                                payload.day,
+                                lambda: self._commit_plan(payload.day, payload.slots, upgrades))
+        except ApiError as error:
+            return error.status, error.body()
 
 
 def _sign(version: int, encoded: bytes) -> str:
