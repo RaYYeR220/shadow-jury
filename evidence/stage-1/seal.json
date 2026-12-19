@@ -1,0 +1,23 @@
+{
+  "stage": 1,
+  "versions": [
+    {
+      "version": 1,
+      "created_utc": "2026-12-19T18:25:51Z",
+      "note": "v1: HTTP contract, rules, reset, concurrency, restart, PORT, limits",
+      "files": [
+        {
+          "path": "run_gate.py",
+          "sha256": "ab3f89bc070cfdc7921d3162111b583303448181c8ed2958f98ac84b549c246e",
+          "bytes": 8214
+        },
+        {
+          "path": "suite.py",
+          "sha256": "5758bb60d423231e72846ef05c23c855c5036ca24adba0a36cbf8a85533b1e29",
+          "bytes": 13936
+        }
+      ],
+      "digest": "50f060529740e6662ed6c6b8550405a724825572697073998752566b765ca655"
+    }
+  ]
+}
