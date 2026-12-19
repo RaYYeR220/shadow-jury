@@ -52,3 +52,21 @@ Seeds: default 1001-1006, large 2001-2002 (300 deployments, 180 days, 600 adviso
 reference median 12.9 ms / max 39.1 ms; candidate median 16.8 ms / p95 31.6 ms / max 38.1 ms.
 Over HTTP the slowest single response of the candidate in any bench quarter was 0.36 s
 (default seed 1005; large quarters 0.172 s).
+
+## Latency follow-up (Lead request after candidate 1, main ca6a446)
+Question: which request was the 0.36 s slowest answer (default seed 1005), and can its cause
+grow on a slower host?
+* Replayed seed 1005 over HTTP 3x on the candidate image (`bench/slowest.py`, rows
+  `bench/runs/slowest.jsonl`): slowest 0.047 / 0.032 / 0.063 s, same loss 36,611,057 each
+  time. The 0.36 s did not reproduce; it was a one-off host stall (other seats' jobs share the
+  machine; Windows timer resolution is ~16 ms).
+* Largest quarter (seed 2001) over HTTP, per route (`bench/runs/slowest-large.jsonl`): slowest
+  0.141 s = a scan; plans max 0.125 s / mean 0.030 s; advisories 0.110 s; changes 0.109 s.
+  Slow answers spread over every write route, so the shared cause is outside the planner.
+* In process (`bench/inproc_profile.py`, `bench/gcprobe.py`, real Service + journal fsync):
+  plans mean 25 ms at full volume; Python gen-2 GC pauses up to 55 ms hit whichever request is
+  running (GET /exposures normally 1 ms, seen at 50-112 ms). One in-process plan took 417 ms
+  while the Examiner's gate ran on the same host: CPU contention scales every number.
+* What can grow on a slower host: GC pauses (heap size grows with the 180-day state) and the
+  core's per-plan deep copy of the whole state (`planning.planner_input`), which also feeds GC.
+  The planner itself is ~17 ms median / 38 ms max at full volume.
