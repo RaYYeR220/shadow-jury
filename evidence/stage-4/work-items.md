@@ -17,3 +17,4 @@ File ownership this round is disjoint:
 
 ## Rework / retry budget
 (none yet)
+- Candidate 1: after seal v2 + gate merge.
