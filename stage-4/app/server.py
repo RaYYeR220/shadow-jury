@@ -1,12 +1,17 @@
-"""HTTP API and page for the shared counter (stage 2). Run as `python -m app.server`."""
+"""HTTP API and page for the shared counter (stage 4). Run as `python -m app.server`."""
 import json
 import os
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from app.assets import Assets
 from app.counter import Counter
 
 MAX_BODY = 64 * 1024
+
+# `by` has no upper bound, so the counter can outgrow Python's default 4300-digit int<->str
+# limit; lift it so a read never fails. MAX_BODY bounds the digits any one request can carry.
+sys.set_int_max_str_digits(0)
 RESET_MIN, RESET_MAX = 0, 1_000_000
 
 
@@ -29,6 +34,26 @@ def parse_reset_value(raw: bytes) -> int:
     return value
 
 
+def parse_increment_amount(raw: bytes) -> int:
+    """`by` from an increment body: no body, `{}` or no `by` means 1; otherwise an integer >= 1."""
+    if not raw.strip():
+        return 1
+    try:
+        doc = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        raise BadRequest("body must be JSON") from None
+    if not isinstance(doc, dict):
+        raise BadRequest("body must be a JSON object")
+    if "by" not in doc:
+        return 1
+    by = doc["by"]
+    if isinstance(by, bool) or not isinstance(by, int):
+        raise BadRequest("by must be an integer")
+    if by < 1:
+        raise BadRequest("by must be 1 or more")
+    return by
+
+
 def build_routes(counter: Counter, assets: Assets) -> dict:
     """Path -> {method: action(handler, body)}; built once, so a request does one dict lookup."""
 
@@ -39,7 +64,7 @@ def build_routes(counter: Counter, assets: Assets) -> dict:
         h.send_json(200, {"value": counter.read()})
 
     def increment(h, body):
-        h.send_json(200, {"value": counter.increment()})
+        h.send_json(200, {"value": counter.increment(parse_increment_amount(body))})
 
     def reset(h, body):
         counter.reset(parse_reset_value(body))
