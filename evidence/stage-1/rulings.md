@@ -45,3 +45,15 @@ Decided by: Lead. Rulings bind every seat for the rest of the run.
 ## R-9 — Export/import authenticity
 - Requirements: R1.53
 - Decision: the export document carries a format marker and an HMAC-SHA256 over its canonical content with a fixed key constant in the source, so any container of this service (fresh volume included) accepts a document another instance exported, and any modified or foreign document → 422 and changes nothing. Rejected: a per-volume key — an outside check may export from one container and import into a fresh one, which must work. Import replaces all state, including idempotency records, token history and highest day.
+
+## R-10 — Rescan to another version still inside the range
+- Requirements: R1.3, R1.6, R1.42, R1.43
+- Decision: if a scan moves a deployment to another version of the package that is still inside one of the advisory's ranges, rule 2 never stopped holding: the exposure stays open with the same `opened_day` and `fix_by`; its `version` shows the new running version. (Raised by the Engineer; consistent with world_1.)
+
+## R-11 — Unknown routes and methods
+- Decision: an unknown route is `404 not_found`; a known route with a wrong method is `405 method_not_allowed`; both in the §4 error shape.
+
+## R-12 — Engineer ADR reconciliation (keeps R-1, R-2, R-7)
+- The Engineer's ADR proposed `app/policy/` with the Engineer writing the reference policy and env `EXPOSURE_POLICY`. Rejected: it moves the control arm out of the Optimizer's ownership and renames the switch already handed to every seat. Kept: R-1 (Optimizer owns `app/planner.py`, both policies), R-2 (env `PLANNER=reference|candidate`). Accepted from the ADR: single-process in-memory state, synchronous apply+journal with group-commit fsync before every response, snapshot+journal replay on start, digest-protected export, and a core-side guard that drops any upgrade breaking rule 3 and tops up to rule 4.
+- `/exposures`: R-7 stands — `deployment_id` is a query parameter, not a path id, so syntax checks of the query (422) come before the deployment lookup (404).
+- The ADR file belongs in `evidence/adr/0001-stage-1-architecture.md`.
