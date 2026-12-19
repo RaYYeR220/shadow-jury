@@ -18,3 +18,6 @@ File ownership this round is disjoint:
 ## Rework / retry budget
 (none yet)
 - Candidate 1: sent after WI-8 merge.
+- Candidate 1 e5c9ffe: FAIL on seal order only (Optimizer's merge of main b3ae8d4 brought the carried stage-3/ tree before the seal; gate counted it as product). No product findings; no rework charged. Gate v2 (e6d2e93) uses b3ae8d4 as proven carry stand-in.
+- Process fix for stage 4: seats must not merge main into their branches between [CARRY] and the seal announcement.
+- Candidate 2: after gate v2 merge.
