@@ -10,6 +10,7 @@ import tempfile
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "stage-2"))
@@ -173,17 +174,52 @@ class AssetTest(ServerTest):
         self.assertEqual(self.value(), 100)
 
 
+class TestIdElements(HTMLParser):
+    """Collects the elements carrying a data-testid, with the text directly inside each."""
+
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__()
+        self.elements = []  # [testid, tag, text]
+        self._open = []  # stack of (tag, element or None)
+
+    def handle_starttag(self, tag, attrs):
+        testid = dict(attrs).get("data-testid")
+        element = [testid, tag, ""] if testid is not None else None
+        if element:
+            self.elements.append(element)
+        if tag not in self.VOID:
+            self._open.append((tag, element))
+
+    def handle_endtag(self, tag):
+        while self._open:
+            if self._open.pop()[0] == tag:
+                break
+
+    def handle_data(self, data):
+        if self._open and self._open[-1][1] is not None:
+            self._open[-1][1][2] += data
+
+
 class BundledPageTest(unittest.TestCase):
-    """Whatever page app/static/ ships must carry the value token exactly once, inside counter-value."""
+    """The shipped page: the value token once, inside the only counter-value element (R-6, R2.11)."""
 
     def test_bundled_template(self):
         page = Assets().page
         if page is None:
             self.skipTest("app/static/index.html not present yet")
-        self.assertEqual(len(page._parts), 2)
-        html = page.render(42).decode("utf-8")
-        self.assertEqual(html.count('data-testid="counter-value"'), 1)
-        self.assertEqual(html.count('data-testid="increment-button"'), 1)
+        self.assertEqual(len(page._parts), 2, "__COUNTER_VALUE__ must appear exactly once")
+        parser = TestIdElements()
+        parser.feed(page.render(4242).decode("utf-8"))
+        by_id = {}
+        for testid, tag, text in parser.elements:
+            by_id.setdefault(testid, []).append((tag, text))
+        self.assertEqual(len(by_id.get("counter-value", [])), 1, by_id)
+        self.assertEqual(len(by_id.get("increment-button", [])), 1, by_id)
+        self.assertEqual(by_id["counter-value"][0][1], "4242")
+        self.assertEqual(by_id["increment-button"][0][0], "button")
+
 
 if __name__ == "__main__":
     unittest.main()
