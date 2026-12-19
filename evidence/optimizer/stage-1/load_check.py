@@ -10,6 +10,8 @@ Builds the stage-1 image and checks, under the spec's resource limits
   increments : reset v, N concurrent increments from N fresh connections;
                returned values are exactly {v+1..v+N}, final read is v+N    (R1.16, R1.19)
   load       : W workers, M mixed requests; max latency < 5 s (reset < 10 s) (R1.7)
+               once through the host port mapping, once from a sibling container
+               (2W workers, 2M requests) to isolate server latency
   offline    : container on an --internal network (no egress) still becomes
                healthy, probed from a sibling container                     (R1.8)
 
@@ -29,6 +31,7 @@ import json
 import random
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -47,9 +50,24 @@ def sh(*args: str, check: bool = True, timeout: float = 600) -> subprocess.Compl
 
 def request(port: int, method: str, path: str, body: bytes | None = None,
             timeout: float = 15.0) -> tuple[int, bytes, str, float]:
-    """One request on a fresh connection. Returns (status, body, content-type, seconds)."""
-    t0 = time.perf_counter()
-    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+    """One request on a fresh connection. Returns (status, body, content-type, seconds).
+
+    A Windows client can run out of ephemeral ports (WinError 10048, sockets in
+    TIME_WAIT from earlier runs); that is a client limit, so the connect is retried and
+    the clock starts at the attempt that got a local port."""
+    for _ in range(100):
+        t0 = time.perf_counter()
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+        try:
+            conn.connect()
+            break
+        except OSError as e:
+            conn.close()
+            if getattr(e, "winerror", None) != 10048 and e.errno not in (98, 10048):
+                raise
+            time.sleep(0.1)
+    else:
+        raise OSError("client ran out of ephemeral ports")
     try:
         headers = {"Content-Type": "application/json"} if body else {}
         conn.request(method, path, body=body, headers=headers)
@@ -172,20 +190,35 @@ def check_load(rep: Report, port: int, total: int, workers: int, seed: int) -> N
     rng = random.Random(seed)
     plan = [(rng.choice(mix), rng.randint(0, 1_000_000)) for _ in range(total)]
 
+    # Host side: one keep-alive HTTP/1.1 connection per worker thread (reopened after any
+    # error), so the shared Windows host does not run out of ephemeral ports. Fresh
+    # connection per request is covered by the increments check and the in-network load.
+    local = threading.local()
+    req = {"inc": ("POST", "/counter/increment"), "get": ("GET", "/counter"),
+           "health": ("GET", "/health"), "reset": ("POST", "/_test/reset")}
+
     def one(item):
         kind, v = item
+        method, path = req[kind]
+        body = json.dumps({"value": v}).encode() if kind == "reset" else (b"{}" if kind == "inc" else None)
+        t0 = time.perf_counter()
         try:
-            if kind == "inc":
-                r = request(port, "POST", "/counter/increment", b"{}")
-            elif kind == "get":
-                r = request(port, "GET", "/counter")
-            elif kind == "health":
-                r = request(port, "GET", "/health")
-            else:
-                r = request(port, "POST", "/_test/reset", json.dumps({"value": v}).encode())
-            return kind, r[0], r[3]
+            conn = getattr(local, "conn", None)
+            if conn is None:
+                conn = local.conn = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+            conn.request(method, path, body=body,
+                         headers={"Content-Type": "application/json"} if body else {})
+            r = conn.getresponse()
+            r.read()
+            if r.getheader("Connection", "").lower() == "close":
+                conn.close()
+                local.conn = None
+            return kind, r.status, time.perf_counter() - t0
         except Exception as e:  # timeout or reset connection counts as a failure
-            return kind, f"error:{type(e).__name__}", 99.0
+            if getattr(local, "conn", None) is not None:
+                local.conn.close()
+            local.conn = None
+            return kind, f"error:{type(e).__name__}:{e}"[:120], 99.0
 
     t0 = time.perf_counter()
     with cf.ThreadPoolExecutor(workers) as ex:
@@ -210,6 +243,65 @@ def check_load(rep: Report, port: int, total: int, workers: int, seed: int) -> N
     c = json.loads(request(port, "GET", "/counter")[1])["value"]
     rep.add("post_load_sequence_7_8_9_9", st == 204 and (a, b, c) == (8, 9, 9), "R1.16",
             observed=[a, b, c])
+
+
+IN_NETWORK_LOAD = r"""
+import concurrent.futures as cf, http.client, json, random, sys, time
+host, total, workers, seed = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+rng = random.Random(seed)
+mix = ["inc"] * 50 + ["get"] * 35 + ["health"] * 10 + ["reset"] * 5
+plan = [(rng.choice(mix), rng.randint(0, 1000000)) for _ in range(total)]
+REQ = {"inc": ("POST", "/counter/increment"), "get": ("GET", "/counter"),
+       "health": ("GET", "/health"), "reset": ("POST", "/_test/reset")}
+WANT = {"inc": 200, "get": 200, "health": 200, "reset": 204}
+def one(item):
+    k, v = item
+    t = time.perf_counter()
+    try:
+        c = http.client.HTTPConnection(host, 8080, timeout=15)
+        m, p = REQ[k]
+        c.request(m, p, body=json.dumps({"value": v}).encode() if k == "reset" else None)
+        r = c.getresponse(); r.read(); c.close()
+        return k, r.status == WANT[k], time.perf_counter() - t
+    except Exception:
+        return k, False, 99.0
+t0 = time.perf_counter()
+with cf.ThreadPoolExecutor(workers) as ex:
+    out = list(ex.map(one, plan))
+res = {"wall_s": round(time.perf_counter() - t0, 2), "bad": sum(1 for _, ok, _ in out if not ok)}
+for k in WANT:
+    d = sorted(x[2] for x in out if x[0] == k)
+    if d:
+        res[k] = {"n": len(d), "p50_ms": round(d[len(d) // 2] * 1000, 1),
+                  "p99_ms": round(d[int(.99 * (len(d) - 1))] * 1000, 1), "max_ms": round(d[-1] * 1000, 1)}
+print(json.dumps(res))
+"""
+
+
+def check_in_network_load(rep: Report, image: str, total: int, workers: int, seed: int) -> None:
+    """Same mixed load from a sibling container: server latency without Docker Desktop's
+    host port forwarding, which on Windows adds multi-second tail spikes of its own."""
+    net = f"optimizer-s1-lnet-{TAG}"
+    srv = f"optimizer-s1-lsrv-{TAG}"
+    try:
+        sh("docker", "network", "create", net)
+        sh("docker", "run", "-d", "--name", srv, "--network", net, "--cpus", "2",
+           "--memory", "3g", image)
+        p = sh("docker", "run", "--rm", "--network", net, "--entrypoint", "python", image,
+               "-c", "import time,urllib.request\nfor _ in range(600):\n try:\n"
+               f"  urllib.request.urlopen('http://{srv}:8080/health',timeout=1);break\n"
+               " except Exception: time.sleep(0.1)", timeout=120)
+        p = sh("docker", "run", "--rm", "--network", net, "--entrypoint", "python", image,
+               "-c", IN_NETWORK_LOAD, srv, str(total), str(workers), str(seed), timeout=600)
+        res = json.loads(p.stdout.strip().splitlines()[-1])
+        worst = max((v["max_ms"] for k, v in res.items() if isinstance(v, dict) and k != "reset"),
+                    default=0)
+        worst_reset = res.get("reset", {}).get("max_ms", 0)
+        rep.add("in_network_load_latency", res["bad"] == 0 and worst < 5000 and worst_reset < 10000,
+                "R1.7", requests=total, workers=workers, seed=seed, **res)
+    finally:
+        sh("docker", "rm", "-f", srv, check=False)
+        sh("docker", "network", "rm", net, check=False)
 
 
 def check_memory(rep: Report, name: str) -> None:
@@ -283,6 +375,7 @@ def main() -> int:
         check_memory(rep, main_name)
         sh("docker", "rm", "-f", main_name, check=False)
         main_name = None
+        check_in_network_load(rep, a.image, a.requests * 2, a.workers * 2, a.seed + 1)
         check_port_env(rep, a.image, a.port2)
         check_offline(rep, a.image)
     except Exception as e:  # noqa: BLE001 - report any failure as a failed check
