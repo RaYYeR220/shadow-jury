@@ -1,14 +1,14 @@
 # Work items: stage 1
 
 Base revision: main (see git log). Rulings R-1..R-3 in `evidence/stage-1/rulings.md` bind all items.
-File ownership this round is disjoint: Engineer `stage-1/app/**` + `evidence/adr/**`; Optimizer `stage-1/Dockerfile`, `stage-1/.dockerignore`, `stage-1/verify/load_check.py`; Designer `stage-1/RUN.md`, `stage-1/verify/contract_check.py`.
+File ownership this round is disjoint: Engineer `stage-1/app/**` + `evidence/adr/**`; Optimizer `stage-1/Dockerfile`, `stage-1/.dockerignore`, `evidence/optimizer/stage-1/load_check.py` (R-4); Designer `stage-1/RUN.md`, `evidence/design/stage-1/contract_check.py` (R-4).
 
 | WI | owner | title | requirements | status |
 |----|-------|-------|--------------|--------|
 | WI-1 | Engineer | ADR 0001: stack and service shape (`evidence/adr/0001-stack.md`) | R1.3, R1.5, R1.6, R1.8, R1.19 | assigned |
 | WI-2 | Engineer | Counter service `stage-1/app/__init__.py`, `stage-1/app/server.py` (`python -m app.server`) | R1.4, R1.5, R1.9–R1.23 | assigned (product: after seal) |
-| WI-3 | Optimizer | `stage-1/Dockerfile` + `.dockerignore` (excludes `verify/`), `stage-1/verify/load_check.py` (concurrency, latency, limits, offline start) | R1.1, R1.5, R1.6, R1.7, R1.8, R1.16, R1.19 | assigned (product: after seal) |
-| WI-4 | Designer | `stage-1/RUN.md` (one command builds+starts), `stage-1/verify/contract_check.py` (endpoint contract) | R1.1, R1.2, R1.10–R1.22 | assigned (product: after seal) |
+| WI-3 | Optimizer | `stage-1/Dockerfile` + `.dockerignore` (excludes `verify/`), `evidence/optimizer/stage-1/load_check.py` (R-4) (concurrency, latency, limits, offline start) | R1.1, R1.5, R1.6, R1.7, R1.8, R1.16, R1.19 | assigned (product: after seal) |
+| WI-4 | Designer | `stage-1/RUN.md` (one command builds+starts), `evidence/design/stage-1/contract_check.py` (R-4) (endpoint contract) | R1.1, R1.2, R1.10–R1.22 | assigned (product: after seal) |
 
 Acceptance criteria per requirement: see the ledger column of the same name (quoted in full in each handoff).
 

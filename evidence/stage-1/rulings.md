@@ -14,3 +14,8 @@
 - Ruling: one process-wide counter guarded by a lock; every increment request is applied exactly once and returns the value it produced. No idempotency keys honoured. Unknown paths -> 404 JSON, wrong method on a known path -> 405 JSON (least surprising).
 - Rejected: per-connection state, dedup by header.
 - Requirements: R1.16, R1.19, R1.23.
+
+## R-4 Where seat-owned verification code lives
+- Ruling: `stage-*/verify/**` is reserved for the Examiner by the guard (`factory/roles.json`: Engineer, Optimizer and Designer are denied read/write there). Seat-owned checks therefore live under `evidence/<seat>/stage-<n>/` (e.g. `evidence/design/stage-1/contract_check.py`, `evidence/optimizer/stage-1/load_check.py`, `evidence/engineer/stage-1/test_server.py`). They are outside `stage-<n>/`, so they never reach the image. Supersedes the `stage-1/verify/...` paths in WI-2/WI-3/WI-4.
+- Rejected: asking another seat to copy files into `stage-1/verify/` (blurs jury ownership; implementers could not read them afterwards).
+- Requirements: R1.1 (image contents), protocol boundaries.
