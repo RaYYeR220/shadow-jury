@@ -32,8 +32,8 @@ Data flow:
    something fails, the same slot shows the error and an inline "Refresh" button instead.
 
 ## Scales
-- Type: system UI stack (no web fonts, nothing loaded from other hosts). Number
-  `clamp(3.5rem, 18vw, 7rem)`, weight 650, `font-variant-numeric: tabular-nums`, wraps with
+- Type: system UI stack (no web fonts, nothing loaded from other hosts). Number sized to fit its digits on one line,
+  `min(7rem, card width / (digits × 0.62))`, never below 2rem, weight 650, `font-variant-numeric: tabular-nums`, wraps with
   `overflow-wrap: anywhere` so very large values never cause horizontal scroll. Label 0.875rem
   uppercase tracking 0.08em. Body 1rem / 1.5. Button 1.125rem weight 600.
 - Spacing: 4 px base, steps 4 / 8 / 16 / 24 / 40 / 64. Card padding 40 px (24 px under 480 px).

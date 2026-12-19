@@ -129,6 +129,10 @@ def run_width(browser, base: str, out: Path, width: int, c: Checks, scheme: str 
     page.reload(wait_until="networkidle")
     c.check(f"[{tag}] large value shown as plain digits", text(page) == "1000000", repr(text(page)))
     c.check(f"[{tag}] no horizontal scroll (large)", no_hscroll(page))
+    one_line = page.evaluate(
+        "sel => { const e = document.querySelector(sel); const fs = parseFloat(getComputedStyle(e).fontSize);"
+        " return e.getBoundingClientRect().height < fs * 1.6; }", VALUE)
+    c.check(f"[{tag}] large value fits on one line", one_line)
     shot("large-value")
 
     # Load error: the on-load read fails; last known value stays, dimmed, with a message.

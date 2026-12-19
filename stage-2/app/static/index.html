@@ -43,6 +43,7 @@
     font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
   main {
+    container-type: inline-size;
     width: 100%;
     max-width: 440px;
     padding: 40px;
@@ -62,7 +63,8 @@
   .value {
     display: block;
     margin: 0 0 24px;
-    font-size: clamp(3.5rem, 18vw, 7rem);
+    /* Fit the digits on one line: --digits is set by the script; 0.62em is a digit's width. */
+    font-size: max(2rem, min(7rem, calc(100cqi / (var(--digits, 1) * 0.62))));
     font-weight: 650;
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
@@ -146,8 +148,13 @@
   var burstMax = null;
   var clicks = 0;        // bumps on every click so older reads never overwrite newer clicks
 
+  function fit() {
+    valueEl.style.setProperty("--digits", String(Math.max(valueEl.textContent.length, 1)));
+  }
+
   function show(value) {
     valueEl.textContent = String(value);
+    fit();
     valueEl.classList.remove("stale");
   }
 
@@ -210,6 +217,7 @@
       });
   }
 
+  fit();
   button.addEventListener("click", increment);
   retry.addEventListener("click", refresh);
   document.addEventListener("visibilitychange", function () {
