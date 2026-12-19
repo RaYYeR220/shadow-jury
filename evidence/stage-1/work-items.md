@@ -11,7 +11,7 @@ Base: `main` (seal pending). Ledger: `evidence/stage-1/ledger.md`. Rulings: `evi
 | WI-5 | Designer | In-network contract & load smoke client (50 in flight, kill -9 restart, latency) as evidence | R1.13–R1.17, R1.52 | `evidence/designer/stage-1/` | assigned (after WI-3) |
 
 ## Blocked-on
-- All product commits: Examiner [SEAL] for stage 1 on `main`.
+- (cleared) Seal b7a7a49 merged at 0d76048; product commits released.
 - WI-2 integration of planner: WI-4 (`app/planner.py` interface fixed in the WI-4 handoff).
 - WI-2 validation: WI-3.
 
