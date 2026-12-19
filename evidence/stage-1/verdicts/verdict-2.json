@@ -1,0 +1,216 @@
+{
+  "stage": 1,
+  "sha": "f199d6580340f44d3e5e992ed4beb226ed18ba0e",
+  "repo": "C:/ws/result",
+  "clone": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z",
+  "gate": "evidence/stage-1/gate.json",
+  "gate_digest": "fbf7801a47deb509269dd3a4e5e70e05bb3bb22142c6b67217078ba42cbd6b9b",
+  "integrity": null,
+  "seal": {
+    "file": "evidence/stage-1/seal.json",
+    "dir": "C:/ws/private/examiner/stage-1",
+    "present": true,
+    "verify": {
+      "ok": true,
+      "stage": 1,
+      "version": 2,
+      "digest": "50023ad3be1b2a46005e763f7792dd08c88893fbff106437722cbd8c2afc7db8",
+      "actual_digest": "50023ad3be1b2a46005e763f7792dd08c88893fbff106437722cbd8c2afc7db8",
+      "files": 2,
+      "missing": [],
+      "extra": [],
+      "changed": [],
+      "counts": {
+        "missing": 0,
+        "extra": 0,
+        "changed": 0
+      }
+    },
+    "added_commit": "a33a85f200e18568418b88c417a5b50929bfc932",
+    "added_utc": "2026-12-19T18:26:13Z",
+    "first_product_commit": "866304bba0eb041f505ae7474bdde4baf7b0b471",
+    "first_product_utc": "2026-12-19T18:26:46Z",
+    "product_commits": 7,
+    "precedence_ok": true,
+    "ok": true,
+    "problems": []
+  },
+  "hygiene": {
+    "ok": true,
+    "stage_folders": [
+      {
+        "path": "stage-1/",
+        "dockerfile": true,
+        "run_md": true
+      }
+    ],
+    "problems": []
+  },
+  "steps": [
+    {
+      "name": "build stage-1 image",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-s1:f199d6580340f44d3e5e992ed4beb226ed18ba0e",
+        "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z/stage-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 2.31,
+      "output_tail": "#5 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done\n#5 DONE 0.1s\n\n#6 [2/3] WORKDIR /srv\n#6 CACHED\n\n#7 [3/3] COPY app/ /srv/app/\n#7 CACHED\n\n#8 exporting to image\n#8 exporting layers done\n#8 exporting manifest sha256:874085225bf275fe49de8cc6c3e13b190e200b42c81121ff7830cd6d83b6b61a done\n#8 exporting config sha256:0fd7d5afeb688e76095023bb353602ee95e4e530266855d086fbc33ea66cf60a done\n#8 exporting attestation manifest sha256:47816536e5e765f46427e446bf823efecd0002448e9d3613d904d46aa42a11a3\n#8 exporting attestation manifest sha256:47816536e5e765f46427e446bf823efecd0002448e9d3613d904d46aa42a11a3 0.1s done\n#8 exporting manifest list sha256:55d66c839d4534fa8c75f0b12455e1e577c53cd964b7346ddb8b5a4da54bb00b 0.1s done\n#8 naming to docker.io/library/examiner-s1:f199d6580340f44d3e5e992ed4beb226ed18ba0e\n#8 naming to docker.io/library/examiner-s1:f199d6580340f44d3e5e992ed4beb226ed18ba0e done\n#8 unpacking to docker.io/library/examiner-s1:f199d6580340f44d3e5e992ed4beb226ed18ba0e 0.0s done\n#8 DONE 0.3s",
+      "log": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z-logs/01-build_stage-1_image.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "sealed suite against the started image (2 CPUs, 3 GiB)",
+      "kind": "suite",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/stage-1/run_gate.py",
+        "--image",
+        "examiner-s1:f199d6580340f44d3e5e992ed4beb226ed18ba0e",
+        "--box",
+        "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z/factory/tools/box.py",
+        "--out",
+        "C:/ws/tmp/examiner/gate-3/suite-1.json",
+        "--port-base",
+        "18401",
+        "--prefix",
+        "examiner-s1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 39.66,
+      "output_tail": "PASS J1_18_increment_accepts_empty_body_with_json_content_type\nPASS J1_19_every_request_is_a_new_increment\nPASS J1_20_reset_returns_204_empty_body\nPASS J1_21_reset_is_synchronous_next_read_sees_seed\nPASS J1_22_reset_accepts_bounds_0_and_1000000\nPASS J1_23_repeated_reset_leaves_no_earlier_state\nPASS J1_24_reset_to_same_value_twice\nPASS J1_25_concurrent_increments_all_counted_distinct_results\nPASS J1_26_concurrent_reads_during_increments_are_monotonic\nPASS J1_27_all_clients_share_one_counter\nPASS J1_28_request_time_limits_under_load\nPASS J1_29_json_responses_carry_json_content_type\nPASS J1_30_endpoints_are_public_no_credentials\nPASS J1_06_stays_up_within_2cpu_3gib_through_suite\nPASS J1_02_counter_starts_at_0_after_graceful_restart\nPASS J1_02b_counter_starts_at_0_after_hard_restart\nPASS J1_03_listens_on_PORT_env_on_all_interfaces\nPASS J1_04_port_defaults_to_8080_when_PORT_unset\nPASS J1_05_runs_with_no_network_at_run_time\n{\"total\": 28, \"passed\": 28, \"failed\": 0}",
+      "log": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z-logs/02-sealed_suite_against_the_started_image_2.log",
+      "require": [
+        {
+          "path": "failed",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "total",
+          "op": ">=",
+          "value": 28,
+          "actual": 28,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "external acceptance, isolated mode, stage 1",
+      "kind": "external",
+      "cmd": [
+        "C:/ws/kickoff/.venv/Scripts/python.exe",
+        "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z/factory/setup/harness_win.py",
+        "run",
+        "--track",
+        "toy",
+        "--repo",
+        "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z",
+        "--stage",
+        "1",
+        "--mode",
+        "isolated",
+        "--out",
+        "C:/ws/tmp/examiner/gate-3/external-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 19.38,
+      "output_tail": "building C:\\ws\\tmp\\examiner\\gate-3\\clone-f199d658-20261219T185028654573Z\\stage-1 ...\n  stage 1: pass  (log: C:\\ws\\tmp\\examiner\\gate-3\\external-1\\stage-1.log)\n  stage 2: fail  (log: C:\\ws\\tmp\\examiner\\gate-3\\external-1\\stage-2.log)\nhighest contiguous stage: 1\nclaimed stage: 1 (100% of its suites)\nreport: C:\\ws\\tmp\\examiner\\gate-3\\external-1\\report.json",
+      "log": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z-logs/03-external_acceptance_isolated_mode_stage_.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "external acceptance claims exactly stage 1 (reads the harness report)",
+      "kind": "external",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/gatetools/copy_report.py",
+        "C:/ws/tmp/examiner/gate-3/external-1/report.json",
+        "C:/ws/tmp/examiner/gate-3/external-1-report.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 0.09,
+      "output_tail": "copied C:\\ws\\tmp\\examiner\\gate-3\\external-1\\report.json -> C:\\ws\\tmp\\examiner\\gate-3\\external-1-report.json",
+      "log": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z-logs/04-external_acceptance_claims_exactly_stage.log",
+      "require": [
+        {
+          "path": "claimed_stage",
+          "op": "in",
+          "value": [
+            1,
+            "1"
+          ],
+          "actual": "1",
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "integrity: only the Examiner changes gate.json and seal.json (merges may carry them unchanged)",
+      "kind": "other",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/gatetools/integrity.py",
+        "--clone",
+        "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z",
+        "--sha",
+        "f199d6580340f44d3e5e992ed4beb226ed18ba0e",
+        "--trusted",
+        "examiner@shadowjury.local",
+        "--files",
+        "evidence/stage-1/gate.json",
+        "evidence/stage-1/seal.json",
+        "--out",
+        "C:/ws/tmp/examiner/gate-3/integrity-1.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.81,
+      "output_tail": "{\"ok\": true, \"checked\": 9, \"problems\": []}",
+      "log": "C:/ws/tmp/examiner/gate-3/clone-f199d658-20261219T185028654573Z-logs/05-integrity_only_the_Examiner_changes_gate.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "reason": null
+    }
+  ],
+  "result": "PASS",
+  "failures": [],
+  "started_utc": "2026-12-19T18:50:28Z",
+  "finished_utc": "2026-12-19T18:51:33Z"
+}
