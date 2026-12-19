@@ -1,0 +1,1318 @@
+{
+  "sha": "c92069921292238d1081186270b92291a865b679",
+  "image": "designer-exposure:c92069921292",
+  "volume": {
+    "mode": "plans",
+    "state": {
+      "teams": 20,
+      "deployments": 300,
+      "releases": 3000,
+      "advisories": 600,
+      "packages_per_deployment": 30,
+      "plans": 180,
+      "slots_cycle": [
+        12,
+        36,
+        1000
+      ],
+      "scanned_back_per_day": 40,
+      "open_exposures_before_kill": 53148,
+      "open_exposures_at_end": 25950
+    },
+    "build_s": 8.3,
+    "restart_to_healthy_s": 0.98,
+    "plans": {
+      "max_s": 0.586,
+      "max_at": {
+        "day": 32,
+        "slots": 1000,
+        "upgrades": 1000,
+        "burst": true
+      },
+      "mean_s": 0.203,
+      "p95_s": 0.336,
+      "first_after_restart_s": 0.313,
+      "max_by_slots": {
+        "12": 0.313,
+        "36": 0.344,
+        "1000": 0.586
+      },
+      "max_with_burst_s": 0.586,
+      "max_without_burst_s": 0.411
+    },
+    "reads": {
+      "slowest_s": 0.601,
+      "statuses": [
+        "200"
+      ],
+      "bursts": 45
+    },
+    "all_plans": [
+      {
+        "day": 0,
+        "slots": 12,
+        "s": 0.313,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 1,
+        "slots": 36,
+        "s": 0.19,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 2,
+        "slots": 1000,
+        "s": 0.242,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 3,
+        "slots": 12,
+        "s": 0.219,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 4,
+        "slots": 36,
+        "s": 0.268,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 5,
+        "slots": 1000,
+        "s": 0.299,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 6,
+        "slots": 12,
+        "s": 0.195,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 7,
+        "slots": 36,
+        "s": 0.208,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 8,
+        "slots": 1000,
+        "s": 0.343,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 9,
+        "slots": 12,
+        "s": 0.229,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 10,
+        "slots": 36,
+        "s": 0.213,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 11,
+        "slots": 1000,
+        "s": 0.264,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 12,
+        "slots": 12,
+        "s": 0.278,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 13,
+        "slots": 36,
+        "s": 0.198,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 14,
+        "slots": 1000,
+        "s": 0.411,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 15,
+        "slots": 12,
+        "s": 0.272,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 16,
+        "slots": 36,
+        "s": 0.273,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 17,
+        "slots": 1000,
+        "s": 0.192,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 18,
+        "slots": 12,
+        "s": 0.155,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 19,
+        "slots": 36,
+        "s": 0.177,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 20,
+        "slots": 1000,
+        "s": 0.243,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 21,
+        "slots": 12,
+        "s": 0.185,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 22,
+        "slots": 36,
+        "s": 0.185,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 23,
+        "slots": 1000,
+        "s": 0.24,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 24,
+        "slots": 12,
+        "s": 0.255,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 25,
+        "slots": 36,
+        "s": 0.198,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 26,
+        "slots": 1000,
+        "s": 0.277,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 27,
+        "slots": 12,
+        "s": 0.274,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 28,
+        "slots": 36,
+        "s": 0.344,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 29,
+        "slots": 1000,
+        "s": 0.23,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 30,
+        "slots": 12,
+        "s": 0.213,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 31,
+        "slots": 36,
+        "s": 0.194,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 32,
+        "slots": 1000,
+        "s": 0.586,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 33,
+        "slots": 12,
+        "s": 0.255,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 34,
+        "slots": 36,
+        "s": 0.331,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 35,
+        "slots": 1000,
+        "s": 0.224,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 36,
+        "slots": 12,
+        "s": 0.293,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 37,
+        "slots": 36,
+        "s": 0.282,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 38,
+        "slots": 1000,
+        "s": 0.246,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 39,
+        "slots": 12,
+        "s": 0.237,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 40,
+        "slots": 36,
+        "s": 0.262,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 41,
+        "slots": 1000,
+        "s": 0.198,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 42,
+        "slots": 12,
+        "s": 0.184,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 43,
+        "slots": 36,
+        "s": 0.28,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 44,
+        "slots": 1000,
+        "s": 0.313,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 45,
+        "slots": 12,
+        "s": 0.188,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 46,
+        "slots": 36,
+        "s": 0.228,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 47,
+        "slots": 1000,
+        "s": 0.21,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 48,
+        "slots": 12,
+        "s": 0.296,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 49,
+        "slots": 36,
+        "s": 0.244,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 50,
+        "slots": 1000,
+        "s": 0.213,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 51,
+        "slots": 12,
+        "s": 0.165,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 52,
+        "slots": 36,
+        "s": 0.214,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 53,
+        "slots": 1000,
+        "s": 0.173,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 54,
+        "slots": 12,
+        "s": 0.156,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 55,
+        "slots": 36,
+        "s": 0.147,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 56,
+        "slots": 1000,
+        "s": 0.335,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 57,
+        "slots": 12,
+        "s": 0.24,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 58,
+        "slots": 36,
+        "s": 0.217,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 59,
+        "slots": 1000,
+        "s": 0.394,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 60,
+        "slots": 12,
+        "s": 0.263,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 61,
+        "slots": 36,
+        "s": 0.155,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 62,
+        "slots": 1000,
+        "s": 0.256,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 63,
+        "slots": 12,
+        "s": 0.154,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 64,
+        "slots": 36,
+        "s": 0.301,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 65,
+        "slots": 1000,
+        "s": 0.378,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 66,
+        "slots": 12,
+        "s": 0.243,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 67,
+        "slots": 36,
+        "s": 0.177,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 68,
+        "slots": 1000,
+        "s": 0.292,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 69,
+        "slots": 12,
+        "s": 0.159,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 70,
+        "slots": 36,
+        "s": 0.147,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 71,
+        "slots": 1000,
+        "s": 0.158,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 72,
+        "slots": 12,
+        "s": 0.192,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 73,
+        "slots": 36,
+        "s": 0.162,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 74,
+        "slots": 1000,
+        "s": 0.165,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 75,
+        "slots": 12,
+        "s": 0.157,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 76,
+        "slots": 36,
+        "s": 0.163,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 77,
+        "slots": 1000,
+        "s": 0.157,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 78,
+        "slots": 12,
+        "s": 0.118,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 79,
+        "slots": 36,
+        "s": 0.137,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 80,
+        "slots": 1000,
+        "s": 0.247,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 81,
+        "slots": 12,
+        "s": 0.154,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 82,
+        "slots": 36,
+        "s": 0.173,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 83,
+        "slots": 1000,
+        "s": 0.151,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 84,
+        "slots": 12,
+        "s": 0.189,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 85,
+        "slots": 36,
+        "s": 0.123,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 86,
+        "slots": 1000,
+        "s": 0.174,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 87,
+        "slots": 12,
+        "s": 0.115,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 88,
+        "slots": 36,
+        "s": 0.2,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 89,
+        "slots": 1000,
+        "s": 0.155,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 90,
+        "slots": 12,
+        "s": 0.159,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 91,
+        "slots": 36,
+        "s": 0.247,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 92,
+        "slots": 1000,
+        "s": 0.336,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 93,
+        "slots": 12,
+        "s": 0.099,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 94,
+        "slots": 36,
+        "s": 0.101,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 95,
+        "slots": 1000,
+        "s": 0.11,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 96,
+        "slots": 12,
+        "s": 0.199,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 97,
+        "slots": 36,
+        "s": 0.1,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 98,
+        "slots": 1000,
+        "s": 0.13,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 99,
+        "slots": 12,
+        "s": 0.111,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 100,
+        "slots": 36,
+        "s": 0.143,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 101,
+        "slots": 1000,
+        "s": 0.115,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 102,
+        "slots": 12,
+        "s": 0.106,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 103,
+        "slots": 36,
+        "s": 0.102,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 104,
+        "slots": 1000,
+        "s": 0.191,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 105,
+        "slots": 12,
+        "s": 0.096,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 106,
+        "slots": 36,
+        "s": 0.107,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 107,
+        "slots": 1000,
+        "s": 0.125,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 108,
+        "slots": 12,
+        "s": 0.181,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 109,
+        "slots": 36,
+        "s": 0.162,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 110,
+        "slots": 1000,
+        "s": 0.246,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 111,
+        "slots": 12,
+        "s": 0.151,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 112,
+        "slots": 36,
+        "s": 0.236,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 113,
+        "slots": 1000,
+        "s": 0.157,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 114,
+        "slots": 12,
+        "s": 0.125,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 115,
+        "slots": 36,
+        "s": 0.131,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 116,
+        "slots": 1000,
+        "s": 0.28,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 117,
+        "slots": 12,
+        "s": 0.138,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 118,
+        "slots": 36,
+        "s": 0.147,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 119,
+        "slots": 1000,
+        "s": 0.232,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 120,
+        "slots": 12,
+        "s": 0.194,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 121,
+        "slots": 36,
+        "s": 0.148,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 122,
+        "slots": 1000,
+        "s": 0.215,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 123,
+        "slots": 12,
+        "s": 0.218,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 124,
+        "slots": 36,
+        "s": 0.271,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 125,
+        "slots": 1000,
+        "s": 0.223,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 126,
+        "slots": 12,
+        "s": 0.162,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 127,
+        "slots": 36,
+        "s": 0.153,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 128,
+        "slots": 1000,
+        "s": 0.413,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 129,
+        "slots": 12,
+        "s": 0.173,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 130,
+        "slots": 36,
+        "s": 0.128,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 131,
+        "slots": 1000,
+        "s": 0.237,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 132,
+        "slots": 12,
+        "s": 0.197,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 133,
+        "slots": 36,
+        "s": 0.142,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 134,
+        "slots": 1000,
+        "s": 0.154,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 135,
+        "slots": 12,
+        "s": 0.105,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 136,
+        "slots": 36,
+        "s": 0.166,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 137,
+        "slots": 1000,
+        "s": 0.123,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 138,
+        "slots": 12,
+        "s": 0.094,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 139,
+        "slots": 36,
+        "s": 0.08,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 140,
+        "slots": 1000,
+        "s": 0.188,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 141,
+        "slots": 12,
+        "s": 0.151,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 142,
+        "slots": 36,
+        "s": 0.149,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 143,
+        "slots": 1000,
+        "s": 0.167,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 144,
+        "slots": 12,
+        "s": 0.298,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 145,
+        "slots": 36,
+        "s": 0.218,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 146,
+        "slots": 1000,
+        "s": 0.182,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 147,
+        "slots": 12,
+        "s": 0.113,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 148,
+        "slots": 36,
+        "s": 0.228,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 149,
+        "slots": 1000,
+        "s": 0.215,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 150,
+        "slots": 12,
+        "s": 0.198,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 151,
+        "slots": 36,
+        "s": 0.203,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 152,
+        "slots": 1000,
+        "s": 0.335,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 153,
+        "slots": 12,
+        "s": 0.145,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 154,
+        "slots": 36,
+        "s": 0.154,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 155,
+        "slots": 1000,
+        "s": 0.191,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 156,
+        "slots": 12,
+        "s": 0.261,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 157,
+        "slots": 36,
+        "s": 0.135,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 158,
+        "slots": 1000,
+        "s": 0.131,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 159,
+        "slots": 12,
+        "s": 0.123,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 160,
+        "slots": 36,
+        "s": 0.179,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 161,
+        "slots": 1000,
+        "s": 0.113,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 162,
+        "slots": 12,
+        "s": 0.111,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 163,
+        "slots": 36,
+        "s": 0.226,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 164,
+        "slots": 1000,
+        "s": 0.216,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 165,
+        "slots": 12,
+        "s": 0.112,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 166,
+        "slots": 36,
+        "s": 0.13,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 167,
+        "slots": 1000,
+        "s": 0.147,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 168,
+        "slots": 12,
+        "s": 0.214,
+        "upgrades": 12,
+        "burst": true
+      },
+      {
+        "day": 169,
+        "slots": 36,
+        "s": 0.129,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 170,
+        "slots": 1000,
+        "s": 0.174,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 171,
+        "slots": 12,
+        "s": 0.224,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 172,
+        "slots": 36,
+        "s": 0.321,
+        "upgrades": 36,
+        "burst": true
+      },
+      {
+        "day": 173,
+        "slots": 1000,
+        "s": 0.306,
+        "upgrades": 1000,
+        "burst": false
+      },
+      {
+        "day": 174,
+        "slots": 12,
+        "s": 0.237,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 175,
+        "slots": 36,
+        "s": 0.125,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 176,
+        "slots": 1000,
+        "s": 0.383,
+        "upgrades": 1000,
+        "burst": true
+      },
+      {
+        "day": 177,
+        "slots": 12,
+        "s": 0.16,
+        "upgrades": 12,
+        "burst": false
+      },
+      {
+        "day": 178,
+        "slots": 36,
+        "s": 0.135,
+        "upgrades": 36,
+        "burst": false
+      },
+      {
+        "day": 179,
+        "slots": 1000,
+        "s": 0.218,
+        "upgrades": 1000,
+        "burst": false
+      }
+    ],
+    "problems": [],
+    "ok": true
+  },
+  "memory": "123.8MiB / 3GiB",
+  "service_log_tail": "",
+  "ok": true
+}
