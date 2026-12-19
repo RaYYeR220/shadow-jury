@@ -1,6 +1,6 @@
 # ADR-1 — Exposure service core, stage 1
 
-Status: proposed (Engineer). Requirement refs are to `C:/ws/kickoff/challenges/exposure/spec/stage-1.md`.
+Status: accepted with changes (rulings R-1, R-2, R-7, R-9, R-12 in `evidence/stage-1/rulings.md`). Requirement refs are to `C:/ws/kickoff/challenges/exposure/spec/stage-1.md`.
 
 ## Decision summary
 
@@ -13,7 +13,7 @@ Status: proposed (Engineer). Requirement refs are to `C:/ws/kickoff/challenges/e
 | Durability | Every response waits until the journal is fsynced past the last mutation it could have observed (group commit) |
 | Concurrency | All validation/check/apply runs synchronously on the single asyncio event loop: no `await` between validate → check → apply → journal-append, so requests never interleave. Only the fsync wait is async |
 | Startup | Load snapshot, replay journal (drop torn tail), write a fresh snapshot, truncate journal, then serve. `/health` answers only after recovery |
-| Decision logic | `app/policy/` behind one function `plan(PlanInput) -> list[Upgrade]`; the core enforces rules 3 and 4 around it. Policy chosen at start-up by `EXPOSURE_POLICY` (`reference` = §14 control arm, `optimized` = Optimizer's) |
+| Decision logic | The Optimizer's `app/planner.py` `make_plan(day, slots, deployments, releases, advisories, exposures, policy)` (both policies, R-1); the core's guard in `app/planning.py` drops upgrades that break rule 3 and tops up to rule 4 with the §14 choice. Policy chosen at start-up by `PLANNER=reference|candidate` (default candidate, R-2) |
 | Upgrades across versions | Snapshot, journal records and export document carry `format` + `version`; each later stage keeps readers for every earlier version |
 
 ## Why this stack
@@ -72,32 +72,22 @@ recorded and replayed (§12 "includes a first response that was a refusal").
   tail is discarded.
 - `POST /_test/reset` and `POST /_test/import` write a fresh snapshot and truncate the journal before `204`.
 
-## Export / import (§13)
+## Export / import (§13, R-9)
 
-`GET /_test/export` → `{"format":"exposure-state","version":1,"state":{...},"digest":"sha256:<hex of canonical
-state>"}`. Import validates format, version, digest and full structure; anything else is 422 and changes nothing.
-The digest is unkeyed so any instance of the service can import any instance's export.
+`GET /_test/export` → `{"format":"exposure-state","version":1,"state":{...},"signature":"hmac-sha256:<hex>"}`:
+an HMAC-SHA256 with a fixed key over the canonical `{format, version, state}`. Import checks the field set,
+format, version, signature, that the state loads and that it dumps back to the same canonical text; anything
+else is 422 and changes nothing. A fixed key lets any instance import any instance's export.
 
-## Policy interface (owned by the Optimizer)
+## Planner interface (R-1, R-12)
 
-```python
-# app/policy/base.py  (core-owned types, read-only views)
-class PlanInput:
-    day: int; slots: int
-    deployments: Mapping[str, DeploymentView]   # team_id, criticality, windows, packages{name: "x.y.z"}, in_window: bool
-    advisories:  Mapping[str, AdvisoryView]     # package, ranges[(intro|None, fixed|None) as tuples], severity,
-                                                # likelihood, published_day, exploited_day
-    releases:    Mapping[str, Sequence[Release]]  # per package, ascending: (vtuple, "x.y.z", day)
-    exposures:   Sequence[ExposureView]         # open: deployment_id, advisory_id, package, version, opened_day,
-                                                # fix_by, weight (on `day`)
-def plan(inp: PlanInput) -> list[tuple[str, str, str]]   # (deployment_id, package, version)
-```
-
-The core's `planning.py` drops any upgrade that breaks rule 3, then, while fewer than `slots` upgrades and some
-allowed upgrade would close an open exposure, appends the §14 choice (rule 4). Policy time budget: ≤ 150 ms at the
-largest volume. `reference.py` (§14, control arm) is written by the Engineer; `optimized.py` by the Optimizer.
+The core passes copies: `deployments {id: {criticality, windows, packages{pkg: version}}}`, `releases {pkg:
+[versions ascending]}`, `advisories {id: {package, ranges, severity, likelihood, published_day,
+exploited_day}}`, `exposures [{deployment_id, advisory_id, package, version, opened_day, fix_by}]` and
+`policy`, and expects `[{deployment_id, package, version}]`. A planner exception or a missing `app/planner.py`
+leaves the guard to plan alone, which is exactly §14. Budget: ~150 ms at the largest volume.
 
 ## Layout
 
-`stage-1/Dockerfile`, `RUN.md`, `requirements.txt`, `app/{main,http,validate,model,journal,planning}.py`,
-`app/policy/{base,reference,optimized}.py`, `tests/` (pytest, excluded from the image).
+`stage-1/Dockerfile`, `RUN.md`, `requirements.txt`; Engineer: `app/{main,service,model,journal,jsonio,planning,rules,errors}.py`;
+Designer: `app/{versions,validate}.py`; Optimizer: `app/planner.py`; `tests/` (pytest, excluded from the image).
