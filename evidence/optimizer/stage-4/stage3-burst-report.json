@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "seed": 11,
+  "rounds": 30,
+  "host_rounds": 5,
+  "host_fresh_connection_budget": 764,
+  "time_wait": {
+    "before": 1937,
+    "at_end": 2702,
+    "released_at": 1667,
+    "waited_s": 91.1
+  },
+  "results": [
+    {
+      "where": "in-network",
+      "ok": true,
+      "sequences": 63,
+      "bursts": 185,
+      "requests": 3920,
+      "product_failures": 0,
+      "harness_failures": 0,
+      "harness_retries": 0,
+      "fresh_connections": 4167,
+      "permutations_exact": 185,
+      "startup_burst": {
+        "lo": 1,
+        "hi": 20,
+        "final": 20,
+        "ok": true
+      },
+      "by_size": {
+        "20": {
+          "bursts": 181,
+          "failed": 0
+        },
+        "50": {
+          "bursts": 2,
+          "failed": 0
+        },
+        "100": {
+          "bursts": 2,
+          "failed": 0
+        }
+      },
+      "p50_ms": 3.7,
+      "p99_ms": 23.7,
+      "max_ms": 40.0,
+      "first_product_failures": [],
+      "first_harness_failures": []
+    },
+    {
+      "where": "host",
+      "ok": true,
+      "sequences": 12,
+      "bursts": 33,
+      "requests": 720,
+      "product_failures": 0,
+      "harness_failures": 0,
+      "harness_retries": 0,
+      "fresh_connections": 764,
+      "permutations_exact": 33,
+      "startup_burst": {
+        "lo": 1,
+        "hi": 20,
+        "final": 20,
+        "ok": true
+      },
+      "by_size": {
+        "20": {
+          "bursts": 31,
+          "failed": 0
+        },
+        "50": {
+          "bursts": 2,
+          "failed": 0
+        }
+      },
+      "p50_ms": 4.9,
+      "p99_ms": 15.3,
+      "max_ms": 18.8,
+      "first_product_failures": [],
+      "first_harness_failures": []
+    }
+  ]
+}
