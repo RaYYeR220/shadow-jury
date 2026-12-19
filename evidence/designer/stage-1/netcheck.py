@@ -1,6 +1,7 @@
 """Host driver for the in-network evidence check (WI-5; R1.13-R1.17, R1.52).
 
     python netcheck.py --sha <commit> [--repo C:/ws/result] [--seed 9301] [--kill-day 90]
+                       [--planner reference|candidate]
 
 Clones the repository at ``sha``, builds ``stage-1/``, starts it with the
 spec's limits (2 CPU, 3 GiB, -e PORT) on a private Docker network, and runs
@@ -12,7 +13,8 @@ probe.py from df-harness-runner:latest on that network:
 4. ``docker kill -s KILL`` then ``docker start`` mid-quarter: every acknowledged
    response and idempotent replay must survive, and the quarter must finish.
 
-Results land in ``run-<sha12>/``. Run it under
+Results land in ``run-<sha12>[-<planner>]/``. ``--planner`` starts the service
+with ``-e PLANNER=<value>`` (ruling R-2); without it the variable is unset. Run it under
 ``python factory/tools/bg.py run --lock heavy --timeout 3000 -- ...``.
 Every container, network and image it creates is named ``designer-*`` and
 removed at the end.
@@ -66,13 +68,15 @@ def main() -> int:
     parser.add_argument("--repo", default="C:/ws/result")
     parser.add_argument("--seed", type=int, default=9301)
     parser.add_argument("--kill-day", type=int, default=90)
+    parser.add_argument("--planner", choices=("reference", "candidate"))
     args = parser.parse_args()
 
-    work = HERE / f"run-{args.sha[:12]}"
+    work = HERE / (f"run-{args.sha[:12]}" + (f"-{args.planner}" if args.planner else ""))
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     image = f"designer-exposure:{args.sha[:12]}"
-    report = {"sha": args.sha, "image": image}
+    report = {"sha": args.sha, "image": image, "planner": args.planner or "(unset)"}
+    planner_env = ["-e", f"PLANNER={args.planner}"] if args.planner else []
     clone = pathlib.Path(tempfile.mkdtemp(prefix="designer-clone-"))
     try:
         sh("git", "clone", "-q", "--no-checkout", args.repo, str(clone))
@@ -85,7 +89,7 @@ def main() -> int:
         sh("docker", "network", "create", NETWORK, check=False)
         started = time.monotonic()
         sh("docker", "run", "-d", "--name", SERVICE, "--network", NETWORK, "--cpus", "2",
-           "--memory", "3g", "-e", f"PORT={PORT}", "-p", f"127.0.0.1:{HOST_PORT}:{PORT}", image)
+           "--memory", "3g", "-e", f"PORT={PORT}", *planner_env, "-p", f"127.0.0.1:{HOST_PORT}:{PORT}", image)
         health = runner(work, "probe.py", "health", name="designer-probe-health")
         health.communicate(timeout=120)
         report["cold_start_upper_bound_s"] = round(time.monotonic() - started, 2)
@@ -123,11 +127,13 @@ def main() -> int:
     report["ok"] = all(bool(report.get(part, {}).get("ok")) for part in ("health", "contract", "play"))
     (work / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     play = report.get("play", {})
-    print(json.dumps({"ok": report["ok"], "error": report.get("error"),
+    print(json.dumps({"ok": report["ok"], "planner": report["planner"], "error": report.get("error"),
                       "health_s": report.get("health", {}).get("start_to_healthy_s"),
                       "contract": report.get("contract"),
                       "restart_s": play.get("restart_to_healthy_s"), "slowest_s": play.get("slowest_any_s"),
-                      "replayed": play.get("replayed_after_kill"), "problems": play.get("problems")}))
+                      "replayed": play.get("replayed_after_kill"), "problems": play.get("problems"),
+                      "quarter_slowest_s": play.get("after_kill", {}).get("slowest_s"),
+                      "loss": play.get("after_kill", {}).get("loss")}))
     return 0 if report["ok"] else 1
 
 
