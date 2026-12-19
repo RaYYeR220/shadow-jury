@@ -1,0 +1,6 @@
+default 601 control 76913968 old 57.2 new 57.8 new max plan 85.4ms
+default 602 control 78721927 old 50.7 new 50.6 new max plan 44.4ms
+default 603 control 56680256 old 42.8 new 42.8 new max plan 24.1ms
+default 604 control 64946101 old 47.0 new 47.0 new max plan 26.2ms
+default 605 control 71333992 old 67.2 new 67.4 new max plan 19.5ms
+default 606 control 62342622 old 55.8 new 56.8 new max plan 21.0ms

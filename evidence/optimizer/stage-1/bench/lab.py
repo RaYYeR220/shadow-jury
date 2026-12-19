@@ -130,6 +130,13 @@ class View:
         self.advisories, self.by_package, self.open = fake.advisories, fake.by_package, fake.open
 
 
+FAMILIES = {   # practice families drawn by the Optimizer (sizes only)
+    "small": {"deployments": 60, "teams": 4, "packages": 30, "advisories": 120, "days": 45},
+    "wide": {"deployments": 300, "teams": 20, "packages": 100, "advisories": 200, "days": 90},
+    "tiny": {"deployments": 25, "teams": 2, "packages": 15, "advisories": 50, "days": 30},
+}
+
+
 def seeds(text):
     out = []
     for part in text.split(","):
@@ -146,11 +153,14 @@ def main():
     ap.add_argument("--seeds", default="1-10")
     ap.add_argument("--policies", nargs="+", default=["control", "gap"])
     ap.add_argument("--large", action="store_true")
+    ap.add_argument("--family", default=None)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     results = {p: {} for p in a.policies}
     for seed in seeds(a.seeds):
         size = world_1.largest() if a.large else {}
+        if a.family:
+            size = FAMILIES[a.family]
         if size:
             q = world_1.make_quarter(seed, deployments=size["deployments"], teams=size["teams"],
                                      packages=size["packages"], advisories=size["advisories"],
@@ -178,7 +188,7 @@ def main():
     if a.out:
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        group = "large" if a.large else "default"
+        group = a.family or ("large" if a.large else "default")
         for name in a.policies[1:]:
             with open(out / f"{name}.jsonl", "w", encoding="utf-8", newline="\n") as fh:
                 for s in results[base]:
