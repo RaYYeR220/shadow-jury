@@ -1,0 +1,209 @@
+{
+  "ok": false,
+  "seed": 21,
+  "rounds": 6,
+  "host_fresh_connection_budget": 538,
+  "time_wait": {
+    "before": 1677,
+    "at_end": 1104,
+    "released_at": 1104,
+    "waited_s": 0.0
+  },
+  "results": [
+    {
+      "where": "in-network",
+      "ok": false,
+      "bursts": 40,
+      "requests": 1040,
+      "exact_chains": 0,
+      "product_failures": 40,
+      "harness_failures": 0,
+      "harness_retries": 0,
+      "fresh_connections": 1093,
+      "startup_burst": {
+        "start": 0,
+        "sum": 210,
+        "final": 37,
+        "ok": false
+      },
+      "p50_ms": 7.5,
+      "p99_ms": 21.3,
+      "max_ms": 25.5,
+      "first_product_failures": [
+        {
+          "seed": null,
+          "burst": 1,
+          "n": 20,
+          "start": 0,
+          "sum": 210,
+          "final": 37,
+          "ok": false,
+          "product": [
+            "chain break: value 8 by 6 after 5",
+            "final 37 != 210"
+          ],
+          "harness": []
+        },
+        {
+          "seed": 0,
+          "burst": 1,
+          "n": 20,
+          "start": 0,
+          "sum": 210,
+          "final": 32,
+          "ok": false,
+          "product": [
+            "duplicate values told: 4",
+            "chain break: value 3 by 3 after 3",
+            "final 32 != 210"
+          ],
+          "harness": []
+        },
+        {
+          "seed": 0,
+          "burst": 2,
+          "n": 20,
+          "start": 32,
+          "sum": 210,
+          "final": 88,
+          "ok": false,
+          "product": [
+            "duplicate values told: 2",
+            "chain break: value 34 by 2 after 33",
+            "final 88 != 242"
+          ],
+          "harness": []
+        },
+        {
+          "seed": 0,
+          "burst": 3,
+          "n": 20,
+          "start": 88,
+          "sum": 210,
+          "final": 112,
+          "ok": false,
+          "product": [
+            "duplicate values told: 3",
+            "chain break: value 94 by 6 after 91",
+            "final 112 != 298"
+          ],
+          "harness": []
+        },
+        {
+          "seed": 7,
+          "burst": 1,
+          "n": 20,
+          "start": 7,
+          "sum": 210,
+          "final": 49,
+          "ok": false,
+          "product": [
+            "duplicate values told: 1",
+            "chain break: value 13 by 6 after 11",
+            "final 49 != 217"
+          ],
+          "harness": []
+        }
+      ],
+      "first_harness_failures": []
+    },
+    {
+      "where": "host",
+      "ok": false,
+      "bursts": 21,
+      "requests": 510,
+      "exact_chains": 0,
+      "product_failures": 21,
+      "harness_failures": 0,
+      "harness_retries": 0,
+      "fresh_connections": 538,
+      "startup_burst": {
+        "start": 0,
+        "sum": 210,
+        "final": 62,
+        "ok": false
+      },
+      "p50_ms": 9.9,
+      "p99_ms": 39.2,
+      "max_ms": 45.1,
+      "first_product_failures": [
+        {
+          "seed": null,
+          "burst": 1,
+          "n": 20,
+          "start": 0,
+          "sum": 210,
+          "final": 62,
+          "ok": false,
+          "product": [
+            "duplicate values told: 1",
+            "chain break: value 2 by 2 after 1",
+            "final 62 != 210"
+          ],
+          "harness": []
+        },
+        {
+          "seed": 0,
+          "burst": 1,
+          "n": 20,
+          "start": 0,
+          "sum": 210,
+          "final": 26,
+          "ok": false,
+          "product": [
+            "duplicate values told: 3",
+            "chain break: value 5 by 5 after 5",
+            "final 26 != 210"
+          ],
+          "harness": []
+        },
+        {
+          "seed": 0,
+          "burst": 2,
+          "n": 20,
+          "start": 26,
+          "sum": 210,
+          "final": 62,
+          "ok": false,
+          "product": [
+            "duplicate values told: 3",
+            "chain break: value 28 by 2 after 27",
+            "final 62 != 236"
+          ],
+          "harness": []
+        },
+        {
+          "seed": 0,
+          "burst": 3,
+          "n": 20,
+          "start": 62,
+          "sum": 210,
+          "final": 114,
+          "ok": false,
+          "product": [
+            "duplicate values told: 2",
+            "chain break: value 65 by 3 after 64",
+            "final 114 != 272"
+          ],
+          "harness": []
+        },
+        {
+          "seed": 7,
+          "burst": 1,
+          "n": 20,
+          "start": 7,
+          "sum": 210,
+          "final": 92,
+          "ok": false,
+          "product": [
+            "duplicate values told: 1",
+            "chain break: value 19 by 12 after 16",
+            "final 92 != 217"
+          ],
+          "harness": []
+        }
+      ],
+      "first_harness_failures": []
+    }
+  ]
+}
