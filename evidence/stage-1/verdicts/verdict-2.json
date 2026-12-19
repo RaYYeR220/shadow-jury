@@ -1,0 +1,287 @@
+{
+  "stage": 1,
+  "sha": "ca6a446f6c0a53edc459077b6f491c4f18fd029b",
+  "repo": "C:/ws/result",
+  "clone": "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z",
+  "gate": "evidence/stage-1/gate.json",
+  "gate_digest": "00095cd3197f1bb1973ecce63c7f995d6e256dc4b6d86183f900b65a2959dc25",
+  "integrity": {
+    "trusted_authors": [
+      "examiner@shadowjury.local"
+    ],
+    "commits": [
+      {
+        "sha": "6299ed576adc4746901dc9000c5ea6fe812bf21f",
+        "author": "engineer@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "e15c3d4c9a1f6c16c51552beca633a12c137d7ba",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "d28c602fb1eb737f748c98aa0827276fca7fc22a",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "ab4c74c38a253ba8c98e320899ccd9a95dfd984b",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "2aca67e3c37109fe20479d4413047e02a56ccbcf",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "a35cca74ac7f660f430802a6507b4e6fb022282c",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "0d76048cf6ce1db19fc80e7c512b36e26a12763f",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "b7a7a49f7b809bce886d196b9e2b94c7795239c7",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      }
+    ],
+    "offending": [
+      "6299ed576adc4746901dc9000c5ea6fe812bf21f",
+      "e15c3d4c9a1f6c16c51552beca633a12c137d7ba",
+      "d28c602fb1eb737f748c98aa0827276fca7fc22a",
+      "0d76048cf6ce1db19fc80e7c512b36e26a12763f"
+    ],
+    "ok": false,
+    "problems": [
+      "commit 6299ed576adc by engineer@shadowjury.local changes the gate and seal file but is not by a trusted author",
+      "commit e15c3d4c9a1f by lead@shadowjury.local changes the gate and seal file but is not by a trusted author",
+      "commit d28c602fb1eb by lead@shadowjury.local changes the gate and seal file but is not by a trusted author",
+      "commit 0d76048cf6ce by lead@shadowjury.local changes the seal file but is not by a trusted author"
+    ]
+  },
+  "seal": {
+    "file": "evidence/stage-1/seal.json",
+    "dir": "C:/ws/private/examiner/s1",
+    "present": true,
+    "verify": {
+      "ok": true,
+      "stage": 1,
+      "version": 3,
+      "digest": "ed1196b7770dbaa2578ba682b34d8fa5273e360b9f9c97d12d9b4d46ba0cd248",
+      "actual_digest": "ed1196b7770dbaa2578ba682b34d8fa5273e360b9f9c97d12d9b4d46ba0cd248",
+      "files": 11,
+      "missing": [],
+      "extra": [],
+      "changed": [],
+      "counts": {
+        "missing": 0,
+        "extra": 0,
+        "changed": 0
+      }
+    },
+    "added_commit": "b7a7a49f7b809bce886d196b9e2b94c7795239c7",
+    "added_utc": "2026-12-19T19:53:45Z",
+    "first_product_commit": "8256f2e6089ea79edcd3687bbdb4b2ad76d185ec",
+    "first_product_utc": "2026-12-19T19:54:06Z",
+    "product_commits": 3,
+    "precedence_ok": true,
+    "ok": true,
+    "problems": []
+  },
+  "hygiene": {
+    "ok": true,
+    "stage_folders": [
+      {
+        "path": "stage-1/",
+        "dockerfile": true,
+        "run_md": true
+      }
+    ],
+    "problems": []
+  },
+  "steps": [
+    {
+      "name": "image build",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s1:ca6a446f6c0a53edc459077b6f491c4f18fd029b",
+        "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z/stage-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 3.08,
+      "output_tail": "#7 [3/5] COPY requirements.txt .\n#7 CACHED\n\n#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt && mkdir -p /var/lib/exposure\n#8 CACHED\n\n#9 [5/5] COPY app ./app\n#9 CACHED\n\n#10 exporting to image\n#10 exporting layers done\n#10 exporting manifest sha256:3859c7fa4393e4a0b10ef2e67b3660c0bd04ec5d2eb4f4e8ce8b48b8f202b8a6 done\n#10 exporting config sha256:900e57588736e557299f90f85d9e04d9b6ff547c82a3a73f05672195630c839d done\n#10 exporting attestation manifest sha256:2bc0cb3e1b2f81faf93a3bed65acd2fe606cd9fea16495777dff6454e8d2cea5\n#10 exporting attestation manifest sha256:2bc0cb3e1b2f81faf93a3bed65acd2fe606cd9fea16495777dff6454e8d2cea5 0.0s done\n#10 exporting manifest list sha256:6a20f72f9dd3ac40e38dccd74084192a84f52ca891fd5c498d954075e62ddeca 0.1s done\n#10 naming to docker.io/library/examiner-exposure-s1:ca6a446f6c0a53edc459077b6f491c4f18fd029b\n#10 naming to docker.io/library/examiner-exposure-s1:ca6a446f6c0a53edc459077b6f491c4f18fd029b 0.0s done\n#10 unpacking to docker.io/library/examiner-exposure-s1:ca6a446f6c0a53edc459077b6f491c4f18fd029b 0.0s done\n#10 DONE 0.3s",
+      "log": "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z-logs/01-image_build.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "sealed suite in-network under 2 vCPU / 3 GiB: contract, rules, order, retries, transfer, kill-restart, kill under load, full data volume, 50 in flight",
+      "kind": "suite",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s1/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s1:ca6a446f6c0a53edc459077b6f491c4f18fd029b",
+        "--work",
+        "C:/ws/tmp/examiner/c1-run2/suite",
+        "--out",
+        "C:/ws/tmp/examiner/c1-run2/suite-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 121.38,
+      "output_tail": "  healthy after 0.0s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker wait examiner-load-cf7a85\n  0\n+ docker run --rm --network examiner-net-7d7e8fcc -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/c1-run2/suite,target=/out -w /jury df-harness-runner:latest python restart_phases.py verify --state /out/load-log.jsonl\n  {\"phase\": \"verify\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-7d7e8fcc -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/c1-run2/suite,target=/out -w /jury df-harness-runner:latest python limits_check.py load --out /out/limits.json\n  {\"phase\": \"load\", \"ok\": true, \"requests\": 7987, \"slowest\": 2.4220707419990504, \"slowest_what\": \"POST /_test/import\", \"late\": 0, \"seconds\": 54.6, \"open\": 42388, \"load_seconds\": 6.6, \"burst_seconds\": 1.4, \"plans_checked\": 180}\n+ docker kill --signal KILL examiner-svc-7d7e8fcc\n  examiner-svc-7d7e8fcc\n+ docker wait examiner-svc-7d7e8fcc\n  137\n+ docker start examiner-svc-7d7e8fcc\n  examiner-svc-7d7e8fcc\n+ docker run --rm --network examiner-net-7d7e8fcc -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/c1-run2/suite,target=/out -w /jury df-harness-runner:latest python restart_phases.py wait --timeout 60.0 --out /out/wait-svc.json\n  healthy after 0.7s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-7d7e8fcc -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/c1-run2/suite,target=/out -w /jury df-harness-runner:latest python limits_check.py after --state /out/limits.json --out /out/limits-after.json\n  {\"phase\": \"after\", \"ok\": true, \"requests\": 62, \"slowest\": 0.05462344999978086, \"slowest_what\": \"GET /summary\", \"late\": 0, \"seconds\": 0.2}\n{\"part\": \"suite\", \"image\": \"examiner-exposure-s1:ca6a446f6c0a53edc459077b6f491c4f18fd029b\", \"ok\": true, \"start\": true, \"pytest\": true, \"restart\": true, \"kill_under_load\": true, \"limits\": true}",
+      "log": "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z-logs/02-sealed_suite_in-network_under_2_vCPU_3_G.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "pytest.failures",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.errors",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.tests",
+          "op": ">=",
+          "value": 400,
+          "actual": 434,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "objective: sealed quarters, candidate vs its control mode (paired, clamped gain)",
+      "kind": "objective",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s1/run_gate.py",
+        "objective",
+        "--image",
+        "examiner-exposure-s1:ca6a446f6c0a53edc459077b6f491c4f18fd029b",
+        "--work",
+        "C:/ws/tmp/examiner/c1-run2/objective",
+        "--out",
+        "C:/ws/tmp/examiner/c1-run2/objective-result.json",
+        "--paired",
+        "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z/factory/tools/paired.py"
+      ],
+      "cwd": "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 562.59,
+      "output_tail": "      \"dense\": 56.2,\n      \"largest\": 50.6,\n      \"small\": 16.85,\n      \"wide\": 40.0\n    },\n    \"score_min\": 15.6,\n    \"gain_mean_raw\": 0.41968,\n    \"wins\": 8,\n    \"ties\": 0,\n    \"losses\": 0,\n    \"slowest_s_max\": 0.0642,\n    \"latency_limit\": 1.0,\n    \"latency_headroom\": 0.9358,\n    \"over_latency_limit\": 0,\n    \"baseline_score_mean\": null,\n    \"delta_vs_baseline\": null,\n    \"regressed_vs_baseline\": null\n  }\n{\"part\": \"objective\", \"image\": \"examiner-exposure-s1:ca6a446f6c0a53edc459077b6f491c4f18fd029b\", \"ok\": true, \"start\": {\"candidate\": [true, 1.7], \"control\": [true, 1.8]}, \"play_exit\": 0, \"margin_required_s\": 0.25}\n{\"n\": 8, \"broken\": 0, \"score_mean\": 41.975, \"score_min\": 15.6, \"wins\": 8, \"ties\": 0, \"losses\": 0, \"slowest_s_max\": 0.0642, \"latency_headroom\": 0.9358}",
+      "log": "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z-logs/03-objective_sealed_quarters_candidate_vs_i.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "summary.broken",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "external acceptance, isolated mode",
+      "kind": "external",
+      "cmd": [
+        "C:/ws/kickoff/.venv/Scripts/python.exe",
+        "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z/factory/setup/harness_win.py",
+        "run",
+        "--track",
+        "exposure",
+        "--repo",
+        "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z",
+        "--stage",
+        "1",
+        "--mode",
+        "isolated",
+        "--out",
+        "C:/ws/tmp/examiner/c1-run2/external-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z",
+      "status": "fail",
+      "exit_code": 2,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 0.25,
+      "output_tail": "C:\\ws\\tmp\\examiner\\c1-run2\\external-1 already exists; use a fresh output directory to preserve evidence",
+      "log": "C:/ws/tmp/examiner/c1-run2/clone-ca6a446f-20261219T210948955995Z-logs/04-external_acceptance_isolated_mode.log",
+      "require": [],
+      "reason": "exit 2 (expected 0)"
+    }
+  ],
+  "result": "FAIL",
+  "failures": [
+    "integrity: commit 6299ed576adc by engineer@shadowjury.local changes the gate and seal file but is not by a trusted author",
+    "integrity: commit e15c3d4c9a1f by lead@shadowjury.local changes the gate and seal file but is not by a trusted author",
+    "integrity: commit d28c602fb1eb by lead@shadowjury.local changes the gate and seal file but is not by a trusted author",
+    "integrity: commit 0d76048cf6ce by lead@shadowjury.local changes the seal file but is not by a trusted author",
+    "step external acceptance, isolated mode (external): exit 2 (expected 0)"
+  ],
+  "started_utc": "2026-12-19T21:09:48Z",
+  "finished_utc": "2026-12-19T21:21:18Z"
+}
