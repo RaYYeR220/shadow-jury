@@ -1,21 +1,25 @@
-# toy — stage 1: shared counter
+# toy — stage 2: one page, one button
 
-Run from this directory (`stage-1/`). One command builds the image and starts the service on port 8080:
+Run from this directory (`stage-2/`). One command builds the image and starts the service on port 8080:
 
 ```sh
-docker build -t toy-stage1 . && docker run --rm -p 8080:8080 toy-stage1
+docker build -t toy-stage2 . && docker run --rm -p 8080:8080 toy-stage2
 ```
+
+Then open <http://127.0.0.1:8080/>: the page shows the shared counter and an "Add 1" button. The page and
+everything it needs are served by the container; it loads nothing from other hosts.
 
 The service binds `0.0.0.0` and listens on `PORT` (default `8080`). To use another port:
 
 ```sh
-docker build -t toy-stage1 . && docker run --rm -e PORT=9000 -p 9000:9000 toy-stage1
+docker build -t toy-stage2 . && docker run --rm -e PORT=9000 -p 9000:9000 toy-stage2
 ```
 
 The counter is held in memory and starts at `0` every time the service starts. All clients share it.
 
 | Request | Response | Effect |
 |---|---|---|
+| `GET /` | `200` HTML page | None; shows the current value |
 | `GET /health` | `200 {"status":"ok"}` | None |
 | `GET /counter` | `200 {"value":N}` | Returns the current value |
 | `POST /counter/increment` (empty body or `{}`) | `200 {"value":N+1}` | Adds exactly 1 |
