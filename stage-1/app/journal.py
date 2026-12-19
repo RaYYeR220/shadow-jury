@@ -1,0 +1,184 @@
+"""Durable storage: a snapshot plus a journal of mutations, with group commit.
+
+Files in the data directory:
+  snapshot.json   {"format", "version", "generation", "state"}; replaced atomically
+  journal-<generation>.log   one mutation per line: "<crc32 hex> <json>\\n", applied on top
+
+`append` queues a mutation; `wait(seq)` returns once every mutation up to `seq` is on disk
+(write + fsync). Many requests share one fsync. `compact` writes a new snapshot of the current
+state and starts an empty journal; everything queued before it is covered by the snapshot.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import threading
+import zlib
+from pathlib import Path
+from typing import Callable
+
+from .model import FORMAT, FORMAT_VERSION, State
+
+
+def _encode(mutation: dict) -> bytes:
+    text = json.dumps(mutation, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return b"%08x %s\n" % (zlib.crc32(text), text)
+
+
+def _decode(line: bytes) -> dict | None:
+    if not line.endswith(b"\n") or len(line) < 10 or line[8:9] != b" ":
+        return None
+    text = line[9:-1]
+    try:
+        if int(line[:8], 16) != zlib.crc32(text):
+            return None
+        return json.loads(text)
+    except ValueError:
+        return None
+
+
+def _fsync_dir(path: Path) -> None:
+    if os.name == "nt":
+        return
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def write_atomic(path: Path, data: bytes) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+    _fsync_dir(path.parent)
+
+
+class Journal:
+    """The durable log of one service process."""
+
+    def __init__(self, directory: str | os.PathLike, upgrade: Callable[[dict], dict] | None = None):
+        self.dir = Path(directory)
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.upgrade = upgrade or (lambda doc: doc)
+        self.generation = 0
+        self.file = None
+        self.lock = threading.Lock()       # guards self.file between the flusher and compact
+        self.pending: list[bytes] = []
+        self.appended = 0                  # mutations queued so far
+        self.durable = 0                   # mutations known to be on disk
+        self.waiters: list[tuple[int, asyncio.Future]] = []
+        self.flushing = False
+
+    # --- recovery --------------------------------------------------------------------
+
+    def recover(self) -> State:
+        """The state on disk: the snapshot with its journal replayed. Leaves a fresh snapshot
+        and an empty journal behind."""
+        snapshot = self.dir / "snapshot.json"
+        state = State()
+        if snapshot.exists():
+            doc = self.upgrade(json.loads(snapshot.read_bytes()))
+            self.generation = doc["generation"]
+            state = State.load(doc["state"])
+        log = self._log_path(self.generation)
+        if log.exists():
+            with open(log, "rb") as f:
+                for line in f:
+                    mutation = _decode(line)
+                    if mutation is None:
+                        break                      # a torn tail: never acknowledged
+                    state.apply(mutation)
+        self.compact(state)
+        return state
+
+    def _log_path(self, generation: int) -> Path:
+        return self.dir / f"journal-{generation}.log"
+
+    # --- writing ---------------------------------------------------------------------
+
+    def append(self, mutation: dict) -> int:
+        self.pending.append(_encode(mutation))
+        self.appended += 1
+        return self.appended
+
+    async def wait(self, seq: int | None = None) -> None:
+        """Return once mutations up to `seq` (default: all appended) are durable."""
+        seq = self.appended if seq is None else seq
+        if seq <= self.durable:
+            return
+        future = asyncio.get_running_loop().create_future()
+        self.waiters.append((seq, future))
+        if not self.flushing:
+            self.flushing = True
+            asyncio.get_running_loop().create_task(self._flush())
+        await future
+
+    async def _flush(self) -> None:
+        try:
+            while self.pending:
+                batch, self.pending = self.pending, []
+                target = self.appended
+                try:
+                    await asyncio.to_thread(self._write, batch, self.generation)
+                except Exception as error:  # pylint: disable=broad-exception-caught
+                    self._release(target, error)
+                    continue
+                self._release(target)
+        finally:
+            self.flushing = False
+            if self.pending:                       # appended while we were finishing
+                self.flushing = True
+                asyncio.get_running_loop().create_task(self._flush())
+
+    def _write(self, batch: list[bytes], generation: int) -> None:
+        with self.lock:
+            if generation != self.generation:
+                return                             # a snapshot already covers this batch
+            self.file.write(b"".join(batch))
+            self.file.flush()
+            os.fsync(self.file.fileno())
+
+    def _release(self, target: int, error: Exception | None = None) -> None:
+        if error is None:
+            self.durable = max(self.durable, target)
+        still = []
+        for seq, future in self.waiters:
+            if future.done():
+                continue
+            if seq <= target and error is not None:
+                future.set_exception(error)
+            elif seq <= self.durable:
+                future.set_result(None)
+            else:
+                still.append((seq, future))
+        self.waiters = still
+
+    def compact(self, state: State) -> None:
+        """Write `state` as the new snapshot and start an empty journal (synchronous)."""
+        with self.lock:
+            self.generation += 1
+            doc = {"format": FORMAT, "version": FORMAT_VERSION, "generation": self.generation,
+                   "state": state.dump()}
+            write_atomic(self.dir / "snapshot.json",
+                         json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+            if self.file is not None:
+                self.file.close()
+            self.file = open(self._log_path(self.generation), "ab")
+            _fsync_dir(self.dir)
+            for stale in self.dir.glob("journal-*.log"):
+                if stale.name != self._log_path(self.generation).name:
+                    stale.unlink(missing_ok=True)
+            self.pending = []
+            self.durable = self.appended
+        self._release(self.appended)
+
+    def close(self) -> None:
+        with self.lock:
+            if self.file is not None:
+                self.file.close()
+                self.file = None
