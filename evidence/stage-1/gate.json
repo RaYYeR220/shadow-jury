@@ -1,0 +1,53 @@
+{
+  "stage": 1,
+  "product_paths": ["stage-1/"],
+  "product_exclude": ["stage-1/verify/"],
+  "carry_commit": null,
+  "seal": {"file": "evidence/stage-1/seal.json", "dir": "{private}/s1"},
+  "steps": [
+    {
+      "name": "image build",
+      "kind": "build",
+      "cmd": ["docker", "build", "-t", "examiner-exposure-s1:{sha}", "{clone}/stage-1"],
+      "timeout_s": 900
+    },
+    {
+      "name": "sealed suite in-network under 2 vCPU / 3 GiB: contract, rules, order, retries, transfer, kill-restart, kill under load, full data volume, 50 in flight",
+      "kind": "suite",
+      "cmd": ["{python}", "{private}/s1/run_gate.py", "suite", "--image", "examiner-exposure-s1:{sha}",
+              "--work", "{work}/suite", "--out", "{work}/suite-result.json"],
+      "timeout_s": 2700,
+      "result_json": "{work}/suite-result.json",
+      "require": [
+        {"path": "ok", "op": "==", "value": true},
+        {"path": "pytest.failures", "op": "==", "value": 0},
+        {"path": "pytest.errors", "op": "==", "value": 0},
+        {"path": "pytest.tests", "op": ">=", "value": 400}
+      ]
+    },
+    {
+      "name": "objective: sealed quarters, candidate vs its control mode (paired, clamped gain)",
+      "kind": "objective",
+      "cmd": ["{python}", "{private}/s1/run_gate.py", "objective", "--image", "examiner-exposure-s1:{sha}",
+              "--work", "{work}/objective", "--out", "{work}/objective-result.json",
+              "--paired", "{clone}/factory/tools/paired.py"],
+      "timeout_s": 1800,
+      "result_json": "{work}/objective-result.json",
+      "require": [
+        {"path": "ok", "op": "==", "value": true},
+        {"path": "summary.broken", "op": "==", "value": 0}
+      ]
+    },
+    {
+      "name": "external acceptance, isolated mode",
+      "kind": "external",
+      "cmd": ["C:/ws/kickoff/.venv/Scripts/python.exe", "{clone}/factory/setup/harness_win.py", "run",
+              "--track", "exposure", "--repo", "{clone}", "--stage", "1", "--mode", "isolated",
+              "--out", "{work}/external-1"],
+      "env": {"KICKOFF_DIR": "C:/ws/kickoff", "PYTHONUTF8": "1"},
+      "timeout_s": 2400,
+      "result_json": "{work}/external-1/report.json",
+      "require": [{"path": "claimed_stage", "op": "==", "value": 1}]
+    }
+  ]
+}
