@@ -1,0 +1,226 @@
+{
+  "stage": 3,
+  "product_paths": [
+    "stage-3/"
+  ],
+  "product_exclude": [
+    "stage-3/verify/"
+  ],
+  "carry_commit": "7a2d197c1fb6a646ac7ba24f65813dd34439fac3",
+  "seal": {
+    "file": "evidence/stage-3/seal.json",
+    "dir": "{private}/stage-3"
+  },
+  "steps": [
+    {
+      "name": "build stage-3 image",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-s3:{sha}",
+        "{clone}/stage-3"
+      ],
+      "timeout_s": 900
+    },
+    {
+      "name": "sealed stage-3 suite: simultaneous bursts from the host and from a Docker network (2 CPUs, 3 GiB)",
+      "kind": "suite",
+      "cmd": [
+        "{python}",
+        "{private}/stage-3/run_gate.py",
+        "--image",
+        "examiner-s3:{sha}",
+        "--box",
+        "{clone}/factory/tools/box.py",
+        "--out",
+        "{work}/suite-3.json",
+        "--port-base",
+        "18431",
+        "--prefix",
+        "examiner-s3"
+      ],
+      "timeout_s": 1800,
+      "result_json": "{work}/suite-3.json",
+      "require": [
+        {
+          "path": "failed",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "total",
+          "op": ">=",
+          "value": 19
+        }
+      ]
+    },
+    {
+      "name": "stage-1 sealed suite still matches its published seal",
+      "kind": "other",
+      "cmd": [
+        "{python}",
+        "{clone}/factory/tools/seal.py",
+        "verify",
+        "--dir",
+        "{private}/stage-1",
+        "--seal",
+        "{clone}/evidence/stage-1/seal.json"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "name": "stage-2 sealed suite still matches its published seal",
+      "kind": "other",
+      "cmd": [
+        "{python}",
+        "{clone}/factory/tools/seal.py",
+        "verify",
+        "--dir",
+        "{private}/stage-2",
+        "--seal",
+        "{clone}/evidence/stage-2/seal.json"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "name": "regression: stage-1 sealed suite against the stage-3 image (2 CPUs, 3 GiB)",
+      "kind": "regression",
+      "cmd": [
+        "{python}",
+        "{private}/stage-1/run_gate.py",
+        "--image",
+        "examiner-s3:{sha}",
+        "--box",
+        "{clone}/factory/tools/box.py",
+        "--out",
+        "{work}/regression-1.json",
+        "--port-base",
+        "18411",
+        "--prefix",
+        "examiner-s3r1"
+      ],
+      "timeout_s": 1200,
+      "result_json": "{work}/regression-1.json",
+      "require": [
+        {
+          "path": "failed",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "total",
+          "op": ">=",
+          "value": 28
+        }
+      ]
+    },
+    {
+      "name": "regression: stage-2 sealed suite (browser walk) against the stage-3 image (2 CPUs, 3 GiB)",
+      "kind": "ui",
+      "cmd": [
+        "{python}",
+        "{private}/stage-2/run_gate.py",
+        "--image",
+        "examiner-s3:{sha}",
+        "--box",
+        "{clone}/factory/tools/box.py",
+        "--out",
+        "{work}/regression-2.json",
+        "--port-base",
+        "18421",
+        "--prefix",
+        "examiner-s3r2"
+      ],
+      "timeout_s": 1200,
+      "result_json": "{work}/regression-2.json",
+      "require": [
+        {
+          "path": "failed",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "total",
+          "op": ">=",
+          "value": 19
+        }
+      ]
+    },
+    {
+      "name": "external acceptance, isolated mode, stage 3",
+      "kind": "external",
+      "cmd": [
+        "C:/ws/kickoff/.venv/Scripts/python.exe",
+        "{clone}/factory/setup/harness_win.py",
+        "run",
+        "--track",
+        "toy",
+        "--repo",
+        "{clone}",
+        "--stage",
+        "3",
+        "--mode",
+        "isolated",
+        "--out",
+        "{work}/external-3"
+      ],
+      "env": {
+        "KICKOFF_DIR": "C:/ws/kickoff",
+        "PYTHONUTF8": "1"
+      },
+      "timeout_s": 2700
+    },
+    {
+      "name": "external acceptance claims exactly stage 3 (reads the harness report)",
+      "kind": "external",
+      "cmd": [
+        "{python}",
+        "{private}/gatetools/copy_report.py",
+        "{work}/external-3/report.json",
+        "{work}/external-3-report.json"
+      ],
+      "timeout_s": 60,
+      "result_json": "{work}/external-3-report.json",
+      "require": [
+        {
+          "path": "claimed_stage",
+          "op": "in",
+          "value": [
+            3,
+            "3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "integrity: only the Examiner changes gate.json and seal.json (merges may carry them unchanged)",
+      "kind": "other",
+      "cmd": [
+        "{python}",
+        "{private}/gatetools/integrity.py",
+        "--clone",
+        "{clone}",
+        "--sha",
+        "{sha}",
+        "--trusted",
+        "examiner@shadowjury.local",
+        "--files",
+        "evidence/stage-3/gate.json",
+        "evidence/stage-3/seal.json",
+        "--out",
+        "{work}/integrity-3.json"
+      ],
+      "timeout_s": 120,
+      "result_json": "{work}/integrity-3.json",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true
+        }
+      ]
+    }
+  ]
+}
