@@ -53,6 +53,69 @@
         }
       ],
       "digest": "3cfb9a8a3257bf3d97d592febad2ceeda43d0a9b96d2e0bc718651e45449b3cc"
+    },
+    {
+      "version": 2,
+      "created_utc": "2026-12-19T19:59:04Z",
+      "note": "v2: adds gate runner (in-network, 2 vCPU/3 GiB, internal network), full-volume limits check, kill-under-load",
+      "files": [
+        {
+          "path": "run_gate.py",
+          "sha256": "8dd82923ff29490f97542c4e0417948c9ee6de713feef8204b31f7e3ad5fd140",
+          "bytes": 12382
+        },
+        {
+          "path": "suite/conftest.py",
+          "sha256": "98fdbd20913eb1a7d3578b0905bec9aec8c93c5222f81e430232c3a5c3de125e",
+          "bytes": 6237
+        },
+        {
+          "path": "suite/limits_check.py",
+          "sha256": "faeb5cc58f34ecc0dcd174e3c9e34e836c92e7b751ba381e25af0d677013c714",
+          "bytes": 11928
+        },
+        {
+          "path": "suite/model.py",
+          "sha256": "6acba4c6414e3f6224fe17e52c1ceb54cc9787cedd9c6d9238f7c905d5b52766",
+          "bytes": 3981
+        },
+        {
+          "path": "suite/restart_phases.py",
+          "sha256": "e048fe1adc4e9aec88aefe10cfa20b47a0b195d46257952e5319a0987d58bcdf",
+          "bytes": 9658
+        },
+        {
+          "path": "suite/test_s10_s11_plans.py",
+          "sha256": "122e7a0e4663f59d923a789497aa84962dc8292ed9e3fc56fe8cab3629d5d76f",
+          "bytes": 11126
+        },
+        {
+          "path": "suite/test_s13_transfer.py",
+          "sha256": "409b0d5b3166aeecf8fde66d2eb87938aa831b958aec1b0e2db5b63c1af5b906",
+          "bytes": 5859
+        },
+        {
+          "path": "suite/test_s3_days_versions.py",
+          "sha256": "02cc06b1203cd943a5702485c7dd8a984a48a9770cddd3b38fd4d2e3b42320a2",
+          "bytes": 12931
+        },
+        {
+          "path": "suite/test_s4_contract.py",
+          "sha256": "a5ff3c7b664be7b5083aab47c2267e70e2e97ce392e1f99c1b8014a78765a726",
+          "bytes": 11659
+        },
+        {
+          "path": "suite/test_s5_s12_tokens_retries.py",
+          "sha256": "d3cbf006ff7cc91270a0078e08577048d79af74f86f26ce73c1f6540ce505728",
+          "bytes": 15425
+        },
+        {
+          "path": "suite/test_s7_s9_records.py",
+          "sha256": "5bdd2cc3ff87c26eafc851d4f2a81c9d184c293457f1e90db73453a7fc1f4b2f",
+          "bytes": 16795
+        }
+      ],
+      "digest": "245cc6c6b9af5f3c191193064ef353ad1abe7e53c9b302b697509e71164db83c"
     }
   ]
 }

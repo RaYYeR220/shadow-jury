@@ -1,0 +1,13 @@
+# Stage 1 seal log
+
+| Version | What changed | Why |
+|---|---|---|
+| v1 | First sealed suite: contract, callers, days/versions/ranges/names, records, exposures, plans (rules 3–4 against an independent model), summary, retries, transfer, restart phases. 434 tests. | Initial seal, before any stage-1 product commit. |
+| v2 | Added `run_gate.py` (in-network runner: 2 vCPU, 3 GiB, internal Docker network, SIGKILL restarts) and `limits_check.py` (full data volume, 180 days, 50 in flight, reset/export/import ≤ 10 s, kill at full volume). No v1 test was changed or removed. | Adds tests for §2 limits and restarts. |
+
+## Sealed objective scenarios (private until the run ends)
+
+These are kept outside the sealed suite folder so that publishing the suite after a PASS does not show them. They are registered here by hash:
+
+- `objective-s1/scenarios.json` sha256 `0f7876ec27bbecf7f3eaeb8946a0a9c69c93049a43c51fec58659d27c91dee9d`: 8 quarters from fresh seeds across the families default, small, dense, wide and largest (300 deployments, 20 teams, 100 packages, 600 advisories, 180 days).
+- `objective-s1/objective_play.py` sha256 `09ad52cbce4719c9e6c10199f312bee9ac080d0c35624ca7f35cc6c96bd5c792`: plays each quarter with `world_1` against the candidate and against the same image in its control mode, then writes `paired.py` rows.
