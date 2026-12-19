@@ -1,0 +1,23 @@
+{
+  "stage": 3,
+  "versions": [
+    {
+      "version": 1,
+      "created_utc": "2026-12-19T19:10:32Z",
+      "note": "v1: barrier bursts of 20 (x3, seeds 0/7/nonzero/1e6), back-to-back, with reads, 50-burst, host and docker-network",
+      "files": [
+        {
+          "path": "burst.py",
+          "sha256": "5a4094ae39c3b0d905eac6d0e6b70ccb33f7653f55e9680f0793b4b4d1827c29",
+          "bytes": 10432
+        },
+        {
+          "path": "run_gate.py",
+          "sha256": "9043c65a9bc75bceb4bcd754680df41e3e89ea571af4f99ee647d367a9bebab8",
+          "bytes": 6380
+        }
+      ],
+      "digest": "e984ee77f86cfcfb3ce47e41fb4f7283bc45eeb8b6a852b2913ae92fe1b7aaeb"
+    }
+  ]
+}
