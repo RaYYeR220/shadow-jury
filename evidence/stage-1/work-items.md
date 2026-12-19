@@ -36,3 +36,5 @@ Base: `main` (seal pending). Ledger: `evidence/stage-1/ledger.md`. Rulings: `evi
 | WI-9 | Designer | In-network full-volume timing probe for export/reset/import | R1.16 | `evidence/designer/stage-1/` | assigned |
 - Seal v5 merged at 5284bef. C2 fb7bb5b superseded (carries seal v4).
 - Blocked-on: next candidate ← WI-7 (+ WI-8 if it lands in time).
+- WI-7 merged at 3c93faf (export 0.18 s, import 0.35 s in-network).
+- C3 3c93faf4f945174c90ab30fc5432f996baa58bef (seal v6 + WI-7): sent. Designer re-verifying F-V1 on it.
