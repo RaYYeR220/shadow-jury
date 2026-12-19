@@ -3,6 +3,7 @@
 | Version | What changed | Why |
 |---|---|---|
 | v1 | First sealed suite: contract, callers, days/versions/ranges/names, records, exposures, plans (rules 3–4 against an independent model), summary, retries, transfer, restart phases. 434 tests. | Initial seal, before any stage-1 product commit. |
+| v3 | `run_gate.py`: the control arm is started with `-e PLANNER=reference` instead of `EXPOSURE_POLICY=control`. No test changed. | The runner contradicted the Lead's ruling R-2 ("env `PLANNER=reference` runs the §14 starting policy"). |
 | v2 | Added `run_gate.py` (in-network runner: 2 vCPU, 3 GiB, internal Docker network, SIGKILL restarts) and `limits_check.py` (full data volume, 180 days, 50 in flight, reset/export/import ≤ 10 s, kill at full volume). No v1 test was changed or removed. | Adds tests for §2 limits and restarts. |
 
 ## Sealed objective scenarios (private until the run ends)
