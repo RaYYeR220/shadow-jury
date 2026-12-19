@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["stage", "outcome", "requirements", "work_items", "candidates", "jury", "external"],
+  "properties": {
+    "stage": {"type": "integer"},
+    "outcome": {"enum": ["passed", "blocked"]},
+    "closing_sha": {"type": ["string", "null"]},
+    "requirements": {"type": "object", "required": ["rows", "added_from_jury_map", "rulings"],
+                     "properties": {"rows": {"type": "integer"}, "added_from_jury_map": {"type": "integer"},
+                                    "rulings": {"type": "integer"}}},
+    "work_items": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "candidates": {"type": "integer"},
+    "failed_verdicts": {"type": "array", "items": {"type": "object", "required": ["sha", "findings", "changed_work"],
+                        "properties": {"sha": {"type": "string"}, "findings": {"type": "integer"},
+                                       "changed_work": {"type": "boolean"}}}},
+    "jury": {"type": "object", "required": ["tests", "seal_versions", "faults_applied", "faults_caught"],
+             "properties": {"tests": {"type": "integer"}, "seal_versions": {"type": "integer"},
+                            "faults_applied": {"type": "integer"}, "faults_caught": {"type": "integer"}}},
+    "external": {"type": "object", "required": ["claimed_stage", "escapes"],
+                 "properties": {"claimed_stage": {"type": ["integer", "null"]},
+                                "escapes": {"type": "array", "items": {"type": "string"}}}},
+    "objective": {"type": "object",
+                  "properties": {"scenarios": {"type": "integer"}, "broken": {"type": "integer"},
+                                 "mean_clamped_gain": {"type": ["number", "null"]},
+                                 "slowest_s": {"type": ["number", "null"]}}},
+    "blockers": {"type": "array", "items": {"type": "string"}}
+  }
+}
