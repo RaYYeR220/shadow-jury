@@ -202,3 +202,41 @@ def test_rules_3_and_4_hold(policy, seed):
 
 def test_weight_matches_rules():
     assert weight(2, 50, 3, 10, 11) == 2 * 50 * 10 * 5
+
+
+# --- candidate: spare slots -----------------------------------------------------------------
+
+def test_candidate_spare_slots_move_to_newest_clean_release():
+    deployments = {"d1": {"criticality": 3, "windows": [0], "packages": {"libz": "1.0.0",
+                                                                         "liby": "1.0.0"}},
+                   "d2": {"criticality": 3, "windows": [1], "packages": {"liby": "1.0.0"}}}
+    releases = {"libz": ["1.0.0", "1.1.0", "2.0.0"], "liby": ["1.0.0", "1.5.0", "1.6.0"]}
+    advisories = {"A": adv("libz", [rng(None, "1.1.0")]),
+                  "B": adv("liby", [rng("1.6.0", None)])}      # newest liby is covered
+    result = ups(plan("candidate", 0, 5, deployments, releases, advisories))
+    # the closing upgrade first, then spare slots: liby to the newest release outside B;
+    # d2 is out of its window
+    assert result == [("d1", "libz", "2.0.0"), ("d1", "liby", "1.5.0")]
+    assert plan("reference", 0, 5, deployments, releases, advisories) == [
+        {"deployment_id": "d1", "package": "libz", "version": "1.1.0"}]
+
+
+def test_candidate_spare_slots_never_displace_closing_upgrades():
+    deployments = {f"d{i}": {"criticality": 1, "windows": [0],
+                             "packages": {"libz": "1.0.0", "liby": "1.0.0"}} for i in range(3)}
+    releases = {"libz": ["1.0.0", "2.0.0"], "liby": ["1.0.0", "2.0.0"]}
+    advisories = {"A": adv("libz", [rng(None, "2.0.0")])}
+    assert ups(plan("candidate", 0, 3, deployments, releases, advisories)) == [
+        ("d0", "libz", "2.0.0"), ("d1", "libz", "2.0.0"), ("d2", "libz", "2.0.0")]
+    assert len(plan("candidate", 0, 4, deployments, releases, advisories)) == 4
+
+
+def test_candidate_spare_slots_prefer_far_windows_and_advised_packages():
+    deployments = {"d1": {"criticality": 2, "windows": list(range(7)),
+                          "packages": {"liby": "1.0.0"}},
+                   "d2": {"criticality": 2, "windows": [0], "packages": {"liby": "1.0.0"}},
+                   "d3": {"criticality": 2, "windows": [0], "packages": {"libx": "1.0.0"}}}
+    releases = {"liby": ["1.0.0", "2.0.0"], "libx": ["1.0.0", "2.0.0"]}
+    advisories = {"B": adv("liby", [rng(None, "1.0.0")])}       # published, holds nothing
+    assert ups(plan("candidate", 0, 1, deployments, releases, advisories)) == [
+        ("d2", "liby", "2.0.0")]

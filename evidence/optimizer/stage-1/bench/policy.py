@@ -120,7 +120,8 @@ def horizon_value(crit, adv, fix_by, day, days, hazard):
     return total
 
 
-def make_grouped(horizon=1, target_horizon=30, hazard=0.0, prefer="old", fill=False, gamma=0.0):
+def make_grouped(horizon=1, target_horizon=30, hazard=0.0, prefer="old", fill=False, gamma=0.0,
+                 fill_key="crit"):
     """Group open exposures by (deployment, package); for each pair pick the target version
     with the best value over `target_horizon` days (closing every exposure it can, opening
     none it can avoid), then rank the pairs by the value of that upgrade over `horizon` days
@@ -185,42 +186,54 @@ def make_grouped(horizon=1, target_horizon=30, hazard=0.0, prefer="old", fill=Fa
         cands.sort()
         plan = [(d, p, v) for _, d, p, v in cands[:slots]]
         if fill and len(plan) < slots:
-            plan += fill_newest(view, plan, slots - len(plan))
+            plan += fill_newest(view, plan, slots - len(plan), fill_key)
         return plan
 
     return policy
 
 
-def fill_newest(view, plan, room):
+def fill_newest(view, plan, room, fill_key="crit"):
     """Spare slots: move windowed packages that are behind to the newest release that no
-    known advisory covers. Highest criticality first."""
+    known advisory covers, best first by `fill_key`."""
     done = {(d, p) for d, p, _ in plan}
-    out = []
-    deps = sorted(view.deployments.items(), key=lambda kv: (-kv[1]["criticality"], kv[0]))
-    for dep_id, dep in deps:
+    cands = []
+    for dep_id, dep in view.deployments.items():
         if not windowed(dep, view.day):
             continue
-        for package, running in sorted(dep["packages"].items()):
+        gap = next_gap(dep, view.day)
+        for package, running in dep["packages"].items():
             if (dep_id, package) in done:
                 continue
             options = newer(view, package, running)
-            for v in reversed(options):
-                if not any(inside(v, view.advisories[a]["ranges"])
-                           for a in view.by_package.get(package, ())):
-                    out.append((dep_id, package, v))
+            advs = view.by_package.get(package, ())
+            for i in range(len(options) - 1, -1, -1):
+                v = options[i]
+                if not any(inside(v, view.advisories[a]["ranges"]) for a in advs):
+                    n = len(advs)
+                    if fill_key == "crit":
+                        k = (dep["criticality"],)
+                    elif fill_key == "advs":
+                        k = (dep["criticality"] * (n + 1),)
+                    elif fill_key == "advs_gap":
+                        k = (dep["criticality"] * (n + 1) * gap,)
+                    elif fill_key == "behind":
+                        k = (dep["criticality"] * (n + 1) * (len(options)),)
+                    cands.append((tuple(-x for x in k), dep_id, package, v))
                     break
-            if len(out) >= room:
-                return out
-    return out
+    cands.sort()
+    return [(d, p, v) for _, d, p, v in cands[:room]]
 
 
 POLICIES = {
     "control": control,
-    "g1": make_grouped(horizon=1, target_horizon=1),
-    "gap": make_grouped(horizon="gap", target_horizon=30),
-    "h7new": make_grouped(horizon=7, target_horizon=30, prefer="new"),
     "h7new_g2": make_grouped(horizon=7, target_horizon=30, prefer="new", gamma=0.2),
-    "h7new_g5": make_grouped(horizon=7, target_horizon=30, prefer="new", gamma=0.5),
-    "h7new_hz": make_grouped(horizon=7, target_horizon=30, prefer="new", hazard=0.05),
-    "h7newfill": make_grouped(horizon=7, target_horizon=30, prefer="new", fill=True),
+    "fill": make_grouped(horizon=7, target_horizon=30, prefer="new", gamma=0.2, fill=True),
+    "fill_advs": make_grouped(horizon=7, target_horizon=30, prefer="new", gamma=0.2, fill=True, fill_key="advs"),
+    "fill_gap": make_grouped(horizon=7, target_horizon=30, prefer="new", gamma=0.2, fill=True, fill_key="advs_gap"),
+    "fill_behind": make_grouped(horizon=7, target_horizon=30, prefer="new", gamma=0.2, fill=True, fill_key="behind"),
+    "hz": make_grouped(horizon=7, target_horizon=30, prefer="new", gamma=0.2, hazard=0.05),
+    "g0": make_grouped(horizon=7, target_horizon=30, prefer="new"),
+    "g5": make_grouped(horizon=7, target_horizon=30, prefer="new", gamma=0.5),
+    "h4g2": make_grouped(horizon=4, target_horizon=30, prefer="new", gamma=0.2),
+    "h10g2": make_grouped(horizon=10, target_horizon=30, prefer="new", gamma=0.2),
 }

@@ -1,0 +1,21 @@
+seed  421  control=1280229 (1ms, 1s)  h7new_g2=991532 (14ms, 1s)  fill=949474 (5ms, 1s)  fill_advs=947941 (35ms, 1s)  fill_gap=945955 (24ms, 3s)  fill_behind=950294 (24ms, 1s)   | gains h7new_g2:22.6 fill:25.8 fill_advs:26.0 fill_gap:26.1 fill_behind:25.8
+seed  422  control=1877267 (4ms, 1s)  h7new_g2=1186806 (8ms, 1s)  fill=1130003 (18ms, 1s)  fill_advs=1129761 (10ms, 1s)  fill_gap=1124883 (64ms, 1s)  fill_behind=1129051 (4ms, 1s)   | gains h7new_g2:36.8 fill:39.8 fill_advs:39.8 fill_gap:40.1 fill_behind:39.9
+seed  423  control=1930342 (2ms, 1s)  h7new_g2=1679621 (5ms, 1s)  fill=1650166 (19ms, 1s)  fill_advs=1652072 (19ms, 2s)  fill_gap=1647661 (21ms, 1s)  fill_behind=1655764 (14ms, 1s)   | gains h7new_g2:13.0 fill:14.5 fill_advs:14.4 fill_gap:14.6 fill_behind:14.2
+seed  424  control=1275254 (36ms, 2s)  h7new_g2=962313 (11ms, 1s)  fill=911870 (68ms, 2s)  fill_advs=915342 (22ms, 1s)  fill_gap=907214 (4ms, 1s)  fill_behind=912397 (3ms, 0s)   | gains h7new_g2:24.5 fill:28.5 fill_advs:28.2 fill_gap:28.9 fill_behind:28.5
+seed  425  control=1139536 (0ms, 0s)  h7new_g2=710236 (7ms, 0s)  fill=668640 (2ms, 0s)  fill_advs=675176 (2ms, 0s)  fill_gap=654634 (3ms, 0s)  fill_behind=676143 (3ms, 0s)   | gains h7new_g2:37.7 fill:41.3 fill_advs:40.7 fill_gap:42.6 fill_behind:40.7
+seed  426  control=1469478 (1ms, 1s)  h7new_g2=984773 (2ms, 0s)  fill=971720 (2ms, 0s)  fill_advs=966650 (8ms, 1s)  fill_gap=975892 (2ms, 0s)  fill_behind=971145 (2ms, 1s)   | gains h7new_g2:33.0 fill:33.9 fill_advs:34.2 fill_gap:33.6 fill_behind:33.9
+seed  427  control=1273590 (0ms, 0s)  h7new_g2=924188 (4ms, 0s)  fill=862035 (2ms, 0s)  fill_advs=860620 (5ms, 0s)  fill_gap=853740 (4ms, 0s)  fill_behind=858775 (4ms, 1s)   | gains h7new_g2:27.4 fill:32.3 fill_advs:32.4 fill_gap:33.0 fill_behind:32.6
+seed  428  control=1167047 (0ms, 1s)  h7new_g2=870374 (9ms, 1s)  fill=859481 (2ms, 0s)  fill_advs=861404 (1ms, 0s)  fill_gap=850586 (2ms, 0s)  fill_behind=859329 (4ms, 0s)   | gains h7new_g2:25.4 fill:26.4 fill_advs:26.2 fill_gap:27.1 fill_behind:26.4
+seed  429  control=1024358 (0ms, 0s)  h7new_g2=835481 (2ms, 0s)  fill=800782 (6ms, 0s)  fill_advs=790127 (5ms, 0s)  fill_gap=783995 (2ms, 0s)  fill_behind=794254 (2ms, 1s)   | gains h7new_g2:18.4 fill:21.8 fill_advs:22.9 fill_gap:23.5 fill_behind:22.5
+seed  430  control=1206759 (6ms, 2s)  h7new_g2=671713 (32ms, 2s)  fill=604597 (18ms, 1s)  fill_advs=616004 (16ms, 2s)  fill_gap=605154 (30ms, 1s)  fill_behind=621034 (31ms, 2s)   | gains h7new_g2:44.3 fill:49.9 fill_advs:49.0 fill_gap:49.9 fill_behind:48.5
+seed  431  control=1015935 (18ms, 3s)  h7new_g2=718895 (21ms, 2s)  fill=591208 (14ms, 2s)  fill_advs=578960 (26ms, 2s)  fill_gap=565587 (33ms, 2s)  fill_behind=575428 (19ms, 2s)   | gains h7new_g2:29.2 fill:41.8 fill_advs:43.0 fill_gap:44.3 fill_behind:43.4
+seed  432  control=1327423 (24ms, 2s)  h7new_g2=990457 (29ms, 2s)  fill=943657 (31ms, 2s)  fill_advs=951797 (47ms, 2s)  fill_gap=930329 (21ms, 2s)  fill_behind=955109 (24ms, 2s)   | gains h7new_g2:25.4 fill:28.9 fill_advs:28.3 fill_gap:29.9 fill_behind:28.0
+seed  433  control=1254241 (13ms, 2s)  h7new_g2=897279 (29ms, 2s)  fill=859039 (28ms, 2s)  fill_advs=856711 (25ms, 2s)  fill_gap=849857 (12ms, 2s)  fill_behind=870717 (28ms, 2s)   | gains h7new_g2:28.5 fill:31.5 fill_advs:31.7 fill_gap:32.2 fill_behind:30.6
+seed  434  control=1303218 (19ms, 3s)  h7new_g2=826200 (26ms, 2s)  fill=763761 (29ms, 1s)  fill_advs=750961 (2ms, 0s)  fill_gap=757368 (2ms, 0s)  fill_behind=754403 (2ms, 0s)   | gains h7new_g2:36.6 fill:41.4 fill_advs:42.4 fill_gap:41.9 fill_behind:42.1
+seed  435  control=1679598 (0ms, 0s)  h7new_g2=1101380 (2ms, 0s)  fill=1060092 (2ms, 0s)  fill_advs=1051287 (2ms, 0s)  fill_gap=1049622 (3ms, 0s)  fill_behind=1050932 (2ms, 0s)   | gains h7new_g2:34.4 fill:36.9 fill_advs:37.4 fill_gap:37.5 fill_behind:37.4
+seed  436  control=1047872 (1ms, 0s)  h7new_g2=844592 (2ms, 0s)  fill=843211 (3ms, 0s)  fill_advs=837707 (4ms, 1s)  fill_gap=839531 (2ms, 0s)  fill_behind=858770 (23ms, 1s)   | gains h7new_g2:19.4 fill:19.5 fill_advs:20.1 fill_gap:19.9 fill_behind:18.0
+h7new_g2: mean clamped gain 28.54
+fill: mean clamped gain 32.14
+fill_advs: mean clamped gain 32.29
+fill_gap: mean clamped gain 32.81
+fill_behind: mean clamped gain 32.02
