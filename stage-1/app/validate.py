@@ -1,0 +1,254 @@
+"""Request validation: every check that ends in ``422 validation_failed``.
+
+Each body function takes the parsed JSON (any type) and returns a normalised
+dict or raises ``ValidationError`` with a readable message (R1.29). Versions stay
+strings; a valid version string is already canonical. State checks (unknown ids,
+unknown releases, stale days, taken tokens) are not made here.
+"""
+
+import re
+from typing import Any, Dict, List, Mapping, Optional, Tuple
+
+from . import versions
+
+_ID_RE = re.compile(r"[A-Za-z0-9_.:-]{1,64}", re.ASCII)
+_PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}", re.ASCII)
+_LIMIT_RE = re.compile(r"[0-9]{1,9}", re.ASCII)
+
+TOKEN_ROLES = ("feed", "scanner")
+EXPOSURES_PARAMS = ("deployment_id", "limit", "after")
+
+
+class ValidationError(Exception):
+    """The request is ``422 validation_failed``; ``str(error)`` says why."""
+
+
+def is_id(value: object) -> bool:
+    return type(value) is str and _ID_RE.fullmatch(value) is not None
+
+
+def is_package(value: object) -> bool:
+    return type(value) is str and _PACKAGE_RE.fullmatch(value) is not None
+
+
+def idempotency_key(value: Optional[str]) -> str:
+    if value is None:
+        raise ValidationError("Idempotency-Key header is required")
+    if not 1 <= len(value) <= 200:
+        raise ValidationError("Idempotency-Key must be 1 to 200 characters")
+    return value
+
+
+# --- field checks -----------------------------------------------------------
+
+
+def _fields(value: Any, where: str, required: Tuple[str, ...], optional: Tuple[str, ...] = ()) -> Mapping[str, Any]:
+    if type(value) is not dict:
+        raise ValidationError(f"{where} must be an object")
+    unknown = sorted(set(value) - set(required) - set(optional))
+    if unknown:
+        raise ValidationError(f"{where} has unknown field {unknown[0]!r}")
+    for name in required:
+        if name not in value:
+            raise ValidationError(f"{where} is missing {name!r}")
+    return value
+
+
+def _int(value: Any, name: str, low: int, high: Optional[int] = None) -> int:
+    if type(value) is not int:  # bool and float are not integers
+        raise ValidationError(f"{name} must be an integer")
+    if value < low or (high is not None and value > high):
+        bound = f"from {low} to {high}" if high is not None else f"{low} or more"
+        raise ValidationError(f"{name} must be {bound}")
+    return value
+
+
+def _day(value: Any) -> int:
+    return _int(value, "day", 0)
+
+
+def _id(value: Any, name: str) -> str:
+    if not is_id(value):
+        raise ValidationError(f"{name} must match ^[A-Za-z0-9_.:-]{{1,64}}$")
+    return value
+
+
+def _package(value: Any) -> str:
+    if not is_package(value):
+        raise ValidationError("package must match ^[a-z0-9][a-z0-9-]{0,63}$")
+    return value
+
+
+def _version(value: Any, name: str = "version") -> str:
+    if not versions.is_version(value):
+        raise ValidationError(f"{name} must be MAJOR.MINOR.PATCH")
+    return value
+
+
+def _token(value: Any, name: str) -> str:
+    if type(value) is not str or value == "":
+        raise ValidationError(f"{name} must be a non-empty string")
+    return value
+
+
+def _list(value: Any, name: str, low: int, high: Optional[int] = None) -> List[Any]:
+    if type(value) is not list:
+        raise ValidationError(f"{name} must be a list")
+    if len(value) < low or (high is not None and len(value) > high):
+        bound = f"{low} to {high}" if high is not None else f"at least {low}"
+        raise ValidationError(f"{name} must hold {bound} items")
+    return value
+
+
+def _distinct(values: List[Any], what: str) -> None:
+    if len(set(values)) != len(values):
+        raise ValidationError(f"{what} must be unique")
+
+
+def _criticality(value: Any) -> int:
+    return _int(value, "criticality", 1, 5)
+
+
+def _windows(value: Any) -> List[int]:
+    items = [_int(item, "windows item", 0, 6) for item in _list(value, "windows", 1)]
+    _distinct(items, "windows")
+    return items
+
+
+def _range(value: Any) -> Dict[str, Optional[str]]:
+    _fields(value, "range", ("introduced", "fixed"))
+    introduced = None if value["introduced"] is None else _version(value["introduced"], "introduced")
+    fixed = None if value["fixed"] is None else _version(value["fixed"], "fixed")
+    if introduced is not None and fixed is not None and not versions.key(introduced) < versions.key(fixed):
+        raise ValidationError("introduced must be older than fixed")
+    return {"introduced": introduced, "fixed": fixed}
+
+
+# --- request bodies ---------------------------------------------------------
+
+
+def reset(body: Any) -> Dict[str, Any]:
+    """``POST /_test/reset`` (R1.31, R-5)."""
+    _fields(body, "body", ("teams", "deployments", "feed_token", "scanner_token", "ops_token"))
+    teams = []
+    for item in _list(body["teams"], "teams", 0):
+        _fields(item, "team", ("team_id", "token"))
+        teams.append({"team_id": _id(item["team_id"], "team_id"), "token": _token(item["token"], "token")})
+    team_ids = {team["team_id"] for team in teams}
+    _distinct([team["team_id"] for team in teams], "team_id values")
+
+    deployments = []
+    for item in _list(body["deployments"], "deployments", 0):
+        _fields(item, "deployment", ("deployment_id", "team_id", "criticality", "windows"))
+        team_id = _id(item["team_id"], "team_id")
+        if team_id not in team_ids:
+            raise ValidationError(f"deployment team_id {team_id!r} is not a listed team")
+        deployments.append({
+            "deployment_id": _id(item["deployment_id"], "deployment_id"),
+            "team_id": team_id,
+            "criticality": _criticality(item["criticality"]),
+            "windows": _windows(item["windows"]),
+        })
+    _distinct([d["deployment_id"] for d in deployments], "deployment_id values")
+
+    result: Dict[str, Any] = {"teams": teams, "deployments": deployments}
+    for name in ("feed_token", "scanner_token", "ops_token"):
+        result[name] = _token(body[name], name)
+    _distinct([team["token"] for team in teams]
+              + [result["feed_token"], result["scanner_token"], result["ops_token"]], "tokens")
+    return result
+
+
+def tokens(body: Any) -> Dict[str, Any]:
+    """``POST /tokens`` (R1.35, R-6): ``{"role" | "team_id", "token", "day"}``, as given."""
+    _fields(body, "body", ("token", "day"), ("role", "team_id"))
+    if ("role" in body) == ("team_id" in body):
+        raise ValidationError("body must name exactly one of 'role' and 'team_id'")
+    if "role" in body:
+        if body["role"] not in TOKEN_ROLES:
+            raise ValidationError("role must be 'feed' or 'scanner'")
+        caller = {"role": body["role"]}
+    else:
+        caller = {"team_id": _id(body["team_id"], "team_id")}
+    return {**caller, "token": _token(body["token"], "token"), "day": _day(body["day"])}
+
+
+def release(body: Any) -> Dict[str, Any]:
+    _fields(body, "body", ("package", "version", "day"))
+    return {"package": _package(body["package"]), "version": _version(body["version"]), "day": _day(body["day"])}
+
+
+def advisory(body: Any) -> Dict[str, Any]:
+    _fields(body, "body", ("advisory_id", "package", "ranges", "severity", "likelihood", "day"))
+    return {
+        "advisory_id": _id(body["advisory_id"], "advisory_id"),
+        "package": _package(body["package"]),
+        "ranges": [_range(item) for item in _list(body["ranges"], "ranges", 1, 10)],
+        "severity": _int(body["severity"], "severity", 0, 100),
+        "likelihood": _int(body["likelihood"], "likelihood", 0, 1000),
+        "day": _day(body["day"]),
+    }
+
+
+def exploited(body: Any) -> Dict[str, Any]:
+    _fields(body, "body", ("day",))
+    return {"day": _day(body["day"])}
+
+
+def scan(body: Any) -> Dict[str, Any]:
+    """``packages`` comes back as ``[{"package", "version"}]`` sorted by package name."""
+    _fields(body, "body", ("day", "packages"))
+    packages = []
+    for item in _list(body["packages"], "packages", 0):
+        _fields(item, "package entry", ("package", "version"))
+        packages.append({"package": _package(item["package"]), "version": _version(item["version"])})
+    _distinct([p["package"] for p in packages], "packages")
+    packages.sort(key=lambda p: p["package"])
+    return {"day": _day(body["day"]), "packages": packages}
+
+
+def change(body: Any) -> Dict[str, Any]:
+    """``criticality`` and ``windows`` appear in the result only when given."""
+    _fields(body, "body", ("day",), ("criticality", "windows"))
+    if "criticality" not in body and "windows" not in body:
+        raise ValidationError("a change needs criticality or windows")
+    result: Dict[str, Any] = {"day": _day(body["day"])}
+    if "criticality" in body:
+        result["criticality"] = _criticality(body["criticality"])
+    if "windows" in body:
+        result["windows"] = _windows(body["windows"])
+    return result
+
+
+def plan(body: Any) -> Dict[str, Any]:
+    _fields(body, "body", ("day", "slots"))
+    return {"day": _day(body["day"]), "slots": _int(body["slots"], "slots", 0, 1000)}
+
+
+# --- query parameters -------------------------------------------------------
+
+
+def exposures_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
+    """``GET /exposures`` (R1.44, R-7). ``params`` maps each name to all its values.
+
+    ``deployment_id`` comes back as given; whether it exists is a state check.
+    """
+    for name, values in params.items():
+        if name not in EXPOSURES_PARAMS:
+            raise ValidationError(f"unknown query parameter {name!r}")
+        if len(values) != 1:
+            raise ValidationError(f"query parameter {name!r} must be given once")
+    limit = 100
+    if "limit" in params:
+        raw = params["limit"][0]
+        if not _LIMIT_RE.fullmatch(raw) or not 1 <= int(raw) <= 500:
+            raise ValidationError("limit must be an integer from 1 to 500")
+        limit = int(raw)
+    after = None
+    if "after" in params:
+        parts = params["after"][0].split("/")
+        if len(parts) != 2 or not all(is_id(part) for part in parts):
+            raise ValidationError("after must be <deployment_id>/<advisory_id>")
+        after = (parts[0], parts[1])
+    deployment_id = params["deployment_id"][0] if "deployment_id" in params else None
+    return {"deployment_id": deployment_id, "limit": limit, "after": after}
