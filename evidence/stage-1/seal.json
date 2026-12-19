@@ -315,6 +315,79 @@
         }
       ],
       "digest": "82e553f3a91c850ec47fa517cb8166306dae9acf98c922c891089d1ed29a0f3c"
+    },
+    {
+      "version": 6,
+      "created_utc": "2026-12-19T22:56:15Z",
+      "note": "v6: integrity_check.py per ruling R-13",
+      "files": [
+        {
+          "path": "ext_wrap.py",
+          "sha256": "8f6627f731ea69ebffa71bbd010f6c38bbd3d91943cf59c8c056c8be12991eed",
+          "bytes": 739
+        },
+        {
+          "path": "integrity_check.py",
+          "sha256": "69f80cf0d9d940d14e45c5c69794adc797a8ed4ae005c2409a2364b70e1fe610",
+          "bytes": 4022
+        },
+        {
+          "path": "run_gate.py",
+          "sha256": "b5f7c5ff0d029911b860edfce176ff33206a6f7d8fece932b8c72a36e78fdd99",
+          "bytes": 12426
+        },
+        {
+          "path": "suite/conftest.py",
+          "sha256": "2b99858478a2ee8b0422d9e8400d7c15e5f907bf2a42691a2feb1bde3ac20e48",
+          "bytes": 7796
+        },
+        {
+          "path": "suite/limits_check.py",
+          "sha256": "6c03fc1894ce590e6074ec63c517bc7a71b0c69d8741663b73111f62b8ec4151",
+          "bytes": 11964
+        },
+        {
+          "path": "suite/model.py",
+          "sha256": "6acba4c6414e3f6224fe17e52c1ceb54cc9787cedd9c6d9238f7c905d5b52766",
+          "bytes": 3981
+        },
+        {
+          "path": "suite/restart_phases.py",
+          "sha256": "e048fe1adc4e9aec88aefe10cfa20b47a0b195d46257952e5319a0987d58bcdf",
+          "bytes": 9658
+        },
+        {
+          "path": "suite/test_s10_s11_plans.py",
+          "sha256": "122e7a0e4663f59d923a789497aa84962dc8292ed9e3fc56fe8cab3629d5d76f",
+          "bytes": 11126
+        },
+        {
+          "path": "suite/test_s13_transfer.py",
+          "sha256": "409b0d5b3166aeecf8fde66d2eb87938aa831b958aec1b0e2db5b63c1af5b906",
+          "bytes": 5859
+        },
+        {
+          "path": "suite/test_s3_days_versions.py",
+          "sha256": "02cc06b1203cd943a5702485c7dd8a984a48a9770cddd3b38fd4d2e3b42320a2",
+          "bytes": 12931
+        },
+        {
+          "path": "suite/test_s4_contract.py",
+          "sha256": "a5ff3c7b664be7b5083aab47c2267e70e2e97ce392e1f99c1b8014a78765a726",
+          "bytes": 11659
+        },
+        {
+          "path": "suite/test_s5_s12_tokens_retries.py",
+          "sha256": "d3cbf006ff7cc91270a0078e08577048d79af74f86f26ce73c1f6540ce505728",
+          "bytes": 15425
+        },
+        {
+          "path": "suite/test_s7_s9_records.py",
+          "sha256": "5bdd2cc3ff87c26eafc851d4f2a81c9d184c293457f1e90db73453a7fc1f4b2f",
+          "bytes": 16795
+        }
+      ],
+      "digest": "0f4a58194c205b869c1d67634b9a3b78d3b864e35fef5ef6d47f8b3435e66afa"
     }
   ]
 }
