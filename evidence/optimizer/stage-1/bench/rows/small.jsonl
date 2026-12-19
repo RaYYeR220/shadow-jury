@@ -1,0 +1,2 @@
+{"scenario": "seed-3001", "group": "small", "control": 1384036, "candidate": 1077048, "broken": null, "slowest_s": 0.032, "control_slowest_s": 0.203, "calls": 1363, "sha": "3139018818de0bf33c504050f463821b15609969", "seed": 3001}
+{"scenario": "seed-3002", "group": "small", "control": 1307275, "candidate": 896003, "broken": null, "slowest_s": 0.032, "control_slowest_s": 0.032, "calls": 1421, "sha": "3139018818de0bf33c504050f463821b15609969", "seed": 3002}

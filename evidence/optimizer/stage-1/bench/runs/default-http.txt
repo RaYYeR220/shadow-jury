@@ -1,0 +1,7 @@
+seed 1001 default: control=77431963 candidate=32171570 gain=58.45 broken=None slowest=0.062s/0.062s
+seed 1002 default: control=45936405 candidate=28880792 gain=37.13 broken=None slowest=0.047s/0.046s
+seed 1003 default: control=59476259 candidate=34261272 gain=42.4 broken=None slowest=0.047s/0.032s
+seed 1004 default: control=83712074 candidate=31149081 gain=62.79 broken=None slowest=0.047s/0.032s
+seed 1005 default: control=76393930 candidate=36611057 gain=52.08 broken=None slowest=0.360s/0.032s
+seed 1006 default: control=70282488 candidate=32747585 gain=53.41 broken=None slowest=0.047s/0.032s
+[bg run] exit 0 after 498.0s; full output: C:\ws\seats\optimizer\.bg\run-1797711945539.log

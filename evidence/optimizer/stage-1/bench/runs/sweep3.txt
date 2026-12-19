@@ -1,0 +1,12 @@
+seed  201  control=69165572 (8ms, 11s)  h7new=31771604 (27ms, 9s)  h7new_g2=31878777 (28ms, 9s)  h7new_g5=33152564 (34ms, 9s)  h7new_hz=31937453 (59ms, 11s)   | gains h7new:54.1 h7new_g2:53.9 h7new_g5:52.1 h7new_hz:53.8
+seed  202  control=87380700 (64ms, 25s)  h7new=40108455 (38ms, 16s)  h7new_g2=39773523 (33ms, 14s)  h7new_g5=41023374 (28ms, 10s)  h7new_hz=39626026 (45ms, 11s)   | gains h7new:54.1 h7new_g2:54.5 h7new_g5:53.1 h7new_hz:54.7
+seed  203  control=69155923 (17ms, 10s)  h7new=31197095 (32ms, 10s)  h7new_g2=30571971 (23ms, 9s)  h7new_g5=30826192 (20ms, 8s)  h7new_hz=30227644 (31ms, 8s)   | gains h7new:54.9 h7new_g2:55.8 h7new_g5:55.4 h7new_hz:56.3
+seed  204  control=54857800 (5ms, 9s)  h7new=27014190 (21ms, 7s)  h7new_g2=26807305 (13ms, 6s)  h7new_g5=27226959 (23ms, 7s)  h7new_hz=26831004 (31ms, 7s)   | gains h7new:50.8 h7new_g2:51.1 h7new_g5:50.4 h7new_hz:51.1
+seed  205  control=67229407 (94ms, 28s)  h7new=38298773 (40ms, 10s)  h7new_g2=37513039 (38ms, 9s)  h7new_g5=37911082 (31ms, 8s)  h7new_hz=39263904 (43ms, 9s)   | gains h7new:43.0 h7new_g2:44.2 h7new_g5:43.6 h7new_hz:41.6
+seed  206  control=77243570 (7ms, 9s)  h7new=39332938 (23ms, 8s)  h7new_g2=39039568 (25ms, 7s)  h7new_g5=39713647 (28ms, 7s)  h7new_hz=38953489 (33ms, 8s)   | gains h7new:49.1 h7new_g2:49.5 h7new_g5:48.6 h7new_hz:49.6
+seed  207  control=78438044 (10ms, 11s)  h7new=27500605 (20ms, 7s)  h7new_g2=27249378 (21ms, 8s)  h7new_g5=27915245 (22ms, 8s)  h7new_hz=27331896 (32ms, 8s)   | gains h7new:64.9 h7new_g2:65.3 h7new_g5:64.4 h7new_hz:65.2
+seed  208  control=66605065 (9ms, 10s)  h7new=36486748 (23ms, 8s)  h7new_g2=35251446 (24ms, 8s)  h7new_g5=36401626 (20ms, 8s)  h7new_hz=36057075 (38ms, 8s)   | gains h7new:45.2 h7new_g2:47.1 h7new_g5:45.3 h7new_hz:45.9
+h7new: mean clamped gain 52.01
+h7new_g2: mean clamped gain 52.66
+h7new_g5: mean clamped gain 51.61
+h7new_hz: mean clamped gain 52.26
