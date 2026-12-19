@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared counter</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f5f2;
+    --surface: #ffffff;
+    --text: #1b1b1b;
+    --muted: #5c5c58;
+    --accent: #1f4fd1;
+    --accent-hover: #173ea6;
+    --on-accent: #ffffff;
+    --error: #b42318;
+    --border: #e2e2dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414;
+      --surface: #1e1e1e;
+      --text: #f2f2ee;
+      --muted: #a8a8a2;
+      --accent: #7aa2ff;
+      --accent-hover: #a3bfff;
+      --on-accent: #0b1a3f;
+      --error: #ff8a80;
+      --border: #33332f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: var(--bg);
+    color: var(--text);
+    font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main {
+    width: 100%;
+    max-width: 440px;
+    padding: 40px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    text-align: center;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .value {
+    display: block;
+    margin: 0 0 24px;
+    font-size: clamp(3.5rem, 18vw, 7rem);
+    font-weight: 650;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    transition: color 120ms ease;
+  }
+  .value.stale { color: var(--muted); }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 10px;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .increment {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 24px;
+    border: 0;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 1.125rem;
+    font-weight: 600;
+    transition: background-color 120ms ease;
+  }
+  .increment:hover { background: var(--accent-hover); }
+  /* One footer slot holds either the note or an error, so nothing above it ever moves. */
+  .footer {
+    min-height: 1.5em;
+    margin: 16px 0 0;
+    font-size: 0.875rem;
+  }
+  .footer p { margin: 0; }
+  .note { color: var(--muted); }
+  .status { color: var(--error); }
+  .retry {
+    min-height: 24px;
+    margin-left: 4px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    border-radius: 4px;
+  }
+  @media (max-width: 480px) {
+    main { padding: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="counter-label">Shared counter</h1>
+  <output class="value" data-testid="counter-value" aria-labelledby="counter-label" aria-live="polite">__COUNTER_VALUE__</output>
+  <button class="increment" type="button" data-testid="increment-button">Add 1</button>
+  <div class="footer">
+    <p class="note">Shared by everyone who opens this page.</p>
+    <p class="status" role="status"><span class="message"></span><button class="retry" type="button" hidden>Refresh</button></p>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var valueEl = document.querySelector('[data-testid="counter-value"]');
+  var button = document.querySelector('[data-testid="increment-button"]');
+  var note = document.querySelector(".note");
+  var message = document.querySelector(".status .message");
+  var retry = document.querySelector(".retry");
+
+  var pendingIncrements = 0;
+  // Out-of-order responses (R-7): while clicks overlap, show the highest value returned so far,
+  // so an older response never replaces a newer one and k clicks always end on the k-th value.
+  var burstMax = null;
+  var clicks = 0;        // bumps on every click so older reads never overwrite newer clicks
+
+  function show(value) {
+    valueEl.textContent = String(value);
+    valueEl.classList.remove("stale");
+  }
+
+  function setError(text, stale) {
+    note.hidden = true;
+    message.textContent = text;
+    retry.hidden = false;
+    valueEl.classList.toggle("stale", stale);
+  }
+
+  function clearError() {
+    message.textContent = "";
+    retry.hidden = true;
+    note.hidden = false;
+  }
+
+  function valueFrom(response) {
+    if (!response.ok) { throw new Error("HTTP " + response.status); }
+    return response.json().then(function (body) {
+      if (!body || !Number.isInteger(body.value)) { throw new Error("bad body"); }
+      return body.value;
+    });
+  }
+
+  function refresh() {
+    var clicksAtStart = clicks;
+    return fetch("/counter", { cache: "no-store" })
+      .then(valueFrom)
+      .then(function (value) {
+        if (clicks !== clicksAtStart || pendingIncrements > 0) { return; }
+        show(value);
+        clearError();
+      })
+      .catch(function () {
+        if (clicks !== clicksAtStart) { return; }
+        setError("Couldn't load the latest value.", true);
+      });
+  }
+
+  function increment() {
+    clicks += 1;
+    pendingIncrements += 1;
+    valueEl.setAttribute("aria-busy", "true");
+    fetch("/counter/increment", { method: "POST", cache: "no-store" })
+      .then(valueFrom)
+      .then(function (value) {
+        burstMax = burstMax === null ? value : Math.max(burstMax, value);
+        show(burstMax);
+        clearError();
+      })
+      .catch(function () {
+        setError("Couldn't confirm your click.", false);
+      })
+      .then(function () {
+        pendingIncrements -= 1;
+        if (pendingIncrements === 0) {
+          burstMax = null;
+          valueEl.removeAttribute("aria-busy");
+        }
+      });
+  }
+
+  button.addEventListener("click", increment);
+  retry.addEventListener("click", refresh);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") { refresh(); }
+  });
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) { refresh(); }
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>
