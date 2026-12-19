@@ -18,6 +18,24 @@
         }
       ],
       "digest": "6b04e686ab9a8e0dd7827ea989ce297c953d5ea92765dcf2b8b362a34ebb6d76"
+    },
+    {
+      "version": 2,
+      "created_utc": "2026-12-19T19:32:51Z",
+      "note": "v2: ruling R-9 cases (non-integer by, bad bodies, bodies meaning 1, extra keys, Content-Type ignored, keep-alive after 400, no upper bound)",
+      "files": [
+        {
+          "path": "by_suite.py",
+          "sha256": "22b6fe669c60ee57a6014278f9dea69b6a70ab9d1486e38a90f4cfff50c7a252",
+          "bytes": 18135
+        },
+        {
+          "path": "run_gate.py",
+          "sha256": "dc32b5a3086d2378f09938f81fc0ac9bbb118e32798b6690bd8d54ffd7b2710a",
+          "bytes": 5980
+        }
+      ],
+      "digest": "9e829965d5ca862e6a75ce9ba2bff14dd1d69fc0253dcf57338a0369c447dbab"
     }
   ]
 }
