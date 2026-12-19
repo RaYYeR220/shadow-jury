@@ -1,0 +1,7 @@
+# Build context: only app/ is copied; keep everything else out of the context too.
+verify/
+**/__pycache__/
+**/*.pyc
+.git
+.bg/
+*.md
