@@ -6,6 +6,7 @@ sending the response, so nothing is ever answered that is not on disk.
 """
 from __future__ import annotations
 
+import gc
 import hashlib
 import hmac
 import logging
@@ -16,7 +17,7 @@ from urllib.parse import parse_qs
 from . import validate as v
 from .errors import ApiError, conflict, invalid, not_found
 from .journal import Journal
-from .jsonio import canonical, parse_json
+from .jsonio import canonical, decoders, encode, parse_json, paused_gc
 from .model import FORMAT, FORMAT_VERSION, State
 from .planning import MakePlan, make_plan
 
@@ -66,6 +67,8 @@ class Service:
         self.policy = policy
         self.state = journal.recover()
         self._summary: tuple[int, dict] | None = None
+        self._export: tuple[int, bytes] | None = None
+        gc.freeze()
 
     # --- entry point -----------------------------------------------------------------
 
@@ -155,34 +158,33 @@ class Service:
         body = v.reset(parse_json(raw))
         state = State()
         state.apply({"t": "reset", "body": body})
-        self.state = state
-        self._summary = None
-        self.journal.compact(state)
+        self._replace(state)
         return 204, None
 
     def export(self) -> Result:
-        dumped = self.state.dump()
-        return 200, {"format": FORMAT, "version": FORMAT_VERSION, "state": dumped,
-                     "signature": _sign(FORMAT_VERSION, dumped)}
+        """The state as signed bytes (R-9), built once per state change."""
+        if self._export is None or self._export[0] != self.state.seq:
+            with paused_gc():
+                encoded = encode(self.state.dump())
+            self._export = (self.state.seq, b"".join((
+                b'{"format":"%s","signature":"%s","state":' % (
+                    FORMAT.encode(), _sign(FORMAT_VERSION, encoded).encode()),
+                encoded, b',"version":%d}' % FORMAT_VERSION)))
+        return 200, self._export[1]
 
     def import_(self, raw: bytes) -> Result:
-        doc = parse_json(raw)
-        if not isinstance(doc, dict) or set(doc) != {"format", "version", "state", "signature"} \
-                or doc["format"] != FORMAT or type(doc["version"]) is not int \
-                or doc["version"] != FORMAT_VERSION or not isinstance(doc["signature"], str) \
-                or not hmac.compare_digest(doc["signature"], _sign(doc["version"], doc["state"])):
-            raise invalid("not a document this service exported")
-        try:
-            state = State.load(doc["state"])
-            same = canonical(state.dump()) == canonical(doc["state"])
-        except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
-            raise invalid(f"not a document this service exported: {error}") from None
-        if not same:
-            raise invalid("not a document this service exported")
+        with paused_gc():
+            state, encoded = _verified(raw)
+        self._replace(state, encoded)
+        return 204, None
+
+    def _replace(self, state: State, encoded: bytes | None = None) -> None:
+        """Make `state` the whole state, durably (reset and import)."""
         self.state = state
         self._summary = None
-        self.journal.compact(state)
-        return 204, None
+        self._export = None
+        self.journal.compact(state, encoded)
+        gc.freeze()          # the long-lived state is not scanned by every later collection
 
     # --- tokens (§5) ------------------------------------------------------------------
 
@@ -320,7 +322,35 @@ class Service:
         return self._mutate(caller, key, path, parsed, body["day"], execute)
 
 
-def _sign(version: int, state: Any) -> str:
-    """The R-9 signature of an export: HMAC-SHA256 over its canonical content."""
-    text = canonical({"format": FORMAT, "version": version, "state": state}).encode("utf-8")
-    return "hmac-sha256:" + hmac.new(EXPORT_KEY, text, hashlib.sha256).hexdigest()
+def _sign(version: int, encoded: bytes) -> str:
+    """The R-9 signature of an export: HMAC-SHA256 over its format, version and the canonical
+    bytes of its state (`encode`), so key order and whitespace may change in transit."""
+    message = b"%s/%d\n%s" % (FORMAT.encode(), version, encoded)
+    return "hmac-sha256:" + hmac.new(EXPORT_KEY, message, hashlib.sha256).hexdigest()
+
+
+def _verified(raw: bytes) -> tuple[State, bytes]:
+    """The state of a document this service exported, and its canonical bytes; 422 for
+    anything else. orjson first; the standard library when orjson could not read it exactly
+    (an integer beyond 64 bits comes back from orjson as a float, and the signature fails)."""
+    for loads in decoders():
+        try:
+            doc = loads(raw)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(doc, dict) or set(doc) != {"format", "version", "state", "signature"} \
+                or doc["format"] != FORMAT or type(doc["version"]) is not int \
+                or doc["version"] != FORMAT_VERSION or not isinstance(doc["signature"], str):
+            raise invalid("not a document this service exported")
+        encoded = encode(doc["state"])
+        if not hmac.compare_digest(doc["signature"], _sign(doc["version"], encoded)):
+            continue
+        try:
+            state = State.load(doc["state"])
+            same = encode(state.dump()) == encoded
+        except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
+            raise invalid(f"not a document this service exported: {error}") from None
+        if same:
+            return state, encoded
+        break
+    raise invalid("not a document this service exported")

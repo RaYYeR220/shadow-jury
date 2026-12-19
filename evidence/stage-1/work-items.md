@@ -36,3 +36,10 @@ Base: `main` (seal pending). Ledger: `evidence/stage-1/ledger.md`. Rulings: `evi
 | WI-9 | Designer | In-network full-volume timing probe for export/reset/import | R1.16 | `evidence/designer/stage-1/` | assigned |
 - Seal v5 merged at 5284bef. C2 fb7bb5b superseded (carries seal v4).
 - Blocked-on: next candidate ← WI-7 (+ WI-8 if it lands in time).
+- WI-7 merged at 3c93faf (export 0.18 s, import 0.35 s in-network).
+- C3 3c93faf4f945174c90ab30fc5432f996baa58bef (seal v6 + WI-7): sent. Designer re-verifying F-V1 on it.
+- C3 3c93faf: FAIL (verdict-3) — F3-1 R1.16: POST /plans 1.04 s at ~42.4k open exposures after kill-restart. All other steps pass (suite 434/434, objective 0 broken gain 41.98, external claims 1).
+| WI-10 | Engineer | Core plan path: no deep copy, GC off request path, plans after restart ≤0.3 s (F3-1); core rework round 2/2 | R1.16 | core files | assigned |
+| WI-11 | Optimizer | make_plan ≤50 ms at ~42k exposures, decisions unchanged (F3-1) | R1.16, R1.49 | `stage-1/app/planner.py` | assigned |
+| WI-12 | Designer | volcheck at ~42k exposures + kill-restart + 180 plans | R1.16 | `evidence/designer/stage-1/` | assigned |
+- Blocked-on: candidate 4 ← WI-10 + WI-11.

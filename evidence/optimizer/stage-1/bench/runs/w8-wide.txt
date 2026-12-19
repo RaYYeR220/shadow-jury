@@ -1,0 +1,9 @@
+seed  501  control=32104516 (57ms, 11s)  h7new_g2=16851921 (78ms, 9s)  fill=16817234 (99ms, 13s)  hz=16559382 (243ms, 14s)   | gains h7new_g2:47.5 fill:47.6 hz:48.4
+seed  502  control=13259324 (31ms, 11s)  h7new_g2=7547540 (112ms, 10s)  fill=7403645 (51ms, 9s)  hz=7541187 (103ms, 11s)   | gains h7new_g2:43.1 fill:44.2 hz:43.1
+seed  503  control=38381837 (78ms, 16s)  h7new_g2=14199228 (78ms, 13s)  fill=14194187 (145ms, 13s)  hz=14283029 (193ms, 14s)   | gains h7new_g2:63.0 fill:63.0 hz:62.8
+seed  504  control=58244422 (68ms, 17s)  h7new_g2=33968953 (127ms, 16s)  fill=33600632 (202ms, 16s)  hz=33874461 (353ms, 19s)   | gains h7new_g2:41.7 fill:42.3 hz:41.8
+seed  505  control=55108000 (63ms, 21s)  h7new_g2=29445131 (236ms, 21s)  fill=29564011 (159ms, 21s)  hz=29085901 (225ms, 21s)   | gains h7new_g2:46.6 fill:46.4 hz:47.2
+seed  506  control=41864667 (36ms, 16s)  h7new_g2=23441031 (143ms, 18s)  fill=23516003 (117ms, 11s)  hz=22966504 (50ms, 7s)   | gains h7new_g2:44.0 fill:43.8 hz:45.1
+h7new_g2: mean clamped gain 47.64
+fill: mean clamped gain 47.88
+hz: mean clamped gain 48.09

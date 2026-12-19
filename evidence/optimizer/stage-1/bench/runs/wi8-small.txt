@@ -1,0 +1,16 @@
+small 441 control 1519551 old 30.7 new 34.0 new max plan 33.8ms
+small 442 control 1671236 old 27.1 new 27.1 new max plan 11.5ms
+small 443 control 1031594 old 27.4 new 32.8 new max plan 10.5ms
+small 444 control 1518625 old 19.5 new 21.5 new max plan 19.1ms
+small 445 control 1076775 old 28.6 new 33.8 new max plan 24.4ms
+small 446 control 1483895 old 26.1 new 27.4 new max plan 33.5ms
+small 447 control 1594962 old 30.6 new 32.1 new max plan 23.9ms
+small 448 control 1159629 old 23.6 new 26.1 new max plan 9.1ms
+small 449 control 864715 old 19.6 new 22.7 new max plan 5.7ms
+small 450 control 1262145 old 25.3 new 29.0 new max plan 4.3ms
+small 451 control 1045199 old 42.2 new 48.2 new max plan 2.6ms
+small 452 control 1224732 old 27.0 new 31.4 new max plan 7.4ms
+small 453 control 1236293 old 29.8 new 36.3 new max plan 1.9ms
+small 454 control 1114374 old 15.8 new 21.5 new max plan 2.7ms
+small 455 control 1687328 old 29.0 new 29.1 new max plan 2.8ms
+small 456 control 2105473 old 51.1 new 53.0 new max plan 5.3ms

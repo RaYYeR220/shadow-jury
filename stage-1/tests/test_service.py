@@ -201,9 +201,9 @@ def test_crash_durability_and_export(c, tmp_path):
     c.restart()
     assert c.call("GET", "/_test/export")[1] == before
     other = Client(tmp_path / "other")
-    assert other.call("POST", "/_test/import", body=before) == (204, None)
+    assert other.call("POST", "/_test/import", raw=before) == (204, None)
     assert other.call("GET", "/_test/export")[1] == before
-    tampered = json.loads(json.dumps(before))
+    tampered = json.loads(before)
     tampered["state"]["highest_day"] = 99
     assert code(other.call("POST", "/_test/import", body=tampered)) == (422, "validation_failed")
     assert code(other.call("POST", "/_test/import", body={"x": 1})) == (422, "validation_failed")
@@ -277,3 +277,22 @@ def test_planner_env(monkeypatch):
     monkeypatch.setenv("PLANNER", "bogus")
     with pytest.raises(ValueError):
         policy_from_env()
+
+
+def test_export_import_transport_and_big_integers(c, tmp_path):
+    seed(c)
+    huge = 2 ** 70                       # beyond 64 bits: stays exact through export/import
+    assert c.post("/releases", "F", {"package": "big", "version": "1.0.0", "day": huge})[0] == 201
+    status, raw = c.call("GET", "/_test/export")
+    assert status == 200 and isinstance(raw, bytes)
+    assert c.call("GET", "/_test/export")[1] is raw            # unchanged state: same bytes
+    other = Client(tmp_path / "other")
+    # re-serialised in transit (other key order, whitespace): still this service's document
+    resent = json.dumps(dict(reversed(list(json.loads(raw).items()))), indent=1).encode()
+    assert other.call("POST", "/_test/import", raw=resent) == (204, None)
+    assert other.call("GET", "/_test/export")[1] == raw
+    assert other.get("/summary", "O")[1]["day"] == huge
+    bumped = raw.replace(b'"day":%d' % huge, b'"day":%d' % (huge + 1), 1)
+    assert bumped != raw
+    assert code(other.call("POST", "/_test/import", raw=bumped)) == (422, "validation_failed")
+    assert other.call("GET", "/_test/export")[1] == raw

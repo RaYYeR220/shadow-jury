@@ -64,8 +64,12 @@ class App:
                                              scope.get("query_string", b"").decode("latin-1"),
                                              headers, b"".join(chunks))
             await service.journal.wait()
-            data = b"" if payload is None else json.dumps(
-                payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+            if payload is None:
+                data = b""
+            elif isinstance(payload, bytes):        # already JSON (export)
+                data = payload
+            else:
+                data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         except Exception:  # pylint: disable=broad-exception-caught
             log.exception("%s %s failed", scope["method"], scope["path"])
             status, data = 500, INTERNAL

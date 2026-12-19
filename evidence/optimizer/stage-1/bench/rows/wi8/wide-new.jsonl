@@ -1,0 +1,4 @@
+{"scenario": "seed-521", "group": "wide", "control": 31580775, "candidate": 18454959, "broken": null, "slowest_s": 0.0176}
+{"scenario": "seed-522", "group": "wide", "control": 27932151, "candidate": 16175473, "broken": null, "slowest_s": 0.025}
+{"scenario": "seed-523", "group": "wide", "control": 35064766, "candidate": 23556929, "broken": null, "slowest_s": 0.0193}
+{"scenario": "seed-524", "group": "wide", "control": 47884050, "candidate": 25911243, "broken": null, "slowest_s": 0.0216}

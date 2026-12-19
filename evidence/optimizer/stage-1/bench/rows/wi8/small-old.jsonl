@@ -1,0 +1,16 @@
+{"scenario": "seed-441", "group": "small", "control": 1519551, "candidate": 1052826, "broken": null, "slowest_s": 0.0012}
+{"scenario": "seed-442", "group": "small", "control": 1671236, "candidate": 1218201, "broken": null, "slowest_s": 0.0012}
+{"scenario": "seed-443", "group": "small", "control": 1031594, "candidate": 749103, "broken": null, "slowest_s": 0.0014}
+{"scenario": "seed-444", "group": "small", "control": 1518625, "candidate": 1223027, "broken": null, "slowest_s": 0.002}
+{"scenario": "seed-445", "group": "small", "control": 1076775, "candidate": 768458, "broken": null, "slowest_s": 0.0012}
+{"scenario": "seed-446", "group": "small", "control": 1483895, "candidate": 1096527, "broken": null, "slowest_s": 0.0015}
+{"scenario": "seed-447", "group": "small", "control": 1594962, "candidate": 1107260, "broken": null, "slowest_s": 0.0016}
+{"scenario": "seed-448", "group": "small", "control": 1159629, "candidate": 885988, "broken": null, "slowest_s": 0.0016}
+{"scenario": "seed-449", "group": "small", "control": 864715, "candidate": 695352, "broken": null, "slowest_s": 0.0016}
+{"scenario": "seed-450", "group": "small", "control": 1262145, "candidate": 942264, "broken": null, "slowest_s": 0.0014}
+{"scenario": "seed-451", "group": "small", "control": 1045199, "candidate": 604033, "broken": null, "slowest_s": 0.0016}
+{"scenario": "seed-452", "group": "small", "control": 1224732, "candidate": 893996, "broken": null, "slowest_s": 0.0014}
+{"scenario": "seed-453", "group": "small", "control": 1236293, "candidate": 867510, "broken": null, "slowest_s": 0.0013}
+{"scenario": "seed-454", "group": "small", "control": 1114374, "candidate": 938783, "broken": null, "slowest_s": 0.0029}
+{"scenario": "seed-455", "group": "small", "control": 1687328, "candidate": 1198337, "broken": null, "slowest_s": 0.0022}
+{"scenario": "seed-456", "group": "small", "control": 2105473, "candidate": 1030118, "broken": null, "slowest_s": 0.002}

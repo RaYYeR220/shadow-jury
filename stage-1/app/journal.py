@@ -18,6 +18,7 @@ import zlib
 from pathlib import Path
 from typing import Callable
 
+from .jsonio import encode, paused_gc
 from .model import FORMAT, FORMAT_VERSION, State
 
 
@@ -82,7 +83,8 @@ class Journal:
         snapshot = self.dir / "snapshot.json"
         state = State()
         if snapshot.exists():
-            doc = self.upgrade(json.loads(snapshot.read_bytes()))
+            with paused_gc():
+                doc = self.upgrade(json.loads(snapshot.read_bytes()))
             self.generation = doc["generation"]
             state = State.load(doc["state"])
         log = self._log_path(self.generation)
@@ -158,14 +160,17 @@ class Journal:
                 still.append((seq, future))
         self.waiters = still
 
-    def compact(self, state: State) -> None:
-        """Write `state` as the new snapshot and start an empty journal (synchronous)."""
+    def compact(self, state: State, encoded: bytes | None = None) -> None:
+        """Write `state` as the new snapshot and start an empty journal (synchronous).
+        `encoded` is `encode(state.dump())` when the caller already has it."""
         with self.lock:
             self.generation += 1
-            doc = {"format": FORMAT, "version": FORMAT_VERSION, "generation": self.generation,
-                   "state": state.dump()}
-            write_atomic(self.dir / "snapshot.json",
-                         json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+            if encoded is None:
+                with paused_gc():
+                    encoded = encode(state.dump())
+            write_atomic(self.dir / "snapshot.json", b"".join((
+                b'{"format":"%s","generation":%d,"state":' % (FORMAT.encode(), self.generation),
+                encoded, b',"version":%d}' % FORMAT_VERSION)))
             if self.file is not None:
                 self.file.close()
             self.file = open(self._log_path(self.generation), "ab")

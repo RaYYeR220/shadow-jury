@@ -1,0 +1,176 @@
+{
+  "state": {
+    "teams": 20,
+    "deployments": 300,
+    "releases": 3000,
+    "advisories": 600,
+    "packages_per_deployment": 30,
+    "plans": 180,
+    "slots": 40,
+    "open_exposures": 14644
+  },
+  "build": {
+    "build_s": 51.8,
+    "calls": 7476,
+    "slowest_call_s": 0.352,
+    "slowest_calls": [
+      [
+        0.352,
+        "POST /plans day 75"
+      ],
+      [
+        0.349,
+        "POST /plans day 12"
+      ],
+      [
+        0.337,
+        "POST /plans day 6"
+      ],
+      [
+        0.337,
+        "POST /plans day 9"
+      ],
+      [
+        0.329,
+        "POST /plans day 129"
+      ]
+    ],
+    "upgrades_carried": 4327
+  },
+  "export_bytes": 18130396,
+  "import_restores_state": true,
+  "timings": {
+    "export": {
+      "max_s": 0.481,
+      "median_s": 0.332,
+      "all_s": [
+        0.481,
+        0.332,
+        0.312
+      ],
+      "limit_s": 1.0,
+      "ok": true
+    },
+    "import": {
+      "max_s": 1.109,
+      "median_s": 1.0,
+      "all_s": [
+        1.109,
+        0.95,
+        1.0
+      ],
+      "limit_s": 10.0,
+      "ok": true
+    },
+    "reset": {
+      "max_s": 0.051,
+      "median_s": 0.035,
+      "all_s": [
+        0.051,
+        0.035,
+        0.033
+      ],
+      "limit_s": 10.0,
+      "ok": true
+    },
+    "export+50": {
+      "max_s": 0.523,
+      "median_s": 0.514,
+      "all_s": [
+        0.523,
+        0.514,
+        0.374
+      ],
+      "limit_s": 1.0,
+      "ok": true
+    },
+    "import+50": {
+      "max_s": 1.047,
+      "median_s": 0.989,
+      "all_s": [
+        0.978,
+        1.047,
+        0.989
+      ],
+      "limit_s": 10.0,
+      "ok": true
+    },
+    "reset+50": {
+      "max_s": 0.051,
+      "median_s": 0.046,
+      "all_s": [
+        0.046,
+        0.051,
+        0.041
+      ],
+      "limit_s": 10.0,
+      "ok": true
+    }
+  },
+  "burst_reads": {
+    "export+50": [
+      {
+        "statuses": [
+          "200"
+        ],
+        "slowest_read_s": 0.501
+      },
+      {
+        "statuses": [
+          "200"
+        ],
+        "slowest_read_s": 0.504
+      },
+      {
+        "statuses": [
+          "200"
+        ],
+        "slowest_read_s": 0.378
+      }
+    ],
+    "import+50": [
+      {
+        "statuses": [
+          "200"
+        ],
+        "slowest_read_s": 1.001
+      },
+      {
+        "statuses": [
+          "200"
+        ],
+        "slowest_read_s": 1.072
+      },
+      {
+        "statuses": [
+          "200"
+        ],
+        "slowest_read_s": 1.017
+      }
+    ],
+    "reset+50": [
+      {
+        "statuses": [
+          "200"
+        ],
+        "slowest_read_s": 0.076
+      },
+      {
+        "statuses": [
+          "200"
+        ],
+        "slowest_read_s": 0.076
+      },
+      {
+        "statuses": [
+          "200"
+        ],
+        "slowest_read_s": 0.073
+      }
+    ]
+  },
+  "problems": [
+    "R1.16 reads during import+50: slowest 1.072 s >= 1 s"
+  ],
+  "ok": false
+}
