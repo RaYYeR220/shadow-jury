@@ -1,0 +1,12 @@
+{
+  "stage": 4,
+  "outcome": "passed",
+  "closing_sha": "9f1d66e51e14999fc3440a67bbb30f715a9ad988",
+  "requirements": {"rows": 10, "added_from_jury_map": 0, "rulings": 1},
+  "work_items": {"engineer": 1, "optimizer": 1, "designer": 1},
+  "candidates": 1,
+  "failed_verdicts": [],
+  "jury": {"tests": 39, "seal_versions": 2, "faults_applied": 2, "faults_caught": 2},
+  "external": {"claimed_stage": 4, "escapes": []},
+  "blockers": []
+}
