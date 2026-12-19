@@ -1,0 +1,41 @@
+{
+  "stage": 1,
+  "product_paths": ["stage-1/"],
+  "product_exclude": ["stage-1/verify/"],
+  "carry_commit": null,
+  "seal": {"file": "evidence/stage-1/seal.json", "dir": "{private}/stage-1"},
+  "steps": [
+    {
+      "name": "build stage-1 image",
+      "kind": "build",
+      "cmd": ["docker", "build", "-t", "examiner-s1:{sha}", "{clone}/stage-1"],
+      "timeout_s": 900
+    },
+    {
+      "name": "sealed suite against the started image (2 CPUs, 3 GiB)",
+      "kind": "suite",
+      "cmd": ["{python}", "{private}/stage-1/run_gate.py", "--image", "examiner-s1:{sha}",
+              "--box", "{clone}/factory/tools/box.py", "--out", "{work}/suite-1.json",
+              "--port-base", "18401", "--prefix", "examiner-s1"],
+      "timeout_s": 1200,
+      "result_json": "{work}/suite-1.json",
+      "require": [
+        {"path": "failed", "op": "==", "value": 0},
+        {"path": "total", "op": ">=", "value": 28}
+      ]
+    },
+    {
+      "name": "external acceptance, isolated mode, stage 1",
+      "kind": "external",
+      "cmd": ["C:/ws/kickoff/.venv/Scripts/python.exe", "{clone}/factory/setup/harness_win.py", "run",
+              "--track", "toy", "--repo", "{clone}", "--stage", "1", "--mode", "isolated",
+              "--out", "{work}/external-1"],
+      "env": {"KICKOFF_DIR": "C:/ws/kickoff", "PYTHONUTF8": "1"},
+      "timeout_s": 2700,
+      "result_json": "{work}/external-1/report.json",
+      "require": [
+        {"path": "claimed_stage", "op": "in", "value": [1, "1"]}
+      ]
+    }
+  ]
+}
