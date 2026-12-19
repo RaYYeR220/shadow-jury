@@ -1,0 +1,2 @@
+{"ok": false, "error": null, "health_s": 0.056, "contract": {"ok": false, "checks": 812, "passed": 810, "failed": 2, "failures_by_id": ["R1.48", "R1.53"], "crashed_sections": []}, "restart_s": 0.943, "slowest_s": 0.105, "replayed": 52, "problems": []}
+{"ok": true, "error": null, "health_s": 0.071, "contract": {"ok": true, "checks": 812, "passed": 812, "failed": 0, "failures_by_id": [], "crashed_sections": []}, "restart_s": 0.931, "slowest_s": 0.094, "replayed": 52, "problems": []}

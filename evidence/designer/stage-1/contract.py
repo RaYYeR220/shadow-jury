@@ -499,6 +499,7 @@ class Probe:
 
         resp = self.call("POST", "/tokens", "ops", {"team_id": "t1", "token": "t1-new", "day": 4})
         self.expect("R1.35", "new team token", resp, 200, body={"token": {"team_id": "t1", "day": 4}})
+        self.model.accept(4)
         self.record("R1.35", "the answer does not repeat the token", "t1-new" not in json.dumps(resp["json"]),
                     resp["request"], "no t1-new in body", resp["json"])
         old = self.tokens["t1"]
@@ -510,6 +511,7 @@ class Probe:
 
         resp = self.call("POST", "/tokens", "ops", {"role": "feed", "token": "feed-new", "day": 5})
         self.expect("R1.35", "new feed token", resp, 200, body={"token": {"role": "feed", "day": 5}})
+        self.model.accept(5)
         old_feed = self.tokens["feed"]
         self.tokens["feed"] = "feed-new"
         self.expect("R1.35", "old feed token is unknown",
@@ -762,6 +764,7 @@ class Probe:
     def section_export(self) -> None:
         """R1.53 and R-9: export, reset, import, tampering."""
         self.section_lifecycle()
+        exported_model, exported_tokens = self.model, dict(self.tokens)
         snapshot = self.snapshot()
         export = self.client.get("/_test/export")
         self.record("R1.53", "export answers 200 with JSON", export.status_code == 200,
@@ -783,6 +786,7 @@ class Probe:
             self.same("R1.53", f"tampered import ({label}) changed nothing", self.snapshot(), before)
 
         resp = self.client.post("/_test/import", json=document)
+        self.model, self.tokens = exported_model, exported_tokens
         self.record("R1.53", "import of the export is 204", resp.status_code == 204, {"path": "/_test/import"},
                     204, resp.status_code)
         self.same("R1.53", "after import the service shows what it showed", self.snapshot(), snapshot)
