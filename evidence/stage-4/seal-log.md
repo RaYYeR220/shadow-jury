@@ -38,3 +38,14 @@ Additions (rulings R4-1, R4-3, R4-6, R4-7, R4-13): null fields and an `ecosystem
 withdrawn before already_exploited before before_publication, `known` ignored on GET /deployments/{id},
 the acceptance error order and id/`until` limits, accepted exposures still counted in `open_exposures` and
 `exploited_open`, late scans never rewriting acceptances, and a late scan answering the deployment now.
+
+## v4
+
+One sealed check changed, in `conftest.py`. The carried tests' check that every advisory record carries
+`amended_day` and `withdrawn_day`, and every exposure record carries `accepted_until`, was also applied to the
+answers of the live stage-1 and stage-2 services that the carried import tests use. That contradicts the
+quoted text: those fields are stage-4 requirements ("The advisory record ... always carries `amended_day`"),
+and stage-1 and stage-2 services are judged by their own stages. The check now applies only to the service
+under test (EXPOSURE_BASE). Seen on stage-4 candidate 1 (3c7f2b7): `test_upgrade_import_stage1_export` and
+`test_upgrade_import_stage2_export` failed at the stage-1/stage-2 service's own advisory answer, before
+anything reached the candidate. With v4 the whole suite passes on that candidate's images (833 passed, host run).

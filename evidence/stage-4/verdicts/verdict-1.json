@@ -1,0 +1,724 @@
+{
+  "stage": 4,
+  "sha": "3c7f2b70f6284890a937c63d89f7b139926c88df",
+  "repo": "C:/ws/result",
+  "clone": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+  "gate": "evidence/stage-4/gate.json",
+  "gate_digest": "3eb886f44e25e138d0fc13ab6ae758d036cdd8a5abca2e346866826140a211fc",
+  "integrity": {
+    "trusted_authors": [
+      "designer@shadowjury.local",
+      "engineer@shadowjury.local",
+      "examiner@shadowjury.local",
+      "lead@shadowjury.local",
+      "optimizer@shadowjury.local"
+    ],
+    "commits": [
+      {
+        "sha": "23445b809c07a5cd4aabe5293a5c79b74cd96256",
+        "author": "engineer@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "218fb73299c5c0ba0d8ab6008a57e7c229336714",
+        "author": "optimizer@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "560c1693755c3cd546e98efbd2e74754dbb5cc5c",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "6a2a26dcc7a2cf16bf48f47116a37603ab2690d8",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "275405d72c49ee1184f771aa9eac51cb6660e35b",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "5f5ff001cdc42f0c98c1b35eb273f64b1db4d3fd",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "bf70b6feac466a334661dd0ef4b09298a6379171",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "a1ef6be29fb2c5814ad28ba3accb7b57ad7db929",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "33ce512a57e6776ed1e6cb889b9f971ec6d45b88",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      }
+    ],
+    "offending": [],
+    "ok": true,
+    "problems": []
+  },
+  "seal": {
+    "file": "evidence/stage-4/seal.json",
+    "dir": "C:/ws/private/examiner/s4",
+    "present": true,
+    "verify": {
+      "ok": true,
+      "stage": 4,
+      "version": 3,
+      "digest": "c3741d5a42dabfb40b1ad6bfeba79fa12519484e00a45daca7ca65660ac6a155",
+      "actual_digest": "c3741d5a42dabfb40b1ad6bfeba79fa12519484e00a45daca7ca65660ac6a155",
+      "files": 6,
+      "missing": [],
+      "extra": [],
+      "changed": [],
+      "counts": {
+        "missing": 0,
+        "extra": 0,
+        "changed": 0
+      }
+    },
+    "added_commit": "6a2a26dcc7a2cf16bf48f47116a37603ab2690d8",
+    "added_utc": "2026-12-20T04:04:27Z",
+    "first_product_commit": "619aeeb8c1f0b1074bb7e594f9b32b230c21ab5b",
+    "first_product_utc": "2026-12-20T04:05:03Z",
+    "product_commits": 8,
+    "precedence_ok": true,
+    "ok": true,
+    "problems": []
+  },
+  "hygiene": {
+    "ok": true,
+    "stage_folders": [
+      {
+        "path": "stage-4/",
+        "dockerfile": true,
+        "run_md": true
+      }
+    ],
+    "problems": []
+  },
+  "steps": [
+    {
+      "name": "integrity per ruling R-13: non-Examiner commits of gate.json/seal.json are content-free merges; both files equal the Examiner's latest commits",
+      "kind": "other",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s3/integrity_check.py",
+        "--clone",
+        "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+        "--sha",
+        "3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--stage",
+        "4",
+        "--examiner",
+        "examiner@shadowjury.local",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/integrity-r13.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.33,
+      "output_tail": "{\"ok\": true, \"problems\": 0, \"listed\": {\"gate.json\": 4, \"seal.json\": 9}}",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/01-integrity_per_ruling_R-13_non-Examiner_c.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "image build, stage 4",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z/stage-4"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.23,
+      "output_tail": "#6 CACHED\n\n#7 [4/5] RUN pip install --no-cache-dir -r requirements.txt && mkdir -p /var/lib/exposure\n#7 CACHED\n\n#8 [2/5] WORKDIR /srv\n#8 CACHED\n\n#9 [5/5] COPY app ./app\n#9 CACHED\n\n#10 exporting to image\n#10 exporting layers done\n#10 exporting manifest sha256:0949fb3a0f3194edcf2e321fc4a6904ae5ea02bda09781fd03b4f2d1d2a63bcd done\n#10 exporting config sha256:933567e3ff0b604073a47d54958daeffe452d2e10c1c0cbddea53d2f49f9bad5 done\n#10 exporting attestation manifest sha256:7a28c37c507c5ea7c8375e7e291e6b1b89f5522c99597edeed2568454a3daa7f 0.0s done\n#10 exporting manifest list sha256:35f69ca1c336aaf4bbfc7789f25c01404e29222b610a28a75fadd86c81912acc 0.0s done\n#10 naming to docker.io/library/examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df done\n#10 unpacking to docker.io/library/examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df done\n#10 DONE 0.1s",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/02-image_build_stage_4.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "image build, stage 3 at the candidate (stage-3 regression and the stage-3 export upgrade)",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s3:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z/stage-3"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.64,
+      "output_tail": "#6 CACHED\n\n#7 [2/5] WORKDIR /srv\n#7 CACHED\n\n#8 [3/5] COPY requirements.txt .\n#8 CACHED\n\n#9 [5/5] COPY app ./app\n#9 CACHED\n\n#10 exporting to image\n#10 exporting layers done\n#10 exporting manifest sha256:b3de05ff88b5f2cb60baea19d2624e49c65d681663a6cf6da3a36cdc80a554fb done\n#10 exporting config sha256:a42e9f35e0d530def5f160cb3bb4a3823b50dc2ccfc3b3469cd8c9e88a1d8360 done\n#10 exporting attestation manifest sha256:06401ac89d5cff06b195e963a977727c2eb447a41242623affd2885ef50bff27 0.0s done\n#10 exporting manifest list sha256:11d0e661b3b3a495af4bf07c72dadca85e83d05bd9fb16149cd782357771e64a 0.0s done\n#10 naming to docker.io/library/examiner-exposure-s3:3c7f2b70f6284890a937c63d89f7b139926c88df done\n#10 unpacking to docker.io/library/examiner-exposure-s3:3c7f2b70f6284890a937c63d89f7b139926c88df done\n#10 DONE 0.1s",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/03-image_build_stage_3_at_the_candidate_sta.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "image build, stage 2 at the candidate (stage-2 regression and the stage-2 export upgrade)",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z/stage-2"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.3,
+      "output_tail": "#6 CACHED\n\n#7 [3/5] COPY requirements.txt .\n#7 CACHED\n\n#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt && mkdir -p /var/lib/exposure\n#8 CACHED\n\n#9 [5/5] COPY app ./app\n#9 CACHED\n\n#10 exporting to image\n#10 exporting layers done\n#10 exporting manifest sha256:150e94bcd284dbc1ec5ee1f2cedc9916a35919b55e436e11df8214f8f9f2c39f done\n#10 exporting config sha256:61683f127958d0dc46c64f1a02d3b47fea950facf1182cfeaa2f9b2fc434766e done\n#10 exporting attestation manifest sha256:5ef13e14019aa639ba011ffa449afdfd1e07df7d436088cb3a7fca102f9890df 0.0s done\n#10 exporting manifest list sha256:2dd146560ea7175fbc000a61503f221e529f5e03e860fd8300e107f36f114dd8 0.0s done\n#10 naming to docker.io/library/examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df done\n#10 unpacking to docker.io/library/examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df done\n#10 DONE 0.1s",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/04-image_build_stage_2_at_the_candidate_sta.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "image build, stage 1 at the candidate (stage-1 regression and the stage-1 export upgrade)",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s1:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z/stage-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.22,
+      "output_tail": "\n#7 [4/5] RUN pip install --no-cache-dir -r requirements.txt && mkdir -p /var/lib/exposure\n#7 CACHED\n\n#8 [2/5] WORKDIR /srv\n#8 CACHED\n\n#9 [5/5] COPY app ./app\n#9 CACHED\n\n#10 exporting to image\n#10 exporting layers\n#10 exporting layers done\n#10 exporting manifest sha256:71507b9a28b79e49af9443a3227b12c95d6cfe2c144c74a8568e28571d64f075 done\n#10 exporting config sha256:9aee724ee1beb6d48add41b87a788c60085baa375ff353936b75616d6f0abf5f done\n#10 exporting attestation manifest sha256:9ca01dd2c8fdd859c0e897885854868cde8d5e0cf0fc4c2c1b75d3ebc2af0feb 0.0s done\n#10 exporting manifest list sha256:9fbf8acbf1c789d5d604ff669c6162589faf7db850fa6fa84152fbb471e07631 0.0s done\n#10 naming to docker.io/library/examiner-exposure-s1:3c7f2b70f6284890a937c63d89f7b139926c88df done\n#10 unpacking to docker.io/library/examiner-exposure-s1:3c7f2b70f6284890a937c63d89f7b139926c88df done\n#10 DONE 0.1s",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/05-image_build_stage_1_at_the_candidate_sta.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "sealed stage-4 suite in-network under 2 vCPU / 3 GiB: stage-1..3 rules with stage-4 records, amendments and withdrawals, exploits found late, exposures over time, late scans, reading what was known, accepted risk, stage-1, stage-2 and stage-3 imports (live services), kill-restart, kill under load, full data volume",
+      "kind": "suite",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s4/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--s1-image",
+        "examiner-exposure-s1:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--s2-image",
+        "examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--s3-image",
+        "examiner-exposure-s3:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--work",
+        "C:/ws/tmp/examiner/s4c1-run1/suite",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/suite-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "fail",
+      "exit_code": 1,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 193.19,
+      "output_tail": "  slow plan for day 143: 0.135s, of which the planner 0.089s\n  slow plan for day 144: 0.114s, of which the planner 0.071s\n  slow plan for day 145: 0.118s, of which the planner 0.076s\n  slow plan for day 146: 0.113s, of which the planner 0.068s\n  slow plan for day 150: 0.135s, of which the planner 0.088s\n  slow plan for day 155: 0.118s, of which the planner 0.077s\n  slow plan for day 156: 0.108s, of which the planner 0.068s\n  slow plan for day 158: 0.110s, of which the planner 0.069s\n  slow plan for day 160: 0.105s, of which the planner 0.065s\n  slow plan for day 165: 0.113s, of which the planner 0.070s\n  slow plan for day 167: 0.108s, of which the planner 0.067s\n  slow plan for day 168: 0.112s, of which the planner 0.068s\n  slow plan for day 170: 0.114s, of which the planner 0.072s\n  slow plan for day 175: 0.106s, of which the planner 0.067s\n  slow plan for day 176: 0.105s, of which the planner 0.065s\n  INFO:     Started server process [1]\n  INFO:     Waiting for application startup.\n  INFO:     Application startup complete.\n  INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)\n{\"part\": \"suite\", \"image\": \"examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df\", \"ok\": false, \"start\": true, \"stage1_service\": null, \"stage2_service\": null, \"stage3_service\": null, \"pytest\": false, \"restart\": true, \"kill_under_load\": true, \"restart4\": true, \"limits\": true, \"limits4\": true}",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/06-sealed_stage-4_suite_in-network_under_2_.log",
+      "require": [],
+      "reason": "exit 1 (expected 0)"
+    },
+    {
+      "name": "regression: the stage-1 sealed suite (v7) against the candidate's stage-1/",
+      "kind": "regression",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s1/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s1:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--work",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-1",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-1-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 67.19,
+      "output_tail": "  healthy after 0.0s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker wait examiner-load-2e9b47\n  0\n+ docker run --rm --network examiner-net-6f0e62b2 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-1,target=/out -w /jury df-harness-runner:latest python restart_phases.py verify --state /out/load-log.jsonl\n  {\"phase\": \"verify\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-6f0e62b2 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-1,target=/out -w /jury df-harness-runner:latest python limits_check.py load --out /out/limits.json\n  {\"phase\": \"load\", \"ok\": true, \"requests\": 7193, \"slowest\": 0.5007786329952069, \"slowest_what\": \"POST /_test/import\", \"late\": 0, \"seconds\": 15.7, \"open\": 42388, \"load_seconds\": 3.8, \"burst_seconds\": 1.4, \"plans_checked\": 120, \"plan_slowest_before_kill\": 0.053}\n+ docker kill --signal KILL examiner-svc-6f0e62b2\n  examiner-svc-6f0e62b2\n+ docker wait examiner-svc-6f0e62b2\n  137\n+ docker start examiner-svc-6f0e62b2\n  examiner-svc-6f0e62b2\n+ docker run --rm --network examiner-net-6f0e62b2 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-1,target=/out -w /jury df-harness-runner:latest python restart_phases.py wait --timeout 60.0 --out /out/wait-svc.json\n  healthy after 0.2s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-6f0e62b2 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-1,target=/out -w /jury df-harness-runner:latest python limits_check.py after --state /out/limits.json --out /out/limits-after.json\n  {\"phase\": \"after\", \"ok\": true, \"requests\": 1176, \"slowest\": 0.05027255000459263, \"slowest_what\": \"POST /plans\", \"late\": 0, \"seconds\": 8.9, \"plans_checked_after_kill\": 60, \"plan_slowest_after_kill\": 0.05}\n{\"part\": \"suite\", \"image\": \"examiner-exposure-s1:3c7f2b70f6284890a937c63d89f7b139926c88df\", \"ok\": true, \"start\": true, \"pytest\": true, \"restart\": true, \"kill_under_load\": true, \"limits\": true}",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/07-regression_the_stage-1_sealed_suite_v7_a.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "pytest.failures",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.errors",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.tests",
+          "op": ">=",
+          "value": 400,
+          "actual": 434,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "regression: the stage-2 sealed suite (v4) against the candidate's stage-2/",
+      "kind": "regression",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s2/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--s1-image",
+        "examiner-exposure-s1:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--work",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-2",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-2-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 128.78,
+      "output_tail": "  healthy after 0.0s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker wait examiner-load-3ddea1\n  0\n+ docker run --rm --network examiner-net-610749ee -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s2/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-2,target=/out -w /jury df-harness-runner:latest python restart_phases.py verify --state /out/load-log.jsonl\n  {\"phase\": \"verify\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-610749ee -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s2/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-2,target=/out -w /jury df-harness-runner:latest python limits_check.py load --out /out/limits.json\n  {\"phase\": \"load\", \"ok\": true, \"requests\": 7400, \"slowest\": 0.9062862849968951, \"slowest_what\": \"POST /_test/import\", \"late\": 0, \"seconds\": 42.9, \"open\": 42297, \"load_seconds\": 6.3, \"burst_seconds\": 1.5, \"plans_checked\": 120, \"plan_slowest_before_kill\": 0.091}\n+ docker kill --signal KILL examiner-svc-610749ee\n  examiner-svc-610749ee\n+ docker wait examiner-svc-610749ee\n  137\n+ docker start examiner-svc-610749ee\n  examiner-svc-610749ee\n+ docker run --rm --network examiner-net-610749ee -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s2/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-2,target=/out -w /jury df-harness-runner:latest python restart_phases.py wait --timeout 60.0 --out /out/wait-svc.json\n  healthy after 0.4s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-610749ee -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s2/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-2,target=/out -w /jury df-harness-runner:latest python limits_check.py after --state /out/limits.json --out /out/limits-after.json\n  {\"phase\": \"after\", \"ok\": true, \"requests\": 1313, \"slowest\": 0.07728700100415153, \"slowest_what\": \"POST /plans\", \"late\": 0, \"seconds\": 17.0, \"plans_checked_after_kill\": 60, \"plan_slowest_after_kill\": 0.077}\n{\"part\": \"suite\", \"image\": \"examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df\", \"ok\": true, \"start\": true, \"stage1_service\": null, \"pytest\": true, \"restart\": true, \"kill_under_load\": true, \"limits\": true}",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/08-regression_the_stage-2_sealed_suite_v4_a.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "pytest.failures",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.errors",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.skipped",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.tests",
+          "op": ">=",
+          "value": 600,
+          "actual": 640,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "regression: the stage-2 dashboard walk (v4) against the candidate's stage-2/",
+      "kind": "regression",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s2/run_gate.py",
+        "ui",
+        "--image",
+        "examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--work",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-2-ui",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-2-ui-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 13.81,
+      "output_tail": "+ docker network create --internal examiner-net-05c2fe7d\n  727197c372eb8ecf5d2d4d6694e25f32f616a23e441782e47a8f3c0640b96fdd\n+ docker run -d --name examiner-svc-05c2fe7d --network examiner-net-05c2fe7d --network-alias svc --cpus 2 --memory 3g --memory-swap 3g -e PORT=8080 examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df\n  1a97a9ecf8b67c517b91e489a34f19512156c9987a2e47719453fef58a4ed1e9\n+ docker run --rm --network examiner-net-05c2fe7d -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s2/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-2-ui,target=/out -w /jury df-harness-runner:latest python restart_phases.py wait --timeout 60.0 --out /out/wait-svc.json\n  healthy after 0.0s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-05c2fe7d -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s2/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-2-ui,target=/out -w /jury --mount type=bind,source=C:/ws/private/examiner/s2/ui,target=/ui,readonly df-harness-runner:latest python -m pytest /ui -q -p no:cacheprovider -rf --junitxml=/out/junit-ui.xml -o junit_family=xunit1\n  .................                                                        [100%]\n  17 passed in 9.71s\n{\"part\": \"ui\", \"image\": \"examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df\", \"ok\": true, \"start\": null, \"walk\": true}",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/09-regression_the_stage-2_dashboard_walk_v4.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "walk.failures",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "walk.tests",
+          "op": ">=",
+          "value": 10,
+          "actual": 17,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "regression: the stage-3 sealed suite (v3) against the candidate's stage-3/",
+      "kind": "regression",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s3/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s3:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--s1-image",
+        "examiner-exposure-s1:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--s2-image",
+        "examiner-exposure-s2:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--work",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-3",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-3-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 175.45,
+      "output_tail": "  healthy after 0.0s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker wait examiner-load-e43ec7\n  0\n+ docker run --rm --network examiner-net-1ee1cfd6 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s3/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-3,target=/out -w /jury df-harness-runner:latest python restart_phases.py verify --state /out/load-log.jsonl\n  {\"phase\": \"verify\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-1ee1cfd6 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s3/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-3,target=/out -w /jury df-harness-runner:latest python limits_check.py load --out /out/limits.json\n  {\"phase\": \"load\", \"ok\": true, \"requests\": 6543, \"slowest\": 0.7956453759979922, \"slowest_what\": \"POST /_test/import\", \"late\": 0, \"seconds\": 91.2, \"open\": 42297, \"past\": {\"0\": {\"n\": 42227, \"head\": [{\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0000\", \"ecosystem\": \"plain\", \"package\": \"pkg-000\", \"version\": \"2.3.0\", \"via\": [\"pkg-000\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0004\", \"ecosystem\": \"plain\", \"package\": \"pkg-004\", \"version\": \"2.1.0\", \"via\": [\"pkg-004\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0022\", \"ecosystem\": \"heron\", \"package\": \"pkg-022\", \"version\": \"1.8\", \"via\": [\"pkg-022\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0034\", \"ecosystem\": \"heron\", \"package\": \"pkg-034\", \"version\": \"2.8\", \"via\": [\"pkg-034\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0035\", \"ecosystem\": \"crane\", \"package\": \"pkg-035\", \"version\": \"1.2-1\", \"via\": [\"pkg-035\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0036\", \"ecosystem\": \"plain\", \"package\": \"pkg-036\", \"version\": \"1.3.0\", \"via\": [\"pkg-036\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0039\", \"ecosystem\": \"crane\", \"package\": \"pkg-039\", \"version\": \"2.1-3\", \"via\": [\"pkg-039\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0040\", \"ecosystem\": \"plain\", \"package\": \"pkg-040\", \"version\": \"2.6.0\", \"via\": [\"pkg-040\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0041\", \"ecosystem\": \"wren\", \"package\": \"pkg-041\", \"version\": \"1.6.0\", \"via\": [\"pkg-041\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0042\", \"ecosystem\": \"heron\", \"package\": \"pkg-042\", \"version\": \"2.5\", \"via\": [\"pkg-042\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0045\", \"ecosystem\": \"wren\", \"package\": \"pkg-045\", \"version\": \"2.0.0\", \"via\": [\"pkg-045\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0047\", \"ecosystem\": \"crane\", \"package\": \"pkg-047\", \"version\": \"1.6-3\", \"via\": [\"pkg-047\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0050\", \"ecosystem\": \"heron\", \"package\": \"pkg-050\", \"version\": \"1.9\", \"via\": [\"pkg-050\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0051\", \"ecosystem\": \"crane\", \"package\": \"pkg-051\", \"version\": \"2.8-3\", \"via\": [\"pkg-051\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0055\", \"ecosystem\": \"crane\", \"package\": \"pkg-055\", \"version\": \"1.2-2\", \"via\": [\"pkg-055\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0059\", \"ecosystem\": \"crane\", \"package\": \"pkg-059\", \"version\": \"1.9-2\", \"via\": [\"pkg-059\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0060\", \"ecosystem\": \"plain\", \"package\": \"pkg-060\", \"version\": \"2.7.0\", \"via\": [\"pkg-060\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0061\", \"ecosystem\": \"wren\", \"package\": \"pkg-061\", \"version\": \"1.7.0-rc.3\", \"via\": [\"pkg-061\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0069\", \"ecosystem\": \"wren\", \"package\": \"pkg-069\", \"version\": \"1.4.0\", \"via\": [\"pkg-069\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0071\", \"ecosystem\": \"crane\", \"package\": \"pkg-071\", \"version\": \"1.5-2\", \"via\": [\"pkg-071\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}], \"summary\": {\"day\": 0, \"exploited_open\": 0, \"open_exposures\": 42227, \"overdue\": 0, \"risk\": 6226960}}, \"30\": {\"n\": 40008, \"head\": [{\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0000\", \"ecosystem\": \"plain\", \"package\": \"pkg-000\", \"version\": \"2.3.0\", \"via\": [\"pkg-000\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0004\", \"ecosystem\": \"plain\", \"package\": \"pkg-004\", \"version\": \"2.1.0\", \"via\": [\"pkg-004\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0022\", \"ecosystem\": \"heron\", \"package\": \"pkg-022\", \"version\": \"1.8\", \"via\": [\"pkg-022\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0034\", \"ecosystem\": \"heron\", \"package\": \"pkg-034\", \"version\": \"2.8\", \"via\": [\"pkg-034\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0035\", \"ecosystem\": \"crane\", \"package\": \"pkg-035\", \"version\": \"1.2-1\", \"via\": [\"pkg-035\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0036\", \"ecosystem\": \"plain\", \"package\": \"pkg-036\", \"version\": \"1.3.0\", \"via\": [\"pkg-036\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0039\", \"ecosystem\": \"crane\", \"package\": \"pkg-039\", \"version\": \"2.1-3\", \"via\": [\"pkg-039\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0040\", \"ecosystem\": \"plain\", \"package\": \"pkg-040\", \"version\": \"2.6.0\", \"via\": [\"pkg-040\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0041\", \"ecosystem\": \"wren\", \"package\": \"pkg-041\", \"version\": \"1.6.0\", \"via\": [\"pkg-041\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0042\", \"ecosystem\": \"heron\", \"package\": \"pkg-042\", \"version\": \"2.5\", \"via\": [\"pkg-042\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0045\", \"ecosystem\": \"wren\", \"package\": \"pkg-045\", \"version\": \"2.0.0\", \"via\": [\"pkg-045\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0047\", \"ecosystem\": \"crane\", \"package\": \"pkg-047\", \"version\": \"1.6-3\", \"via\": [\"pkg-047\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0050\", \"ecosystem\": \"heron\", \"package\": \"pkg-050\", \"version\": \"1.9\", \"via\": [\"pkg-050\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0051\", \"ecosystem\": \"crane\", \"package\": \"pkg-051\", \"version\": \"2.8-3\", \"via\": [\"pkg-051\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0055\", \"ecosystem\": \"crane\", \"package\": \"pkg-055\", \"version\": \"1.2-2\", \"via\": [\"pkg-055\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0059\", \"ecosystem\": \"crane\", \"package\": \"pkg-059\", \"version\": \"1.9-2\", \"via\": [\"pkg-059\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0060\", \"ecosystem\": \"plain\", \"package\": \"pkg-060\", \"version\": \"2.7.0\", \"via\": [\"pkg-060\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0061\", \"ecosystem\": \"wren\", \"package\": \"pkg-061\", \"version\": \"1.7.0-rc.3\", \"via\": [\"pkg-061\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0069\", \"ecosystem\": \"wren\", \"package\": \"pkg-069\", \"version\": \"1.4.0\", \"via\": [\"pkg-069\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0071\", \"ecosystem\": \"crane\", \"package\": \"pkg-071\", \"version\": \"1.5-2\", \"via\": [\"pkg-071\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}], \"summary\": {\"day\": 30, \"exploited_open\": 0, \"open_exposures\": 40008, \"overdue\": 3353, \"risk\": 9204360}}, \"60\": {\"n\": 38028, \"head\": [{\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0000\", \"ecosystem\": \"plain\", \"package\": \"pkg-000\", \"version\": \"2.3.0\", \"via\": [\"pkg-000\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0004\", \"ecosystem\": \"plain\", \"package\": \"pkg-004\", \"version\": \"2.1.0\", \"via\": [\"pkg-004\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0022\", \"ecosystem\": \"heron\", \"package\": \"pkg-022\", \"version\": \"1.8\", \"via\": [\"pkg-022\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0036\", \"ecosystem\": \"plain\", \"package\": \"pkg-036\", \"version\": \"1.3.0\", \"via\": [\"pkg-036\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0039\", \"ecosystem\": \"crane\", \"package\": \"pkg-039\", \"version\": \"2.1-3\", \"via\": [\"pkg-039\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0040\", \"ecosystem\": \"plain\", \"package\": \"pkg-040\", \"version\": \"2.6.0\", \"via\": [\"pkg-040\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0041\", \"ecosystem\": \"wren\", \"package\": \"pkg-041\", \"version\": \"1.6.0\", \"via\": [\"pkg-041\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0047\", \"ecosystem\": \"crane\", \"package\": \"pkg-047\", \"version\": \"1.6-3\", \"via\": [\"pkg-047\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0050\", \"ecosystem\": \"heron\", \"package\": \"pkg-050\", \"version\": \"1.9\", \"via\": [\"pkg-050\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0051\", \"ecosystem\": \"crane\", \"package\": \"pkg-051\", \"version\": \"2.8-3\", \"via\": [\"pkg-051\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0060\", \"ecosystem\": \"plain\", \"package\": \"pkg-060\", \"version\": \"2.7.0\", \"via\": [\"pkg-060\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0061\", \"ecosystem\": \"wren\", \"package\": \"pkg-061\", \"version\": \"1.7.0-rc.3\", \"via\": [\"pkg-061\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0076\", \"ecosystem\": \"plain\", \"package\": \"pkg-076\", \"version\": \"1.2.0\", \"via\": [\"pkg-076\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0080\", \"ecosystem\": \"plain\", \"package\": \"pkg-080\", \"version\": \"1.1.0\", \"via\": [\"pkg-080\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0082\", \"ecosystem\": \"heron\", \"package\": \"pkg-082\", \"version\": \"3.9\", \"via\": [\"pkg-082\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0088\", \"ecosystem\": \"plain\", \"package\": \"pkg-088\", \"version\": \"1.4.0\", \"via\": [\"pkg-088\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0100\", \"ecosystem\": \"plain\", \"package\": \"pkg-000\", \"version\": \"2.3.0\", \"via\": [\"pkg-000\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0111\", \"ecosystem\": \"crane\", \"package\": \"pkg-011\", \"version\": \"2.2-2\", \"via\": [\"pkg-011\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0139\", \"ecosystem\": \"crane\", \"package\": \"pkg-039\", \"version\": \"2.1-3\", \"via\": [\"pkg-039\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0140\", \"ecosystem\": \"plain\", \"package\": \"pkg-040\", \"version\": \"2.6.0\", \"via\": [\"pkg-040\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}], \"summary\": {\"day\": 60, \"exploited_open\": 0, \"open_exposures\": 38028, \"overdue\": 11276, \"risk\": 15398396}}, \"90\": {\"n\": 36068, \"head\": [{\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0022\", \"ecosystem\": \"heron\", \"package\": \"pkg-022\", \"version\": \"3.6\", \"via\": [\"pkg-022\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0040\", \"ecosystem\": \"plain\", \"package\": \"pkg-040\", \"version\": \"3.5.0\", \"via\": [\"pkg-040\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0041\", \"ecosystem\": \"wren\", \"package\": \"pkg-041\", \"version\": \"3.9.0\", \"via\": [\"pkg-041\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0061\", \"ecosystem\": \"wren\", \"package\": \"pkg-061\", \"version\": \"3.9.0\", \"via\": [\"pkg-061\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0082\", \"ecosystem\": \"heron\", \"package\": \"pkg-082\", \"version\": \"3.9\", \"via\": [\"pkg-082\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0140\", \"ecosystem\": \"plain\", \"package\": \"pkg-040\", \"version\": \"3.5.0\", \"via\": [\"pkg-040\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0145\", \"ecosystem\": \"wren\", \"package\": \"pkg-045\", \"version\": \"3.9.0\", \"via\": [\"pkg-045\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0147\", \"ecosystem\": \"crane\", \"package\": \"pkg-047\", \"version\": \"3.9-3\", \"via\": [\"pkg-047\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0155\", \"ecosystem\": \"crane\", \"package\": \"pkg-055\", \"version\": \"3.9-1\", \"via\": [\"pkg-055\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0163\", \"ecosystem\": \"crane\", \"package\": \"pkg-063\", \"version\": \"3.9-3\", \"via\": [\"pkg-063\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0182\", \"ecosystem\": \"heron\", \"package\": \"pkg-082\", \"version\": \"3.9\", \"via\": [\"pkg-082\"], \"opened_day\": 0, \"fix_by\": 7, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0200\", \"ecosystem\": \"plain\", \"package\": \"pkg-000\", \"version\": \"3.9.0\", \"via\": [\"pkg-000\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0235\", \"ecosystem\": \"crane\", \"package\": \"pkg-035\", \"version\": \"3.9-3\", \"via\": [\"pkg-035\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0236\", \"ecosystem\": \"plain\", \"package\": \"pkg-036\", \"version\": \"3.9.0\", \"via\": [\"pkg-036\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0239\", \"ecosystem\": \"crane\", \"package\": \"pkg-039\", \"version\": \"3.9-1\", \"via\": [\"pkg-039\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0247\", \"ecosystem\": \"crane\", \"package\": \"pkg-047\", \"version\": \"3.9-3\", \"via\": [\"pkg-047\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0250\", \"ecosystem\": \"heron\", \"package\": \"pkg-050\", \"version\": \"3.9\", \"via\": [\"pkg-050\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0255\", \"ecosystem\": \"crane\", \"package\": \"pkg-055\", \"version\": \"3.9-1\", \"via\": [\"pkg-055\"], \"opened_day\": 39, \"fix_by\": 46, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0271\", \"ecosystem\": \"crane\", \"package\": \"pkg-071\", \"version\": \"3.9-1\", \"via\": [\"pkg-071\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0282\", \"ecosystem\": \"heron\", \"package\": \"pkg-082\", \"version\": \"3.9\", \"via\": [\"pkg-082\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": false}], \"summary\": {\"day\": 90, \"exploited_open\": 0, \"open_exposures\": 36068, \"overdue\": 10550, \"risk\": 14029936}}, \"119\": {\"n\": 33655, \"head\": [{\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0022\", \"ecosystem\": \"heron\", \"package\": \"pkg-022\", \"version\": \"3.6\", \"via\": [\"pkg-022\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0040\", \"ecosystem\": \"plain\", \"package\": \"pkg-040\", \"version\": \"3.5.0\", \"via\": [\"pkg-040\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0041\", \"ecosystem\": \"wren\", \"package\": \"pkg-041\", \"version\": \"3.9.0\", \"via\": [\"pkg-041\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0061\", \"ecosystem\": \"wren\", \"package\": \"pkg-061\", \"version\": \"3.9.0\", \"via\": [\"pkg-061\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0082\", \"ecosystem\": \"heron\", \"package\": \"pkg-082\", \"version\": \"3.9\", \"via\": [\"pkg-082\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0140\", \"ecosystem\": \"plain\", \"package\": \"pkg-040\", \"version\": \"3.5.0\", \"via\": [\"pkg-040\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0145\", \"ecosystem\": \"wren\", \"package\": \"pkg-045\", \"version\": \"3.9.0\", \"via\": [\"pkg-045\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0147\", \"ecosystem\": \"crane\", \"package\": \"pkg-047\", \"version\": \"3.9-3\", \"via\": [\"pkg-047\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0155\", \"ecosystem\": \"crane\", \"package\": \"pkg-055\", \"version\": \"3.9-1\", \"via\": [\"pkg-055\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0163\", \"ecosystem\": \"crane\", \"package\": \"pkg-063\", \"version\": \"3.9-3\", \"via\": [\"pkg-063\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0182\", \"ecosystem\": \"heron\", \"package\": \"pkg-082\", \"version\": \"3.9\", \"via\": [\"pkg-082\"], \"opened_day\": 0, \"fix_by\": 7, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0200\", \"ecosystem\": \"plain\", \"package\": \"pkg-000\", \"version\": \"3.9.0\", \"via\": [\"pkg-000\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0235\", \"ecosystem\": \"crane\", \"package\": \"pkg-035\", \"version\": \"3.9-3\", \"via\": [\"pkg-035\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0236\", \"ecosystem\": \"plain\", \"package\": \"pkg-036\", \"version\": \"3.9.0\", \"via\": [\"pkg-036\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0239\", \"ecosystem\": \"crane\", \"package\": \"pkg-039\", \"version\": \"3.9-1\", \"via\": [\"pkg-039\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0247\", \"ecosystem\": \"crane\", \"package\": \"pkg-047\", \"version\": \"3.9-3\", \"via\": [\"pkg-047\"], \"opened_day\": 0, \"fix_by\": 30, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0250\", \"ecosystem\": \"heron\", \"package\": \"pkg-050\", \"version\": \"3.9\", \"via\": [\"pkg-050\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0255\", \"ecosystem\": \"crane\", \"package\": \"pkg-055\", \"version\": \"3.9-1\", \"via\": [\"pkg-055\"], \"opened_day\": 39, \"fix_by\": 46, \"exploited\": false, \"overdue\": true}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0271\", \"ecosystem\": \"crane\", \"package\": \"pkg-071\", \"version\": \"3.9-1\", \"via\": [\"pkg-071\"], \"opened_day\": 0, \"fix_by\": 180, \"exploited\": false, \"overdue\": false}, {\"deployment_id\": \"dep-000\", \"advisory_id\": \"ADV-0282\", \"ecosystem\": \"heron\", \"package\": \"pkg-082\", \"version\": \"3.9\", \"via\": [\"pkg-082\"], \"opened_day\": 0, \"fix_by\": 90, \"exploited\": false, \"overdue\": true}], \"summary\": {\"day\": 119, \"open_exposures\": 33655, \"overdue\": 20120, \"exploited_open\": 0, \"risk\": 18354435}}}, \"load_seconds\": 6.4, \"burst_seconds\": 1.4, \"plans_checked\": 120, \"plan_slowest_before_kill\": 0.164}\n+ docker kill --signal KILL examiner-svc-1ee1cfd6\n  examiner-svc-1ee1cfd6\n+ docker wait examiner-svc-1ee1cfd6\n  137\n+ docker start examiner-svc-1ee1cfd6\n  examiner-svc-1ee1cfd6\n+ docker run --rm --network examiner-net-1ee1cfd6 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s3/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-3,target=/out -w /jury df-harness-runner:latest python restart_phases.py wait --timeout 60.0 --out /out/wait-svc.json\n  healthy after 0.4s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-1ee1cfd6 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s3/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-3,target=/out -w /jury df-harness-runner:latest python limits_check.py after --state /out/limits.json --out /out/limits-after.json\n  {\"phase\": \"after\", \"ok\": true, \"requests\": 1029, \"slowest\": 0.16784642700076802, \"slowest_what\": \"POST /plans\", \"late\": 0, \"seconds\": 29.2, \"plans_checked_after_kill\": 60, \"plan_slowest_after_kill\": 0.168}\n{\"part\": \"suite\", \"image\": \"examiner-exposure-s3:3c7f2b70f6284890a937c63d89f7b139926c88df\", \"ok\": true, \"start\": true, \"stage1_service\": null, \"stage2_service\": null, \"pytest\": true, \"restart\": true, \"kill_under_load\": true, \"limits\": true}",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/10-regression_the_stage-3_sealed_suite_v3_a.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "pytest.failures",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.errors",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.skipped",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.tests",
+          "op": ">=",
+          "value": 700,
+          "actual": 708,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "regression: the stage-3 dashboard walk (v3) against the candidate's stage-3/",
+      "kind": "regression",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s3/run_gate.py",
+        "ui",
+        "--image",
+        "examiner-exposure-s3:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--work",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-3-ui",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/regression-3-ui-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 12.72,
+      "output_tail": "+ docker network create --internal examiner-net-d61359e6\n  d7244e4bc72b477fdfe9ad8cef87669eabd9ca542b0bc81af331b8f628f7bf2b\n+ docker run -d --name examiner-svc-d61359e6 --network examiner-net-d61359e6 --network-alias svc --cpus 2 --memory 3g --memory-swap 3g -e PORT=8080 examiner-exposure-s3:3c7f2b70f6284890a937c63d89f7b139926c88df\n  8d7a2f892cd320d24dd07e89258bce75b3d142a5495dae9439d0043582875e6b\n+ docker run --rm --network examiner-net-d61359e6 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s3/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-3-ui,target=/out -w /jury df-harness-runner:latest python restart_phases.py wait --timeout 60.0 --out /out/wait-svc.json\n  healthy after 0.0s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-d61359e6 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s3/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/regression-3-ui,target=/out -w /jury --mount type=bind,source=C:/ws/private/examiner/s3/ui,target=/ui,readonly df-harness-runner:latest python -m pytest /ui -q -p no:cacheprovider -rf --junitxml=/out/junit-ui.xml -o junit_family=xunit1\n  .................                                                        [100%]\n  17 passed in 9.22s\n{\"part\": \"ui\", \"image\": \"examiner-exposure-s3:3c7f2b70f6284890a937c63d89f7b139926c88df\", \"ok\": true, \"start\": null, \"walk\": true}",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/11-regression_the_stage-3_dashboard_walk_v3.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "walk.failures",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "walk.errors",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "walk.tests",
+          "op": ">=",
+          "value": 10,
+          "actual": 17,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "user-facing walk: the dashboard of stage 4 in headless Chromium, in-network (carried stage-3 walk)",
+      "kind": "ui",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s4/run_gate.py",
+        "ui",
+        "--image",
+        "examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--work",
+        "C:/ws/tmp/examiner/s4c1-run1/ui",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/ui-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 12.88,
+      "output_tail": "+ docker network create --internal examiner-net-f4065824\n  0d8268f4f0c53a55e2fc44e1e03b90ff5e2c00918718be289acdd71338393fd5\n+ docker run -d --name examiner-svc-f4065824 --network examiner-net-f4065824 --network-alias svc --cpus 2 --memory 3g --memory-swap 3g -e PORT=8080 examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df\n  f8ea82d0569bd012380250edb46487b442672f57f3d85c08a101a7e7428b6637\n+ docker run --rm --network examiner-net-f4065824 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/ui/jury,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/ui,target=/out -w /jury df-harness-runner:latest python restart_phases.py wait --timeout 60.0 --out /out/wait-svc.json\n  healthy after 0.0s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-f4065824 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/ui/jury,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/ui,target=/out -w /jury --mount type=bind,source=C:/ws/tmp/examiner/s4c1-run1/ui/jury-ui,target=/ui,readonly df-harness-runner:latest python -m pytest /ui -q -p no:cacheprovider -rf --junitxml=/out/junit-ui.xml -o junit_family=xunit1\n  .................                                                        [100%]\n  17 passed in 9.44s\n{\"part\": \"ui\", \"image\": \"examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df\", \"ok\": true, \"start\": null, \"walk\": true}",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/12-user-facing_walk_the_dashboard_of_stage_.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "walk.failures",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "walk.errors",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "walk.tests",
+          "op": ">=",
+          "value": 10,
+          "actual": 17,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "objective: sealed world_4 quarters, candidate vs its control mode (paired, clamped gain)",
+      "kind": "objective",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s4/run_gate.py",
+        "objective",
+        "--image",
+        "examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df",
+        "--work",
+        "C:/ws/tmp/examiner/s4c1-run1/objective",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/objective-result.json",
+        "--paired",
+        "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z/factory/tools/paired.py"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 780.03,
+      "output_tail": "      \"interrupted\": 52.3,\n      \"largest\": 60.3,\n      \"small\": 29.5,\n      \"wide\": 57.9\n    },\n    \"score_min\": 22.4,\n    \"gain_mean_raw\": 0.492909,\n    \"wins\": 6,\n    \"ties\": 0,\n    \"losses\": 0,\n    \"slowest_s_max\": 0.2544,\n    \"latency_limit\": 1.0,\n    \"latency_headroom\": 0.7456,\n    \"over_latency_limit\": 0,\n    \"baseline_score_mean\": null,\n    \"delta_vs_baseline\": null,\n    \"regressed_vs_baseline\": null\n  }\n{\"part\": \"objective\", \"image\": \"examiner-exposure-s4:3c7f2b70f6284890a937c63d89f7b139926c88df\", \"ok\": true, \"start\": {\"candidate\": [true, 1.3], \"control\": [true, 1.5]}, \"play_exit\": 0, \"margin_required_s\": 0.25}\n{\"n\": 6, \"broken\": 0, \"score_mean\": 49.317, \"score_min\": 22.4, \"wins\": 6, \"ties\": 0, \"losses\": 0, \"slowest_s_max\": 0.2544, \"latency_headroom\": 0.7456}",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/13-objective_sealed_world_4_quarters_candid.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "summary.broken",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "external acceptance, isolated mode, stage 4",
+      "kind": "external",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s3/ext_wrap.py",
+        "--",
+        "C:/ws/kickoff/.venv/Scripts/python.exe",
+        "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z/factory/setup/harness_win.py",
+        "run",
+        "--track",
+        "exposure",
+        "--repo",
+        "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+        "--stage",
+        "4",
+        "--mode",
+        "isolated",
+        "--out",
+        "C:/ws/tmp/examiner/s4c1-run1/external-4"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 30.36,
+      "output_tail": "building C:\\ws\\tmp\\examiner\\s4c1-run1\\clone-3c7f2b70-20261220T063137761134Z\\stage-4 ...\n  stage 1: pass  (log: C:\\ws\\tmp\\examiner\\s4c1-run1\\external-4\\stage-1.log)\nbuilding upgrade source C:\\ws\\tmp\\examiner\\s4c1-run1\\clone-3c7f2b70-20261220T063137761134Z\\stage-1 ...\n  stage 2: pass  (log: C:\\ws\\tmp\\examiner\\s4c1-run1\\external-4\\stage-2.log)\nbuilding upgrade source C:\\ws\\tmp\\examiner\\s4c1-run1\\clone-3c7f2b70-20261220T063137761134Z\\stage-2 ...\n  stage 3: pass  (log: C:\\ws\\tmp\\examiner\\s4c1-run1\\external-4\\stage-3.log)\nbuilding upgrade source C:\\ws\\tmp\\examiner\\s4c1-run1\\clone-3c7f2b70-20261220T063137761134Z\\stage-3 ...\n  stage 4: pass  (log: C:\\ws\\tmp\\examiner\\s4c1-run1\\external-4\\stage-4.log)\nhighest contiguous stage: 4\nclaimed stage: 4 on the shipped checks\nreport: C:\\ws\\tmp\\examiner\\s4c1-run1\\external-4\\report.json\nNOTE: this run only includes a portion of the full tests that are applied before judging; this is meant to provide directional feedback, and ultimately you may not pass the stage with the full set of tests.",
+      "log": "C:/ws/tmp/examiner/s4c1-run1/clone-3c7f2b70-20261220T063137761134Z-logs/14-external_acceptance_isolated_mode_stage_.log",
+      "require": [
+        {
+          "path": "claimed_stage",
+          "op": "in",
+          "value": [
+            4,
+            "4"
+          ],
+          "actual": "4",
+          "ok": true
+        },
+        {
+          "path": "stages.4",
+          "op": "==",
+          "value": "pass",
+          "actual": "pass",
+          "ok": true
+        },
+        {
+          "path": "state",
+          "op": "==",
+          "value": "completed",
+          "actual": "completed",
+          "ok": true
+        }
+      ],
+      "reason": null
+    }
+  ],
+  "result": "FAIL",
+  "failures": [
+    "step sealed stage-4 suite in-network under 2 vCPU / 3 GiB: stage-1..3 rules with stage-4 records, amendments and withdrawals, exploits found late, exposures over time, late scans, reading what was known, accepted risk, stage-1, stage-2 and stage-3 imports (live services), kill-restart, kill under load, full data volume (suite): exit 1 (expected 0)"
+  ],
+  "started_utc": "2026-12-20T06:31:37Z",
+  "finished_utc": "2026-12-20T06:55:27Z"
+}
