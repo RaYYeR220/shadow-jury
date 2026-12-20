@@ -1,0 +1,26 @@
+{
+ "report": {
+  "plain": {
+   "texts": 3002,
+   "valid": 72,
+   "pairs": 5184
+  },
+  "wren": {
+   "texts": 3002,
+   "valid": 900,
+   "pairs": 810000
+  },
+  "heron": {
+   "texts": 3002,
+   "valid": 900,
+   "pairs": 810000
+  },
+  "crane": {
+   "texts": 3002,
+   "valid": 900,
+   "pairs": 810000
+  }
+ },
+ "failures": [],
+ "failure_count": 0
+}
