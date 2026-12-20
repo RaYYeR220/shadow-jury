@@ -12,7 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.journal import Journal  # noqa: E402
 from app.planning import load_planner  # noqa: E402
-from app.service import Service  # noqa: E402
+from app.jsonio import response  # noqa: E402
+from app.service import Page, Service  # noqa: E402
 
 RESET = {
     "teams": [{"team_id": "t1", "token": "T1"}, {"team_id": "t2", "token": "T2"}],
@@ -29,6 +30,7 @@ class Client:
         self.directory, self.policy = directory, policy
         self.service = Service(Journal(directory), load_planner(), policy)
         self.keys = 0
+        self.sent: bytes | None = None     # the bytes the HTTP layer would send for the last call
 
     def restart(self) -> None:
         self.service.journal.close()
@@ -44,9 +46,15 @@ class Client:
                 key = f"k{self.keys}"
             headers["idempotency-key"] = key
         data = raw if raw is not None else (b"" if body is None else json.dumps(body).encode())
-        result = asyncio.run(self.service.handle_async(method, path, query, headers, data))
+        status, payload = asyncio.run(self.service.handle_async(method, path, query, headers,
+                                                                data))
         self.acknowledge()
-        return result
+        if isinstance(payload, bytes) and path != "/_test/export":      # a replayed answer
+            self.sent = payload
+            return status, json.loads(payload)
+        self.sent = None if payload is None or isinstance(payload, (bytes, Page)) \
+            else response(payload)
+        return status, payload
 
     def acknowledge(self) -> None:
         """What the HTTP layer does before answering: put every queued mutation on disk."""
@@ -297,7 +305,7 @@ def test_export_import_transport_and_big_integers(c, tmp_path):
     assert other.call("POST", "/_test/import", raw=resent) == (204, None)
     assert other.call("GET", "/_test/export")[1] == raw
     assert other.get("/summary", "O")[1]["day"] == huge
-    bumped = raw.replace(b'"day":%d' % huge, b'"day":%d' % (huge + 1), 1)
+    bumped = raw.replace(b'"highest_day":%d' % huge, b'"highest_day":%d' % (huge + 1), 1)
     assert bumped != raw
     assert code(other.call("POST", "/_test/import", raw=bumped)) == (422, "validation_failed")
     assert other.call("GET", "/_test/export")[1] == raw

@@ -43,6 +43,18 @@ CALLS = [   # token, key, path, body
     ("O", "t1", "/tokens", {"team_id": "t1", "token": "T1b", "day": 5}),
     ("O", "p1", "/plans", {"day": 7, "slots": 1}),
     ("F", "x1", "/releases", {"package": "libz", "version": "3.0.0", "day": 6}),   # stale
+    # every other refusal a stage-1 service records (§12)
+    ("F", "a2", "/advisories", {"advisory_id": "A1", "package": "zlib", "ranges": [
+        {"introduced": None, "fixed": None}], "severity": 10, "likelihood": 0, "day": 7}),
+    ("F", "e2", "/advisories/A1/exploited", {"day": 7}),
+    ("S", "s3", "/deployments/d1/scans", {"day": 7, "packages": [
+        {"package": "libz", "version": "9.9.9"}]}),
+    ("O", "t2", "/tokens", {"role": "feed", "token": "T2", "day": 7}),
+    ("O", "t3", "/tokens", {"team_id": "t9", "token": "X9", "day": 7}),
+    ("O", "p2", "/plans", {"day": 7, "slots": 3}),
+    ("O", "t4", "/tokens", {"role": "scanner", "token": "S2", "day": 7}),
+    ("O", "c2", "/deployments/d1/changes", {"day": 8, "windows": [1, 2]}),
+    ("O", "p3", "/plans", {"day": 8, "slots": 0}),
 ]
 
 
@@ -58,8 +70,9 @@ def main() -> None:
     answers = []
     for token, key, path, body in CALLS:
         status, response = asyncio.run(call(token, key, path, body))
+        sent = json.dumps(response, separators=(",", ":"), ensure_ascii=False)  # stage-1 main.py
         answers.append({"token": token, "key": key, "path": path, "body": body,
-                        "status": status, "response": response})
+                        "status": status, "sent": sent})
     journal = service.journal
     journal._write(journal.pending, journal.generation)  # pylint: disable=protected-access
     journal.pending = []
