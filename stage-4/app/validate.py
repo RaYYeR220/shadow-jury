@@ -19,7 +19,8 @@ _PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}", re.ASCII)
 _LIMIT_RE = re.compile(r"[0-9]{1,9}", re.ASCII)
 
 TOKEN_ROLES = ("feed", "scanner")
-EXPOSURES_PARAMS = ("deployment_id", "limit", "after", "ecosystem", "as_of")
+EXPOSURES_PARAMS = ("deployment_id", "limit", "after", "ecosystem", "as_of", "known")
+MAX_DAY = 999_999_999                         # a day of at most 9 digits (R4-7 `until`)
 MAX_REQUIRES = 10
 
 
@@ -255,8 +256,45 @@ def advisory(body: Any) -> Dict[str, Any]:
 
 
 def exploited(body: Any) -> Dict[str, Any]:
+    """A flag, with the stage-4 ``since`` (R4-3): an integer from 0 to the flag's ``day``.
+    ``since`` comes back as None when absent; before_publication is the core's check."""
+    _fields(body, "body", ("day",), ("since",))
+    day = _day(body["day"])
+    since = _int(body["since"], "since", 0, day) if "since" in body else None
+    return {"day": day, "since": since}
+
+
+def amendment(body: Any, ecosystem: str) -> Dict[str, Any]:
+    """POST /advisories/{id}/amendments (R4-1): ``day`` and at least one of ``ranges`` and
+    ``severity``, each as in §7; ``ranges`` in the advisory's ``ecosystem``. Only the
+    fields given come back."""
+    _fields(body, "body", ("day",), ("ranges", "severity"))
+    if "ranges" not in body and "severity" not in body:
+        raise ValidationError("an amendment needs ranges or severity")
+    fields: Dict[str, Any] = {"day": _day(body["day"])}
+    if "ranges" in body:
+        fields["ranges"] = [_range(item, ecosystem) for item in _list(body["ranges"], "ranges", 1, 10)]
+    if "severity" in body:
+        fields["severity"] = _int(body["severity"], "severity", 0, 100)
+    return fields
+
+
+def withdrawal(body: Any) -> Dict[str, Any]:
+    """POST /advisories/{id}/withdrawal (R4-2): ``day`` only."""
     _fields(body, "body", ("day",))
     return {"day": _day(body["day"])}
+
+
+def acceptance(body: Any) -> Dict[str, Any]:
+    """POST /acceptances (R4-7): all four fields, ``until`` a day of at most 9 digits and
+    at least ``day``. Permission, 404 and not_exposed are the core's checks."""
+    _fields(body, "body", ("deployment_id", "advisory_id", "until", "day"))
+    deployment_id = _id(body["deployment_id"], "deployment_id")
+    advisory_id = _id(body["advisory_id"], "advisory_id")
+    day = _day(body["day"])
+    if type(body["until"]) is not int or not day <= body["until"] <= MAX_DAY:
+        raise ValidationError("until must be a day from the request's day to 999999999")
+    return {"deployment_id": deployment_id, "advisory_id": advisory_id, "until": body["until"], "day": day}
 
 
 def scan(body: Any) -> Dict[str, Any]:
@@ -306,24 +344,47 @@ def _once(params: Mapping[str, List[str]], allowed: Tuple[str, ...]) -> None:
             raise ValidationError(f"query parameter {name!r} must be given once")
 
 
-def _as_of(params: Mapping[str, List[str]]) -> Optional[int]:
-    """Stage 3 "Reading the past" (R3-6 as amended by R3-11): parsed exactly like ``limit``,
-    1 to 9 decimal digits (``07`` is 7). Whether it is at most the highest accepted day
-    (and at least the import floor, R3-8) is the core's check, also 422."""
-    if "as_of" not in params:
+def _query_day(params: Mapping[str, List[str]], name: str) -> Optional[int]:
+    """A day in the query, parsed exactly like ``limit``: given once, 1 to 9 decimal digits
+    (``07`` is 7), so -1, +3, " 3", 1.0 and an empty value are 422 (R3-6, R3-11, R4-6)."""
+    if name not in params:
         return None
-    if len(params["as_of"]) != 1:
-        raise ValidationError("query parameter 'as_of' must be given once")
-    raw = params["as_of"][0]
+    if len(params[name]) != 1:
+        raise ValidationError(f"query parameter {name!r} must be given once")
+    raw = params[name][0]
     if not _LIMIT_RE.fullmatch(raw):
-        raise ValidationError("as_of must be a day: an integer from 0 to the highest accepted day")
+        raise ValidationError(f"{name} must be a day: an integer from 0 to the highest accepted day")
     return int(raw)
 
 
+def _as_of(params: Mapping[str, List[str]]) -> Optional[int]:
+    """Stage 3 "Reading the past". Whether it is at most the highest accepted day (and at
+    least the import floor, R3-8) is the core's check, also 422."""
+    return _query_day(params, "as_of")
+
+
+def _known(params: Mapping[str, List[str]], as_of: Optional[int]) -> Optional[int]:
+    """Stage 4 "Reading what was known" (R4-6), checked after ``as_of``: only together with
+    ``as_of`` and not below it. At most the highest accepted day, and at least the floor
+    after an import (R4-10), are the core's checks, also 422."""
+    known = _query_day(params, "known")
+    if known is not None and as_of is None:
+        raise ValidationError("known needs as_of")
+    if known is not None and known < as_of:
+        raise ValidationError("known must be a day from as_of to the highest accepted day")
+    return known
+
+
 def as_of_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
-    """``GET /summary`` and ``GET /deployments/{id}``: ``as_of``, given at most once.
-    Other parameters are ignored there, as in stages 1 and 2."""
+    """``GET /deployments/{id}``: ``as_of``, given at most once. Other parameters, ``known``
+    included, are ignored there (R3-11, R4-6)."""
     return {"as_of": _as_of(params)}
+
+
+def summary_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
+    """``GET /summary``: ``as_of``, then ``known`` (R4-6). Other parameters are ignored."""
+    as_of = _as_of(params)
+    return {"as_of": as_of, "known": _known(params, as_of)}
 
 
 def exposures_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
@@ -345,6 +406,7 @@ def exposures_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
             raise ValidationError("after must be <deployment_id>/<advisory_id>")
         after = (parts[0], parts[1])
     as_of = _as_of(params)                                   # checked after limit and after
+    known = _known(params, as_of)                            # then known (R4-6)
     ecosystem = None
     if "ecosystem" in params:
         ecosystem = params["ecosystem"][0]
@@ -352,4 +414,4 @@ def exposures_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
             raise ValidationError("ecosystem must be one of " + ", ".join(ECOSYSTEMS))
     deployment_id = params["deployment_id"][0] if "deployment_id" in params else None
     return {"deployment_id": deployment_id, "limit": limit, "after": after, "ecosystem": ecosystem,
-            "as_of": as_of}
+            "as_of": as_of, "known": known}
