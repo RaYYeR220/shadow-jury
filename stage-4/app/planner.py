@@ -66,6 +66,8 @@ PREF = "target"          # which version a deployment prefers: "target" or "rank
 FREE_RIDE = True         # also move unexposed deployments to a chosen clean version
 SETS = True              # the greedy also weighs sets of upgrades rule 3 needs together
 SET_TRIES = 2            # blocked versions per deployment and package tried as a set
+MOVE_CAP = 0             # most deployments a free ride or spare slot moves per version (0: all)
+RECENT_DAYS = 3          # skip a pair planned this many days ago and not yet seen moved
 SEARCH_LIMIT = 400       # sets visited per such search (the reference's search is exact)
 
 _ORDER = None
@@ -104,7 +106,8 @@ def _pk(row):
 
 
 def make_plan(day, slots, *, policy="candidate", deployments, releases, advisories,  # pylint: disable=too-many-arguments
-              exposures=None, open_exposures=None, frozen=(), requires=None, **_):
+              exposures=None, open_exposures=None, frozen=(), requires=None, planned=None,
+              **_):
     """The day's upgrades: [{deployment_id, ecosystem, package, version}].
 
     `deployments[d]["packages"]` maps (ecosystem, package) to the running version text;
@@ -123,6 +126,7 @@ def make_plan(day, slots, *, policy="candidate", deployments, releases, advisori
     by_deployment = _open_by_deployment(win, exposures, open_exposures)
     index = _Index(releases, advisories)
     state = _Plan(slots, win, index, _Reqs(requires))
+    state.planned = planned or {}
     if policy == "reference":
         reference(day, state, advisories, by_deployment)
     else:
@@ -152,7 +156,8 @@ class _Index:
         self.releases, self.advisories = releases, advisories
         self.by_package: dict = {}
         for adv_id, adv in advisories.items():
-            self.by_package.setdefault(_pk(adv), []).append(adv_id)
+            if adv.get("withdrawn_day") is None:     # a withdrawn advisory covers nothing
+                self.by_package.setdefault(_pk(adv), []).append(adv_id)
         self.packages: dict = {}
         self.starts: dict = {}
         self.next_clean: dict = {}
@@ -227,6 +232,20 @@ class _Index:
                 nxt[i] = found
             self.next_clean[adv_id] = nxt
         return nxt[start]
+
+
+def _accepted(e, day):
+    """Whether an open exposure is accepted on `day` (stage 4, "Accepted risk")."""
+    acc = e.get("accepted_until")
+    return acc is not None and acc >= day
+
+
+def _span(base, fix_by, first, last):
+    """The weight `base` sums to over days first..last, x OVERDUE_FACTOR after `fix_by`."""
+    if last < first:
+        return 0
+    late = last - max(first, fix_by + 1) + 1
+    return base * (last - first + 1 + (OVERDUE_FACTOR - 1) * (late if late > 0 else 0))
 
 
 def _upgrade(dep_id, pk, text):
@@ -336,12 +355,17 @@ class _Dep:
             ups = self.ups
         hold = self.holders()
         pos = self._pos
+        package = self.index.package
+        moved = {m: package(m)[1][i] for m, i in ups.items()}
+        for m, i in extra.items():
+            moved[m] = package(m)[1][i]
+        rkey = self.rkey
+        needs = self.reqs.needs
         best = None
-        moved = set(ups).union(extra)
-        for m in moved:
-            for n, (dep, lo, hi) in enumerate(self.reqs.needs(m, self.after(m, extra, ups))):
-                k = self.after(dep, extra, ups)
-                if k is None or (lo is not None and k < lo) or (hi is not None and k >= hi):
+        for m, k in moved.items():
+            for n, (dep, lo, hi) in enumerate(needs(m, k)):
+                kd = moved[dep] if dep in moved else rkey(dep)
+                if kd is None or (lo is not None and kd < lo) or (hi is not None and kd >= hi):
                     at = (pos[m], n)
                     if best is None or at < best[0]:
                         best = (at, (m, dep, lo, hi))
@@ -349,7 +373,6 @@ class _Dep:
             found = hold.get(m)
             if not found:
                 continue
-            k = self.after(m, extra, ups)
             for h, lo, hi, at in found:
                 if h in moved:
                     continue
@@ -492,6 +515,8 @@ def _ranked(day, state, advisories, by_deployment):
             continue
         crit, running_of = dep["criticality"], dep["packages"]
         for adv_id, e in held_map.items():
+            if _accepted(e, day):
+                continue                             # stage 4: off the list, and rule 4
             pk = _pk(e)
             running = running_of.get(pk)
             if running is None:
@@ -577,19 +602,20 @@ def candidate(day, state, advisories, by_deployment):  # pylint: disable=too-man
             continue
         crit = dep["criticality"]
         for adv_id, e in held_map.items():
-            lo = e["fix_by"] + 1
-            if lo < day:
-                lo = day
-            late = rank_last - lo + 1
-            if late < 0:
-                late = 0
-            rc = crit * factor[adv_id] * (RANK_DAYS + (OVERDUE_FACTOR - 1) * late)
+            # Weight from `first` on: an accepted exposure weighs 0 through its `until`.
+            first = day
+            acc = e.get("accepted_until")
+            if acc is not None and acc >= day:
+                first = acc + 1
+            base = crit * factor[adv_id]
+            rc = _span(base, e["fix_by"], first, rank_last)
+            tv = _span(base, e["fix_by"], first, target_last)
             key = (dep_id, e.get("ecosystem") or PLAIN, e["package"])
             group = pairs.get(key)
             if group is None:
-                pairs[key] = [(adv_id, lo, rc)]
+                pairs[key] = [(adv_id, tv, rc)]
             else:
-                group.append((adv_id, lo, rc))
+                group.append((adv_id, tv, rc))
 
     open_cache: dict = {}
     sums_cache: dict = {}
@@ -650,6 +676,11 @@ def candidate(day, state, advisories, by_deployment):  # pylint: disable=too-man
         if running is None:
             return None
         _, _, bits, masks, _ = index.package(pk)
+        if RECENT_DAYS:
+            got = state.planned.get(dep_id, {}).get(pk)
+            if got is not None and day - got[0] <= RECENT_DAYS and \
+                    _v(pk[0], got[1]) > _v(pk[0], running):
+                return None      # planned lately: failed, or done and its scan is late
         d = state.dep(dep_id)
         bound = d.touched(pk)
         start = index.start(pk, running)
@@ -675,17 +706,13 @@ def candidate(day, state, advisories, by_deployment):  # pylint: disable=too-man
             union |= masks[i]
         plain_r = 0
         varied = []
-        for adv_id, lo, rc in held:
+        for adv_id, tv, rc in held:
             bit = bits[adv_id]
             if not bit & union:
                 plain_r += rc
                 continue
-            late = target_last - lo + 1
-            if late < 0:
-                late = 0
             ot, orr = open_cache.get((crit, adv_id)) or opening(crit, adv_id)
-            varied.append((bit, crit * factor[adv_id]
-                           * (TARGET_DAYS + (OVERDUE_FACTOR - 1) * late), rc, ot, orr))
+            varied.append((bit, tv, rc, ot, orr))
         open_any = len(varied) < len(held)
         opts = {}
         for i in cands:
@@ -940,6 +967,7 @@ def _free_ride(state):
     for pk, got in state.shared.items():
         _, _, _, masks, live = index.package(pk)
         clean[pk] = sorted((i for i in got if not masks[i] & live), reverse=True)
+    moved: dict = {}
     for dep_id, dep in state.win.items():
         for pk, running in dep["packages"].items():
             got = clean.get(pk)
@@ -948,8 +976,11 @@ def _free_ride(state):
             d = state.dep(dep_id)
             if pk in d.ups or index.start(pk, running) > got[0]:
                 continue
+            if MOVE_CAP and moved.get(pk, 0) >= MOVE_CAP:
+                continue
             if not d.touched(pk) or d.broken({pk: got[0]}) is None:
                 state.add(dep_id, {pk: got[0]})
+                moved[pk] = moved.get(pk, 0) + 1
 
 
 def _spare(day, state):  # pylint: disable=too-many-locals
@@ -984,6 +1015,10 @@ def _spare(day, state):  # pylint: disable=too-many-locals
     for slot, (_, who) in sorted(groups.items(), key=lambda kv: (-kv[1][0], kv[0][0] or "", kv[0][1])):
         pk = slot[1]
         newest = clean[pk][0]
+        n = 0
         for dep_id, _ in who:
+            if MOVE_CAP and n >= MOVE_CAP:
+                break
             if pk not in state.dep(dep_id).ups and state.allows(dep_id, {pk: newest}):
                 state.add(dep_id, {pk: newest})
+                n += 1
