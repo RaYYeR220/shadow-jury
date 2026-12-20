@@ -1,0 +1,198 @@
+"""Sealed jury suite, stage 1 (Exposure). Black-box: HTTP only.
+
+Base address: environment EXPOSURE_BASE (default http://127.0.0.1:18401).
+Every test is named after the specification section and rule it checks.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+import uuid
+
+import httpx
+import pytest
+
+BASE = os.environ.get("EXPOSURE_BASE", "http://127.0.0.1:18401").rstrip("/")
+TIMEOUT = float(os.environ.get("EXPOSURE_TIMEOUT", "15"))
+# In-network gate runs set EXPOSURE_TIMING=1: every response is then held to §2's per-request limit.
+TIMING = os.environ.get("EXPOSURE_TIMING") == "1"
+
+FEED = "tok-feed-0001"
+SCAN = "tok-scan-0001"
+OPS = "tok-ops-0001"
+T1 = "tok-team-t1"
+T2 = "tok-team-t2"
+
+MUTATING = True
+
+
+def new_key() -> str:
+    return "k-" + uuid.uuid4().hex
+
+
+class Resp:
+    def __init__(self, r: httpx.Response):
+        self.status = r.status_code
+        self.text = r.text
+        self.headers = r.headers
+        try:
+            self.json = r.json() if r.content else None
+        except ValueError:
+            self.json = None
+
+    @property
+    def code(self):
+        try:
+            return self.json["error"]["code"]
+        except Exception:
+            return None
+
+    def __repr__(self):
+        return f"<{self.status} {self.text[:300]}>"
+
+
+class Api:
+    def __init__(self, base: str = BASE):
+        self.base = base
+        self.c = httpx.Client(base_url=base, timeout=TIMEOUT)
+
+    def close(self):
+        self.c.close()
+
+    def call(self, method, path, token=None, body=None, key=None, raw=None, headers=None, params=None):
+        """key=None -> a fresh Idempotency-Key on POST; key=False -> no header; else the given key."""
+        h = {}
+        if token is not None:
+            h["Authorization"] = f"Bearer {token}"
+        if method == "POST" and not path.startswith("/_test/"):
+            if key is None:
+                h["Idempotency-Key"] = new_key()
+            elif key is not False:
+                h["Idempotency-Key"] = key
+        if headers:
+            h.update(headers)
+        content = None
+        if raw is not None:
+            content = raw if isinstance(raw, (bytes, str)) else json.dumps(raw)
+            h.setdefault("Content-Type", "application/json")
+        elif body is not None:
+            content = json.dumps(body)
+            h["Content-Type"] = "application/json"
+        t0 = time.monotonic()
+        r = self.c.request(method, path, content=content, headers=h, params=params)
+        took = time.monotonic() - t0
+        if TIMING:
+            # §2: per-request timeout 1 s (10 s for POST /_test/reset and POST /_test/import)
+            limit = 10.0 if (method == "POST" and path in ("/_test/reset", "/_test/import")) else 1.0
+            assert took <= limit, f"§2 per-request timeout: {method} {path} took {took:.2f}s > {limit}s"
+        resp = Resp(r)
+        # §4: an error is {"error": {"code", "message"}} with its status; a success never is one
+        if resp.status >= 400:
+            ok = isinstance(resp.json, dict) and isinstance(resp.json.get("error"), dict) and \
+                isinstance(resp.json["error"].get("code"), str) and isinstance(resp.json["error"].get("message"), str)
+            assert ok, f"§4 error envelope missing on {resp.status} for {method} {path}: {resp!r}"
+        elif 200 <= resp.status < 300 and isinstance(resp.json, dict):
+            assert "error" not in resp.json, f"§4 a {resp.status} answer carries an error: {method} {path}: {resp!r}"
+        return resp
+
+    def get(self, path, token=None, **kw):
+        return self.call("GET", path, token=token, **kw)
+
+    def post(self, path, body=None, token=None, **kw):
+        return self.call("POST", path, token=token, body=body, **kw)
+
+    # --- domain helpers -------------------------------------------------------------
+    def reset(self, doc):
+        r = self.post("/_test/reset", doc)
+        assert r.status == 204, r
+        return r
+
+    def release(self, package, version, day=0, token=FEED, **kw):
+        return self.post("/releases", {"package": package, "version": version, "day": day}, token=token, **kw)
+
+    def advisory(self, aid, package, ranges, severity=50, likelihood=100, day=0, token=FEED, **kw):
+        return self.post("/advisories", {"advisory_id": aid, "package": package, "ranges": ranges,
+                                         "severity": severity, "likelihood": likelihood, "day": day},
+                         token=token, **kw)
+
+    def exploited(self, aid, day, token=FEED, **kw):
+        return self.post(f"/advisories/{aid}/exploited", {"day": day}, token=token, **kw)
+
+    def scan(self, dep, packages, day, token=SCAN, **kw):
+        pk = [{"package": p, "version": v} for p, v in packages] if packages and isinstance(packages[0], tuple) \
+            else packages
+        return self.post(f"/deployments/{dep}/scans", {"day": day, "packages": pk}, token=token, **kw)
+
+    def change(self, dep, day, token=OPS, **fields):
+        key = fields.pop("key", None)
+        body = {"day": day, **fields}
+        return self.post(f"/deployments/{dep}/changes", body, token=token, key=key)
+
+    def plan(self, day, slots, token=OPS, **kw):
+        return self.post("/plans", {"day": day, "slots": slots}, token=token, **kw)
+
+    def deployment(self, dep, token=OPS):
+        return self.get(f"/deployments/{dep}", token=token)
+
+    def exposures(self, token=OPS, **params):
+        return self.get("/exposures", token=token, params=params or None)
+
+    def all_exposures(self, token=OPS, deployment_id=None, limit=500):
+        out, after, promised = [], None, False
+        for _ in range(10000):
+            p = {"limit": limit}
+            if deployment_id:
+                p["deployment_id"] = deployment_id
+            if after:
+                p["after"] = after
+            r = self.exposures(token=token, **p)
+            assert r.status == 200, r
+            items = r.json["exposures"]
+            assert isinstance(r.json["has_more"], bool), r
+            assert len(items) <= limit, f"page of {len(items)} exceeds limit {limit}"
+            # §9: has_more says the list continues after this page
+            assert not (promised and not items), "has_more was true but no exposure followed"
+            out.extend(items)
+            if not r.json["has_more"]:
+                return out
+            assert items, "has_more true with an empty page"
+            promised = True
+            after = f"{items[-1]['deployment_id']}/{items[-1]['advisory_id']}"
+        raise AssertionError("pagination did not end")
+
+    def summary(self, token=OPS):
+        return self.get("/summary", token=token)
+
+
+def std_doc(extra_deployments=(), extra_teams=()):
+    return {
+        "teams": [{"team_id": "t1", "token": T1}, {"team_id": "t2", "token": T2}, *extra_teams],
+        "deployments": [
+            {"deployment_id": "d1", "team_id": "t1", "criticality": 3, "windows": [0, 3]},
+            {"deployment_id": "d2", "team_id": "t1", "criticality": 1, "windows": [1]},
+            {"deployment_id": "d3", "team_id": "t2", "criticality": 5, "windows": [0, 1, 2, 3, 4, 5, 6]},
+            *extra_deployments,
+        ],
+        "feed_token": FEED, "scanner_token": SCAN, "ops_token": OPS,
+    }
+
+
+def err(r, status, code):
+    assert r.status == status, f"expected {status} {code}, got {r!r}"
+    assert isinstance(r.json, dict) and isinstance(r.json.get("error"), dict), f"error envelope missing: {r!r}"
+    assert r.json["error"].get("code") == code, f"expected code {code}, got {r!r}"
+    assert isinstance(r.json["error"].get("message"), str), f"error.message must be a string: {r!r}"
+
+
+@pytest.fixture(scope="session")
+def api():
+    a = Api()
+    yield a
+    a.close()
+
+
+@pytest.fixture
+def fleet(api):
+    api.reset(std_doc())
+    return api
