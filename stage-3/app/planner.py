@@ -64,6 +64,9 @@ GAP_POWER = 0.2
 GROUP_VALUE = True       # a shared slot is worth the sum over the deployments it moves
 PREF = "target"          # which version a deployment prefers: "target" or "rank"
 FREE_RIDE = True         # also move unexposed deployments to a chosen clean version
+SETS = True              # the greedy also weighs sets of upgrades rule 3 needs together
+SET_TRIES = 2            # blocked versions per deployment and package tried as a set
+SEARCH_LIMIT = 400       # sets visited per such search (the reference's search is exact)
 
 _ORDER = None
 
@@ -309,6 +312,20 @@ class _Dep:
                         return True
         return False
 
+    def alone(self, pk, i):
+        """Whether rule 3's requirements allow moving `pk` to release i with no other upgrade
+        of this deployment (the same answer as `broken({pk: i}, {}) is None`)."""
+        k = self.index.package(pk)[1][i]
+        for h, lo, hi, _ in self.holders().get(pk, ()):
+            if h != pk and ((lo is not None and k < lo) or (hi is not None and k >= hi)):
+                return False
+        rkey = self.rkey
+        for dep, lo, hi in self.reqs.needs(pk, k):
+            kd = k if dep == pk else rkey(dep)
+            if kd is None or (lo is not None and kd < lo) or (hi is not None and kd >= hi):
+                return False
+        return True
+
     def broken(self, extra, ups=None):
         """The first requirement of or on a moved package that fails once the plan's upgrades
         of this deployment (or `ups`) and `extra` are carried out together, as (holder,
@@ -410,7 +427,7 @@ class _Plan:
                 return i
         return None
 
-    def search(self, dep_id, pk, targets):
+    def search(self, dep_id, pk, targets, limit=None):
         """A set of upgrades of `dep_id` with the fewest upgrades that moves `pk` to one of
         `targets` and that rule 3 lets join the plan together, or None. Breadth first: a
         requirement left broken is mended by moving the required package into its range or
@@ -430,6 +447,8 @@ class _Plan:
             if mark in seen:
                 continue
             seen.add(mark)
+            if limit is not None and len(seen) > limit:
+                return None
             if self.used + self.cost(ch) > self.slots:
                 continue
             problem = d.broken(ch)
@@ -623,6 +642,7 @@ def candidate(day, state, advisories, by_deployment):  # pylint: disable=too-man
     # pair removes more than the sum of its exposures' rank values, so that sum bounds what
     # the pair adds to any slot, and a package's sum bounds each of its shared slots.
     options: dict = {}       # pair -> {release index: (pref, value)}
+    pending: list = []       # pairs evaluated with closing versions rule 3 blocks alone
 
     def evaluate(dep_id, pk, held):
         dep = win[dep_id]
@@ -634,7 +654,15 @@ def candidate(day, state, advisories, by_deployment):  # pylint: disable=too-man
         bound = d.touched(pk)
         start = index.start(pk, running)
         if bound:
-            cands = [i for i in range(start, len(masks)) if d.broken({pk: i}, {}) is None]
+            every = 0
+            for adv_id, _, _ in held:
+                every |= bits[adv_id]
+            cands, blocked = [], []
+            for i in range(start, len(masks)):
+                if masks[i] & every != every:
+                    (cands if d.alone(pk, i) else blocked).append(i)
+            if blocked and SETS:
+                pending.append((dep_id, pk, blocked))
         else:
             front = index.frontier(pk)
             cands = front[bisect.bisect_left(front, start):]
@@ -679,6 +707,52 @@ def candidate(day, state, advisories, by_deployment):  # pylint: disable=too-man
             return None
         options[(dep_id, pk)] = opts
         return opts
+
+    def worth(dep_id, pk, i):
+        """The value (as for an option) of moving `pk` on `dep_id` to release i."""
+        crit = win[dep_id]["criticality"]
+        _, _, bits, masks, _ = index.package(pk)
+        m = masks[i]
+        rval = -opened(pk, crit, i)[1]
+        for adv_id, _, rc in pairs.get((dep_id, pk[0], pk[1]), ()):
+            if m & bits[adv_id]:
+                rval += opening(crit, adv_id)[1]
+            else:
+                rval += rc
+        return rval * gaps[dep_id]
+
+    def set_gain(dep_id, changes):
+        """What a set adds per slot it takes now, or None when it may not join the plan."""
+        d = state.dep(dep_id)
+        for m in changes:
+            if m in d.ups:
+                return None
+        c = state.cost(changes)
+        if state.used + c > state.slots or d.broken(changes) is not None:
+            return None
+        value = 0
+        for m, j in changes.items():
+            value += worth(dep_id, m, j)
+        if value <= 0:
+            return None
+        return value / c if c else value * 1e9
+
+    def sets_for(dep_id, pk, blocked):
+        """Heap entries for the best sets that move `pk` to a closing version rule 3 blocks
+        alone, when such a version is worth more than every version allowed alone."""
+        opts = options.get((dep_id, pk), {})
+        best = max((o[1] for o in opts.values()), default=0)
+        tries = sorted(((worth(dep_id, pk, i), i) for i in blocked), reverse=True)[:SET_TRIES]
+        out = []
+        for value, i in tries:
+            if value <= best:
+                break
+            found = state.search(dep_id, pk, [i], limit=SEARCH_LIMIT)
+            if found:
+                g = set_gain(dep_id, found)
+                if g:
+                    out.append((-g, (dep_id, pk, -3 - i), 3, (dep_id, pk, found)))
+        return out
 
     members: dict = {}       # slot -> [(pair, release index, pref, value)]; a slot is
                              # (deployment or None, package, release index or None)
@@ -757,12 +831,37 @@ def candidate(day, state, advisories, by_deployment):  # pylint: disable=too-man
             return [slot]
         return []
 
+    locked = (float("inf"),)
     while state.used < state.slots and heap:
-        _, _, kind, payload = heapq.heappop(heap)
-        if kind:
+        _, tied, kind, payload = heapq.heappop(heap)
+        if kind in (1, 2):
             made = open_package(payload) if kind == 1 else open_pair(*payload)
             for slot in made:
                 heapq.heappush(heap, (-gain(slot), tie(slot), 0, slot))
+            for dep_id, pk, blocked in pending:
+                for entry in sets_for(dep_id, pk, blocked):
+                    heapq.heappush(heap, entry)
+            pending.clear()
+            continue
+        if kind == 3:            # a set of upgrades of one deployment, taken together
+            dep_id, pk, changes = payload
+            g = set_gain(dep_id, changes)
+            if g is None:
+                continue
+            if heap and g < -heap[0][0]:
+                heapq.heappush(heap, (-g, tied, 3, payload))
+                continue
+            state.used += state.cost(changes)
+            d = state.dep(dep_id)
+            d.stamp += 1
+            for m, j in changes.items():
+                d.ups[m] = j
+                cur[(dep_id, m)] = (locked, worth(dep_id, m, j), j)
+                if m[0] != PLAIN and j not in chosen.get(m, ()):
+                    chosen.setdefault(m, set()).add(j)
+                    if (None, m, j) in members:      # now a free slot for the others
+                        heapq.heappush(heap, (-gain((None, m, j)), tie((None, m, j)), 0,
+                                              (None, m, j)))
             continue
         slot = payload
         g = gain(slot)
@@ -771,7 +870,8 @@ def candidate(day, state, advisories, by_deployment):  # pylint: disable=too-man
             continue
         if g <= 0:
             break
-        state.used += 1
+        if slot[2] is None or slot[2] not in chosen.get(slot[1], ()):
+            state.used += 1
         if slot[2] is not None:
             chosen.setdefault(slot[1], set()).add(slot[2])
         for pair, i, pref, val in members[slot]:

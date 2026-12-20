@@ -184,11 +184,15 @@ class Fake:
 PRODUCT_ORDER = False     # --product-order: the planner uses app.versions.key, not the instrument
 
 
-def product(policy, module="app.planner"):
+def product(policy, module="app.planner", flags=None):
     planner = importlib.import_module(module)
     planner.set_order(None if PRODUCT_ORDER else order)
+    defaults = {k: getattr(planner, k) for k in (flags or {})}
 
     def decide(day, slots, fake):
+        for k, v in defaults.items():           # each arm's flags, set for its own plans
+            setattr(planner, k, flags[k] in ("1", "True", "true") if isinstance(v, bool)
+                    else type(v)(flags[k]))
         return planner.make_plan(day, slots, policy=policy, deployments=fake.deployments,
                                  releases=fake.releases(), advisories=fake.advisories,
                                  open_exposures=fake.open, frozen=fake.frozen(day),
@@ -220,12 +224,15 @@ def seeds(text):
 
 
 def arms(names):
-    """`name` or `name=module:policy` (module defaults to app.planner, policy to name)."""
+    """`name` or `name=module:policy[:FLAG=value,...]` (module defaults to app.planner,
+    policy to name; flags are module constants set for that arm's plans)."""
     out = []
     for n in names:
         label, _, spec = n.partition("=")
-        module, _, pol = (spec or "app.planner").partition(":")
-        out.append((label, module or "app.planner", pol or label))
+        module, _, rest = (spec or "app.planner").partition(":")
+        pol, _, flagtext = rest.partition(":")
+        flags = dict(f.split("=") for f in flagtext.split(",") if f)
+        out.append((label, module or "app.planner", pol or label, flags))
     return out
 
 
@@ -240,14 +247,14 @@ def main():
     global PRODUCT_ORDER  # pylint: disable=global-statement
     PRODUCT_ORDER = a.product_order
     plan = arms(a.policies)
-    results = {label: {} for label, _, _ in plan}
+    results = {label: {} for label, _, _, _ in plan}
     size = FAMILIES[a.family]
     for seed in seeds(a.seeds):
         q = world_3.make_quarter(seed, **size)
         text = json.dumps(q)
         line = [f"seed {seed:5}"]
-        for label, module, pol in plan:
-            fake = Fake(product(pol, module))
+        for label, module, pol, flags in plan:
+            fake = Fake(product(pol, module, flags))
             started = time.perf_counter()
             w = world_3.World(json.loads(text), fake)
             broken = None
@@ -262,10 +269,10 @@ def main():
                 print("   ", label, broken, flush=True)
         base = results[plan[0][0]][seed][0]
         line.append(" | gains " + " ".join(
-            f"{n}:{100*(base-results[n][seed][0])/max(base, 1):.1f}" for n, _, _ in plan[1:]))
+            f"{n}:{100*(base-results[n][seed][0])/max(base, 1):.1f}" for n, _, _, _ in plan[1:]))
         print("  ".join(line), flush=True)
     base = plan[0][0]
-    for name, _, _ in plan[1:]:
+    for name, _, _, _ in plan[1:]:
         scores = [0 if results[name][s][2] else
                   max(0, min(1, (results[base][s][0] - results[name][s][0]) / max(results[base][s][0], 1)))
                   for s in results[base]]
@@ -273,7 +280,7 @@ def main():
     if a.out:
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        for name, _, _ in plan[1:]:
+        for name, _, _, _ in plan[1:]:
             with open(out / f"{name}-{a.family}.jsonl", "a", encoding="utf-8", newline="\n") as fh:
                 for s in results[base]:
                     fh.write(json.dumps({"scenario": f"{a.family}-{s}", "group": a.family,
