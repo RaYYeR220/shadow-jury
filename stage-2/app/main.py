@@ -6,6 +6,7 @@ import logging
 import os
 
 from .journal import Journal
+from .jsonio import response
 from .planning import load_planner, policy_from_env
 from .service import Page, Service
 
@@ -72,7 +73,7 @@ class App:
             elif isinstance(payload, bytes):        # already JSON (export)
                 data = payload
             else:
-                data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+                data = response(payload)
         except Exception:  # pylint: disable=broad-exception-caught
             log.exception("%s %s failed", scope["method"], scope["path"])
             status, data, response_headers = 500, INTERNAL, JSON_HEADERS
