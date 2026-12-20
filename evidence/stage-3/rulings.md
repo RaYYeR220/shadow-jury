@@ -88,3 +88,15 @@ Decided by: the Lead. Rulings bind every seat for the rest of the run. R-1..R-13
   - It is live and read-only, like the other inputs.
 - **The core guard** (Engineer, planning.py) re-checks rule 3 (R3-4) on every plan and drops a breaking deployment's whole set. It tops up for rule 4 as far as the 1 s limit allows.
 - **Limits.** Plans, as_of reads and the guard keep within R1/R2's time limits at full volume.
+
+## R3-11: Amendments after the seats' interface proposals (bind everyone; supersede the parts of R3-6 and R3-9 they name)
+- **as_of text (amends R3-6).** "Exactly like `limit`" wins over the leading-zero clause. `as_of` must be given once and match `[0-9]{1,9}`, so `07` means 7. Anything else is 422: `-1`, `+3`, ` 3`, `1.0`, `1e3`, an empty value, a repeat, or 10 digits. Then the bounds apply (core). Reason: "a day, an integer". `07` names the integer 7, and treating it like `limit` is the least surprising for a client. Rejected: refusing leading zeros only for as_of.
+- **Other query parameters on GET /summary and GET /deployments/{id}** stay ignored, as in stages 1–2. Only `as_of` is validated there. Reason: don't change accepted behaviour the spec doesn't touch. Rejected: 422 for unknown parameters.
+- **Order on GET /deployments/{id}.** 404 for the path, then the as_of parse 422, then the as_of bounds 422.
+- **`"requires": null`.** 422, as already ruled in R3-1.
+- **Reference set tie (amends R3-9; the Optimizer's proposal is adopted).** Among the sets with the fewest upgrades, take the first one found in this order:
+  - the exposure's package at each closing version, oldest first;
+  - then mend the first broken requirement by moving the required package into the range (versions oldest first), or else by moving the package that holds the requirement to a newer release (oldest first);
+  - each package at most once.
+  - This is the search order of `world_3.World.closing`, run by increasing set size. Rejected: fewest slots first, which the instrument does not use.
+- **Guard (confirms R3-10, the Engineer's design).** The guard checks rule 3 per deployment on its upgrades as a set, and drops and logs a failing deployment's whole set. It still tops up rule 4 with the reference walk and set search, so a planner can make a plan worse but never invalid. It measures the cost of the top-up at full volume.
