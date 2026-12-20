@@ -698,3 +698,21 @@ def test_a_withdrawn_advisory_covers_nothing(policy):
     rows = [e for e in exposures_of(deployments, advisories) if e["advisory_id"] == "A"]
     assert ups(plan(policy, 0, 1, deployments, releases, advisories, rows)) == [
         ("d1", "libz", "2.0.0")]
+
+
+def test_candidate_does_not_spend_a_slot_again_on_a_recent_upgrade_not_yet_seen():
+    """d1's libz went on yesterday's plan and its scan has not come: the upgrade failed or its
+    scan is late, so the one slot goes to d2 (R4-12 `planned`). The reference ignores it."""
+    deployments = deps(d1=(5, [0, 6], {"libz": "1.0.0"}), d2=(1, [0, 6], {"libz": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "1.1.0"])
+    advisories = {"A": adv("libz", [rng(None, "1.1.0")])}
+    planned = {"d1": {("plain", "libz"): (6, "1.1.0")}}
+    rows = exposures_of(deployments, advisories)
+    kw = dict(deployments=deployments, releases=releases, advisories=advisories,
+              exposures=rows, planned=planned)
+    assert ups(make_plan(7, 1, policy="candidate", **kw)) == [("d2", "libz", "1.1.0")]
+    assert ups(make_plan(7, 1, policy="reference", **kw)) == [("d1", "libz", "1.1.0")]
+    # planned long ago, or not seen at all: d1 again
+    old = {"d1": {("plain", "libz"): (7 - planner.RECENT_DAYS - 1, "1.1.0")}}
+    assert ups(make_plan(7, 1, policy="candidate", **{**kw, "planned": old})) == [
+        ("d1", "libz", "1.1.0")]

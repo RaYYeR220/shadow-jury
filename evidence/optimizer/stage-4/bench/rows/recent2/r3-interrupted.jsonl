@@ -1,0 +1,2 @@
+{"scenario": "interrupted-831", "group": "interrupted", "control": 475790109, "candidate": 231885174, "broken": null, "slowest_s": 0.10936379991471767}
+{"scenario": "interrupted-832", "group": "interrupted", "control": 392399698, "candidate": 168953487, "broken": null, "slowest_s": 0.1184612000361085}

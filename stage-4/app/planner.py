@@ -67,7 +67,7 @@ FREE_RIDE = True         # also move unexposed deployments to a chosen clean ver
 SETS = True              # the greedy also weighs sets of upgrades rule 3 needs together
 SET_TRIES = 2            # blocked versions per deployment and package tried as a set
 MOVE_CAP = 0             # most deployments a free ride or spare slot moves per version (0: all)
-RECENT_DAYS = 0          # skip a pair planned this many days ago and not yet seen moved
+RECENT_DAYS = 3          # skip a pair planned this many days ago and not yet seen moved
 SEARCH_LIMIT = 400       # sets visited per such search (the reference's search is exact)
 
 _ORDER = None
