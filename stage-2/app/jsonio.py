@@ -48,6 +48,15 @@ def encode(value: Any) -> bytes:
                           ensure_ascii=False).encode("utf-8")
 
 
+def response(value: Any) -> bytes:
+    """`value` as a response body: compact UTF-8 JSON, keys in the order given. orjson for
+    speed; the standard library for integers beyond 64 bits."""
+    try:
+        return orjson.dumps(value)
+    except TypeError:
+        return json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
 def decoders() -> tuple:
     """Fast then exact JSON decoders: orjson reads an integer beyond 64 bits as a float, so a
     caller that finds a decoded value inconsistent tries the standard library next."""

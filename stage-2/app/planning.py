@@ -180,33 +180,27 @@ def warm_caches(state: State) -> None:
             key(ecosystem, text)
 
 
-def closers(state: State, deployment_id: str, advisory_id: str) -> list[Any]:
-    """The keys of the released, not yanked versions newer than the one the deployment runs
-    that close the exposure (lie outside every range of the advisory), oldest first."""
-    advisory = state.advisories[advisory_id]
-    package = (advisory["ecosystem"], advisory["package"])
-    rows = state.releases.get(package, [])
-    floor = key(package[0], state.deployments[deployment_id]["packages"][package])
-    yanked, bounds = state.yanked[package], state.bounds[advisory_id]
-    at = bisect.bisect_right(rows, (floor, "\uffff"))
-    return [k for k, _, _ in rows[at:] if k not in yanked and not inside(k, bounds)]
+class Closers:  # pylint: disable=too-few-public-methods
+    """The keys of the released, not yanked versions newer than a running one that close an
+    exposure (lie outside every range of its advisory), oldest first. Remembered per advisory
+    and running version for one plan: many deployments run the same version."""
 
+    def __init__(self, state: State):
+        self.state = state
+        self.known: dict[tuple[str, str], list] = {}
 
-def closable(state: State, deployment_id: str, advisory_id: str) -> bool:
-    """Whether a newer released, not yanked version closes the exposure. Searched newest
-    first: the newest release is usually past every range, so this answers in a step or two."""
-    advisory = state.advisories[advisory_id]
-    package = (advisory["ecosystem"], advisory["package"])
-    rows = state.releases.get(package, [])
-    floor = key(package[0], state.deployments[deployment_id]["packages"][package])
-    yanked, bounds = state.yanked[package], state.bounds[advisory_id]
-    for at in range(len(rows) - 1, -1, -1):
-        k = rows[at][0]
-        if k <= floor:
-            return False
-        if k not in yanked and not inside(k, bounds):
-            return True
-    return False
+    def of(self, advisory_id: str, running: str) -> list:
+        found = self.known.get((advisory_id, running))
+        if found is None:
+            state = self.state
+            advisory = state.advisories[advisory_id]
+            package = (advisory["ecosystem"], advisory["package"])
+            rows = state.releases.get(package, [])
+            yanked, bounds = state.yanked[package], state.bounds[advisory_id]
+            at = bisect.bisect_right(rows, (key(package[0], running), "\uffff"))
+            found = self.known[(advisory_id, running)] = [
+                k for k, _, _ in rows[at:] if k not in yanked and not inside(k, bounds)]
+        return found
 
 
 def _top_up(plan: Plan) -> None:
@@ -216,26 +210,36 @@ def _top_up(plan: Plan) -> None:
     over an exposure no such release closes and go on to the end. Once every slot is taken,
     only releases that join a shared slot already in the plan fit, so only exposures of those
     packages are looked at."""
-    state = plan.state
-    if plan.slots.used >= plan.slots.limit:
-        packages = {(e, p) for e, p, _ in plan.slots.shared}
-        if not packages:
-            return
+    state, slots = plan.state, plan.slots
+    full = slots.used >= slots.limit
+    if full:
+        packages = {(e, p) for e, p, _ in slots.shared}
         pairs = [(d, a) for package in packages for a in state.by_package.get(package, ())
                  for d in state.running.get(package, ()) if a in state.open[d]]
     else:
         pairs = [(d, a) for d in state.deployment_order for a in state.open[d]]
+    open_to: dict[str, bool] = {}
+    closers = Closers(state)
     candidates = []
     for d, a in pairs:
+        allowed = open_to.get(d)
+        if allowed is None:
+            allowed = open_to[d] = plan.open_to(d)
+        if not allowed:
+            continue
         e = state.open[d][a]
         package = (e["ecosystem"], e["package"])
-        if (d, package) in plan.used or not plan.open_to(d) or not closable(state, d, a):
-            continue
-        candidates.append((-state.exposure_weight(d, a, plan.day), d, a, package))
-    for _, d, a, package in sorted(candidates):
         if (d, package) in plan.used:
             continue
-        for target in closers(state, d, a):
-            if plan.slots.fits(package[0], package[1], target):
+        targets = closers.of(a, e["version"])
+        if full:
+            targets = [k for k in targets if (package[0], package[1], k) in slots.shared]
+        if targets:
+            candidates.append((-state.exposure_weight(d, a, plan.day), d, a, package, targets))
+    for _, d, _, package, targets in sorted(candidates, key=lambda c: c[:3]):
+        if (d, package) in plan.used:
+            continue
+        for target in targets:
+            if slots.fits(package[0], package[1], target):
                 plan.add(d, package, target)
                 break
