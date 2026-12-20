@@ -26,3 +26,4 @@ No product commits before the stage-3 [SEAL] is on main.
 - WI-18 merged 79d18ba; WI-21 code 0492e94; WI-19 54a4cee and WI-20 9a3536c merged at 7d5389f.
 - Awaiting: Engineer part 2 plus the full tests on 7d5389f; Optimizer [EVIDENCE] for WI-20; Designer netcheck/walk/probe3 on 7d5389f. Lead image build lead-exposure3:7d5389f is queued on the heavy lock. Then CANDIDATE 1.
 - CANDIDATE 1 = merge of evidence 80ee945 on product 2cfe965 (Designer WI-21 PASS: contract 1678/1678, walk 469/469, probe3 0 problems).
+- Optimizer 40d514e (faster rule-3 check in planner.py + bake-off: sets 59.59 mean, 18/18 wins) HELD while C1 is in the gate. Merge with any rework if C1 fails; otherwise carry it to stage 4. Evidence-only part requested separately.
