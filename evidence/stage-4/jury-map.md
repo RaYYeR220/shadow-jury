@@ -37,7 +37,16 @@ tests the stage-4 record fields must be present and null (no amendment, withdraw
 | "After such an import, a scan dated before the highest `day` the document records is `409 stale_time`, and `known` must also be at least that day" | test_upgrade_import_stage3_export |
 | §13 state transfer with stage-4 state | test_timeline_survives_export_and_import |
 
-Not yet covered in v1 (planned for v2): "Rule 4 does not count an exposure accepted on the plan's day"
-(model-based plan checks), restarts with stage-4 state, stage-4 data at full volume, objective (world_4).
-"A team may fail to carry out an upgrade of a plan" is not observable through the API alone; the objective's
-simulator covers it.
+## Added in v2
+
+| Quote | Tests |
+|---|---|
+| "Rule 4 does not count an exposure accepted on the plan's day." | test_plan_rule4_does_not_count_an_accepted_exposure, test_plan_may_leave_only_accepted_exposures_open, test_plan_counts_an_exposure_whose_acceptance_ended |
+| rules 3/4 with amended, withdrawn advisories and late scans ("An open exposure is one that holds now") | test_plan_after_amendment_and_withdrawal_uses_current_advisories, test_plan_uses_what_runs_now_after_a_late_scan |
+| §2 "every response the service has sent stays true after it" with stage-4 state; §12 repeats of amendments, withdrawals, flags with `since`, late scans and acceptances after a kill | restart4.py (gate step `restart4`) |
+| §2 limits with stage-4 requests at full volume: `known` reads on every page, 50 late scans in flight, 100 acceptances, 20 amendments, 3 withdrawals; answers after a kill at full volume | limits4.py (gate step `limits4`) |
+| stage-3 faultproxy survivors (partial record checks) | test_release_records_are_whole, test_via_records_are_whole |
+
+"A team may fail to carry out an upgrade of a plan" is not observable through the API alone; the sealed
+world_4 quarters (every profile, including `interrupted`, one at the largest size) cover it in the objective.
+"A starting policy" is the control arm (`PLANNER=reference`).

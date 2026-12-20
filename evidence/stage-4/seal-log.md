@@ -14,3 +14,11 @@
     `test_late_requests_other_than_scans_keep_stale_time`.
   - `test_s4_contract.py::test_s4_order_stale_time_before_state` expects the same for a scan 1 day lower.
     Replaced by `test_late_scan_order_stale_time_before_state`.
+
+## v2
+
+Additions only; no sealed test changed or removed.
+- Plans with accepted exposures, amended or withdrawn advisories, and late scans (5 tests).
+- Whole release and exposure records (2 tests; closes the stage-3 faultproxy survivors).
+- `restart4.py`: stage-4 state and repeats across a kill. `limits4.py`: stage-4 requests at full volume and
+  across a kill there. `run_gate.py` runs both as suite steps `restart4` and `limits4`.
