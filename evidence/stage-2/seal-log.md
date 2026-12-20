@@ -32,3 +32,13 @@ by `factory/tools/seal.py make`.
 - `gate.json` v1: R-13 integrity, the stage-2 and stage-1 builds, the sealed suite, the stage-1 regression
   (suite v7 against the candidate's `stage-1/`), the UI walk, the objective, and the external check
   `--stage 2`. carry_commit is 87f47a6.
+
+## v3 (2026-12-20)
+- Full volume at stage 2: `limits_check.py` now spreads the 100 packages over the four ecosystems, 25 each,
+  with 30 releases each in that ecosystem's grammar: pre-releases, rc, .post, .dev and ~rc texts. Records,
+  scans and plans carry `ecosystem`. The volume, the 50 requests in flight, the 0.5 s plan margin before and
+  after a SIGKILL, and the 1 s and 10 s limits are unchanged. There are 42,297 open exposures at load.
+- `model.py`: comparisons now use one sort key per version, so 180 full-volume plan checks stay fast. The
+  step-by-step comparison is kept beside it. The sort key, the step-by-step comparison and world_2's `order`
+  agree on all 4,145 pairs of the suite's version lists.
+- No sealed test was changed or removed.
