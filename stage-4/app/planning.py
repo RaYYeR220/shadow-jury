@@ -10,8 +10,10 @@ plain upgrade takes its own. A planner can make a plan better or worse, never in
 from __future__ import annotations
 
 import bisect
+import heapq
 import importlib
 import logging
+import math
 import os
 import time
 from typing import Any, Callable
@@ -26,6 +28,7 @@ log = logging.getLogger("exposure.planning")
 POLICIES = ("candidate", "reference")
 ECOSYSTEMS = ("plain", "wren", "heron", "crane")
 SLOW_PLAN = 0.1            # seconds: a plan slower than this is logged with its planner share
+TOP_UP_UNTIL = 0.35        # seconds after a plan starts: no rule-4 search starts later (R3-10)
 
 MakePlan = Callable[..., list]
 Upgrade = tuple[str, str, str, str]          # deployment, ecosystem, package, version text
@@ -53,16 +56,39 @@ def load_planner() -> MakePlan | None:
 
 
 def planner_input(state: State, day: int) -> dict:
-    """The state in the shapes `make_plan` takes (R2-9). The mappings are the live state, not
-    copies: the planner only reads them; rows carry a few more fields than it uses."""
+    """The state in the shapes `make_plan` takes (R2-9, R3-10, R4-12). The mappings are the
+    live state, not copies, except the open-exposure rows: the planner only reads them; rows
+    carry a few more fields than it uses. Stage 4: advisories carry their current ranges,
+    severity, `exploited_day` and `withdrawn_day` (a withdrawn one has no open rows); each
+    open row carries `fix_by` from the severity on the plan's day and `accepted_until` on it;
+    `planned` holds the latest upgrade the plans of the last 14 days placed per deployment and
+    package (it never changes what a deployment runs)."""
     return {
         "deployments": state.deployments,     # packages: {(ecosystem, name): text}
         "releases": state.release_texts,      # {(ecosystem, name): [text] ascending, not yanked}
         "advisories": state.advisories,
-        "open_exposures": state.open,         # {deployment_id: {advisory_id: record}}
+        "open_exposures": {                   # {deployment_id: {advisory_id: row}}
+            d: {a: {**row, "accepted_until": state.accepted_until(d, a, day)}
+                for a, row in held.items()} for d, held in state.open.items()},
         "frozen": state.frozen_on(day),
         "requires": state.requires,           # {(ecosystem, name): {key: [(package, range)]}} R3-10
+        "planned": planned(state, day),
     }
+
+
+PLANNED_DAYS = 14          # R4-12: the plans `planned` looks back over
+
+
+def planned(state: State, day: int) -> dict[str, dict[tuple[str, str], tuple[int, str]]]:
+    """{deployment: {(ecosystem, package): (day, version)}}: the latest upgrade placed by the
+    plans of days `day` - 14 to `day` - 1 (R4-12)."""
+    found: dict[str, dict[tuple[str, str], tuple[int, str]]] = {}
+    for then in range(max(0, day - PLANNED_DAYS), day):
+        plan = state.plans.get(then)
+        if plan is not None:
+            for deployment_id, ecosystem, package, version in plan["upgrades"]:
+                found.setdefault(deployment_id, {})[(ecosystem, package)] = (then, version)
+    return found
 
 
 def make_plan(state: State, day: int, slots: int, planner: MakePlan | None,  # pylint: disable=too-many-arguments,too-many-positional-arguments
@@ -103,8 +129,8 @@ class Plan:
     """A plan being built: its upgrades, what each deployment runs once they are carried out,
     and the slots taken."""
 
-    def __init__(self, state: State, day: int, slots: int):
-        self.state, self.day = state, day
+    def __init__(self, state: State, day: int, slots: int, deadline: float = math.inf):
+        self.state, self.day, self.deadline = state, day, deadline
         self.frozen = state.frozen_on(day)
         self.slots = Slots(slots)
         self.upgrades: list[Upgrade] = []
@@ -157,8 +183,8 @@ class Plan:
     def breaks(self, deployment_id: str, chosen: list[tuple[Package, Any]]) -> tuple | None:
         """The first requirement of or on an upgraded package of the deployment that would not
         hold with `chosen` added (rule 3, stage 3), as (holder, required package, range keys),
-        or None. Only the requirements of moved packages, and those of unmoved packages on
-        moved ones, can break."""
+        or None. The plan's moves on the deployment already pass this check (nothing is added
+        that does not), so only requirements of or on a package in `chosen` can break."""
         state = self.state
         packages = state.deployments[deployment_id]["packages"]
         moves = self.moves.get(deployment_id, {})
@@ -170,10 +196,13 @@ class Plan:
 
         needs, users = state.needs, self.users_on(deployment_id)
         for package in (*moves, *new):
-            version = new.get(package) or moves[package]
+            chosen_now = package in new
+            version = new[package] if chosen_now else moves[package]
             for required, pair in needs_of(needs, package, version):
-                if not holds(required, pair):
+                if (chosen_now or required in new) and not holds(required, pair):
                     return package, required, pair
+            if not chosen_now:
+                continue        # the plan's moves already hold among themselves and with the rest
             for holder in users.get(package, ()):
                 if holder in moves or holder in new:
                     continue
@@ -187,6 +216,7 @@ def _guarded(state: State, day: int, slots: int, planner: MakePlan | None,  # py
              policy: str) -> tuple[list[Upgrade], float]:
     chosen: list = []
     planner_seconds = 0.0
+    deadline = time.perf_counter() + TOP_UP_UNTIL
     if planner is not None:
         inputs = planner_input(state, day)
         started = time.perf_counter()
@@ -196,7 +226,7 @@ def _guarded(state: State, day: int, slots: int, planner: MakePlan | None,  # py
             log.exception("planner failed on day %s; the guard plans alone", day)
             chosen = []
         planner_seconds = time.perf_counter() - started
-    plan = Plan(state, day, slots)
+    plan = Plan(state, day, slots, deadline)
     _keep(plan, chosen)
     _top_up(plan)
     return plan.upgrades, planner_seconds
@@ -295,13 +325,21 @@ def _top_up(plan: Plan) -> None:
     something. When one adds nothing, add the smallest set of one deployment's upgrades that
     rule 3 allows together and that closes the first exposure some such set closes, then walk
     again. Stop when no set closes any. Once every slot is taken, rule 4 asks nothing more:
-    only single upgrades that join a shared slot are still added."""
-    candidates = _candidates(plan)
-    failed: dict[tuple[str, str], tuple] = {}        # (deployment, advisory) -> see `_walk`
+    only single upgrades that join a shared slot are still added. A plan's answer must stay
+    within the time limit, so no search starts after the plan's deadline (R3-10); in the
+    quarters the instruments play it is never reached."""
+    work = TopUp(plan, _candidates(plan))
+    todo = set(range(len(work.candidates)))
     while True:
-        while _walk(plan, candidates, failed):
-            pass
-        if plan.slots.used >= plan.slots.limit or not _add_set(plan, candidates):
+        while todo:
+            todo = work.walk(todo)
+        if plan.slots.used >= plan.slots.limit:
+            return
+        todo = work.add_set()
+        if todo is None:
+            if time.perf_counter() > plan.deadline:
+                log.warning("day %s: the rule-4 top-up stopped at the time limit with %d of %d "
+                            "slots taken", plan.day, plan.slots.used, plan.slots.limit)
             return
 
 
@@ -314,6 +352,8 @@ def _candidates(plan: Plan) -> list[Candidate]:
                  for d in state.running.get(package, ()) if a in state.open[d]]
     else:
         pairs = [(d, a) for d in state.deployment_order for a in state.open[d]]
+    accepted = state.accepted_on(plan.day)          # rule 4 does not count these (stage 4)
+    pairs = [(d, a) for d, a in pairs if a not in accepted.get(d, ())]
     open_to: dict[str, bool] = {}
     closers = Closers(state)
     found = []
@@ -336,48 +376,95 @@ def _candidates(plan: Plan) -> list[Candidate]:
     return found
 
 
-def _walk(plan: Plan, candidates: list[Candidate], failed: dict) -> bool:
-    """One walk down the list. A candidate that failed is tried again only once what it
-    failed on may have changed: the plan's moves on its deployment (rule 3), or a shared
-    slot that a release which did not fit can now join (slots taken only grow)."""
-    added, slots = False, plan.slots
-    for _, d, a, package, targets in candidates:
-        if plan.moved(d, package):
-            continue
-        moves = len(plan.moves.get(d, ()))
-        before = failed.get((d, a))
-        if before is not None and before[0] == moves and not any(
-                (package[0], package[1], k) in slots.shared for k in before[1]):
-            continue
-        unfit = []
-        for target in targets:
-            if not slots.fits(package[0], package[1], target):
-                unfit.append(target)
-            elif plan.breaks(d, [(package, target)]) is None:
-                plan.add(d, [(package, target)])
-                added = True
-                break
-        else:
-            failed[(d, a)] = (moves, unfit)
-    return added
+class TopUp:
+    """The walks and set searches of one top-up, done incrementally with the result of full
+    walks: an attempt that failed can only succeed once the plan moves another package of its
+    deployment (rule 3, what a set may move) or a release it needs joins a shared slot (slots
+    taken only grow otherwise). Every addition names the candidates it may affect; only they
+    are looked at again, in list order."""
 
+    def __init__(self, plan: Plan, candidates: list[Candidate]):
+        self.plan, self.candidates = plan, candidates
+        self.of_deployment: dict[str, list[int]] = {}
+        self.of_release: dict[tuple, list[int]] = {}
+        for i, (_, d, _, package, targets) in enumerate(candidates):
+            self.of_deployment.setdefault(d, []).append(i)
+            for k in targets:
+                self.of_release.setdefault((package[0], package[1], k), []).append(i)
+        self.searchable = set(range(len(candidates)))     # whose set search may succeed
+        self.pruned: dict[int, int] = {}                  # failed searches that slots cut short
+        self.none: dict[tuple, list] = {}                 # see `add_set`
 
-def _add_set(plan: Plan, candidates: list[Candidate]) -> bool:
-    for _, d, a, package, targets in candidates:
-        if plan.moved(d, package):
-            continue
-        found = _closing_set(plan, d, package, targets)
-        if found is not None:
-            plan.add(d, found)
-            return True
-        log.debug("day %s: no set closes %s on %s", plan.day, a, d)
-    return False
+    def _add(self, d: str, chosen: list[tuple[Package, Any]]) -> set[int]:
+        """Add the upgrades; the candidates whose attempts they may change."""
+        shared = set(self.plan.slots.shared)
+        self.plan.add(d, chosen)
+        affected = set(self.of_deployment.get(d, ()))
+        for release in self.plan.slots.shared - shared:
+            affected.update(self.of_release.get(release, ()))
+        self.searchable |= affected
+        return affected
+
+    def walk(self, todo: set[int]) -> set[int]:
+        """One walk over the candidates in `todo`, in list order; returns the candidates the
+        next walk must look at again (those before an addition that it may affect)."""
+        plan, slots = self.plan, self.plan.slots
+        heap = sorted(todo)
+        later: set[int] = set()
+        while heap:
+            i = heapq.heappop(heap)
+            while heap and heap[0] == i:
+                heapq.heappop(heap)
+            _, d, _, package, targets = self.candidates[i]
+            if plan.moved(d, package) or time.perf_counter() > plan.deadline:
+                continue
+            for target in targets:
+                if slots.fits(package[0], package[1], target) and \
+                        plan.breaks(d, [(package, target)]) is None:
+                    for j in self._add(d, [(package, target)]):
+                        if j > i:
+                            heapq.heappush(heap, j)
+                        else:
+                            later.add(j)
+                    break
+        return later
+
+    def add_set(self) -> set[int] | None:
+        """Add a set for the first candidate some set closes; the candidates to walk again, or
+        None when no set closes any (or the deadline passed). A search that found no set
+        without leaving any out for slots proves that none exists for those targets, or any
+        of them, while the deployment's moves stay as they are: such searches are not run."""
+        plan = self.plan
+        shared = len(plan.slots.shared)
+        self.searchable.update(i for i, at in self.pruned.items() if at != shared)
+        for i in sorted(self.searchable):
+            if time.perf_counter() > plan.deadline:
+                return None
+            _, d, a, package, targets = self.candidates[i]
+            self.searchable.discard(i)
+            self.pruned.pop(i, None)
+            if plan.moved(d, package):
+                continue
+            moves, wanted = len(plan.moves.get(d, ())), set(targets)
+            known = self.none.setdefault((d, package), [])
+            if any(at == moves and wanted <= tried for at, tried in known):
+                continue
+            found, cut = _closing_set(plan, d, package, targets)
+            if found is not None:
+                return self._add(d, found)
+            if cut:
+                self.pruned[i] = shared
+            else:
+                known.append((moves, wanted))
+            log.debug("day %s: no set closes %s on %s", plan.day, a, d)
+        return None
 
 
 def _closing_set(plan: Plan, deployment_id: str, package: Package,
-                 targets: list) -> list[tuple[Package, Any]] | None:
+                 targets: list) -> tuple[list[tuple[Package, Any]] | None, bool]:
     """The smallest set of upgrades of the deployment that rule 3 lets join the plan together
-    and that moves `package` to one of `targets` (closing versions, oldest first), or None.
+    and that moves `package` to one of `targets` (closing versions, oldest first), or None;
+    and whether a set was left out because it did not fit in the slots.
     Exact: a requirement left broken is mended by moving the required package into its range
     or the requiring one to a newer release, each package at most once and only if the plan
     does not move it yet; every solution is among those choices, and a set only ever takes
@@ -394,6 +481,7 @@ def _closing_set(plan: Plan, deployment_id: str, package: Package,
 
     level = [((package, k),) for k in targets]
     seen: set[frozenset] = set()
+    cut = False
     while level:
         deeper = []
         for chosen in level:
@@ -401,16 +489,17 @@ def _closing_set(plan: Plan, deployment_id: str, package: Package,
             if mark in seen:
                 continue
             seen.add(mark)
-            if len(seen) > SEARCH_LIMIT:
+            if len(seen) > SEARCH_LIMIT or time.perf_counter() > plan.deadline:
                 log.warning("day %s: rule-4 search for %s %s gave up after %d sets", plan.day,
-                            deployment_id, package, SEARCH_LIMIT)
-                return None
+                            deployment_id, package, len(seen))
+                return None, True
             upgrades = list(chosen)
             if not plan.fits(upgrades):
+                cut = True
                 continue
             problem = plan.breaks(deployment_id, upgrades)
             if problem is None:
-                return upgrades
+                return upgrades, False
             holder, required, pair = problem
             moving = {p for p, _ in chosen}
             if required not in moving:
@@ -418,4 +507,4 @@ def _closing_set(plan: Plan, deployment_id: str, package: Package,
             if holder not in moving:
                 deeper += [chosen + ((holder, k),) for k in newer(holder)]
         level = deeper
-    return None
+    return None, cut

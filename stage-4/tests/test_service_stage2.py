@@ -238,7 +238,7 @@ def test_export_import_round_trip_with_stage2_records(c, tmp_path):
     c.post("/plans", "O", {"day": 3, "slots": 1})
     status, raw = c.call("GET", "/_test/export")
     doc = json.loads(raw)
-    assert status == 200 and doc["version"] == 3 and doc["format"] == "exposure-state"
+    assert status == 200 and doc["version"] == 4 and doc["format"] == "exposure-state"
     other = Client(tmp_path / "other")
     assert other.call("POST", "/_test/import", raw=raw) == (204, None)
     assert other.call("GET", "/_test/export")[1] == raw
@@ -291,7 +291,7 @@ def test_import_of_a_stage1_export(tmp_path):
     assert client.sent == b'{"release":{"ecosystem":"plain","package":"libz","version":"2.1.0",' \
         b'"day":8,"requires":[]}}'
     exported = json.loads(client.call("GET", "/_test/export")[1])
-    assert exported["version"] == 3
+    assert exported["version"] == 4
     # tampering with the stage-1 document is refused, and changes nothing
     before = client.call("GET", "/_test/export")[1]
     tampered = json.loads(raw)
@@ -317,7 +317,7 @@ def test_start_on_a_stage1_data_directory(tmp_path):
     imported.call("POST", "/_test/import", raw=(FIXTURES / "stage1-export.json").read_bytes())
     assert client.call("GET", "/_test/export")[1] == imported.call("GET", "/_test/export")[1]
     snapshot = json.loads((data / "snapshot.json").read_bytes())
-    assert snapshot["version"] == 3                 # rewritten at start-up
+    assert snapshot["version"] == 4                 # rewritten at start-up
 
 
 def test_dashboard_route(c, tmp_path, monkeypatch):
