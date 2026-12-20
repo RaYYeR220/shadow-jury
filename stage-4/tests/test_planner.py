@@ -642,3 +642,77 @@ def test_candidate_buys_a_set_worth_more_than_the_singles():
     # the reference walks the singles first and has no slot left for the set
     assert sorted(ups(plan3("reference", 0, 2, deployments, releases, advisories, requires))) == [
         ("d2", "xml", "1.1.0"), ("d2", "zlib", "1.1.0")]
+
+
+# --- stage 4: accepted risk and withdrawn advisories ---------------------------------------------
+
+def accepted(exposures, until, **which):
+    """The exposure rows with `accepted_until` set on the rows matching `which`."""
+    out = []
+    for e in exposures:
+        hit = all(e[k] == v for k, v in which.items())
+        out.append({**e, "accepted_until": until if hit else None})
+    return out
+
+
+def test_an_accepted_exposure_is_off_the_list_and_off_rule_4():
+    """The reference leaves an exposure accepted on the plan's day off its list; with slots
+    to spare, rule 4 does not ask for it either."""
+    deployments = deps(d1=(3, [0], {"libz": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "1.1.0"])
+    advisories = {"A": adv("libz", [rng(None, "1.1.0")], severity=20)}
+    rows = accepted(exposures_of(deployments, advisories), 10, advisory_id="A")
+    assert plan("reference", 0, 3, deployments, releases, advisories, rows) == []
+
+
+def test_acceptance_that_ended_counts_again():
+    deployments = deps(d1=(3, [0], {"libz": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "1.1.0"])
+    advisories = {"A": adv("libz", [rng(None, "1.1.0")])}
+    rows = accepted(exposures_of(deployments, advisories), 6, advisory_id="A")   # until day 6
+    assert ups(plan("reference", 7, 1, deployments, releases, advisories, rows)) == [
+        ("d1", "libz", "1.1.0")]
+
+
+def test_candidate_closes_the_unaccepted_exposure_first():
+    """Two equal exposures and one slot: the one accepted for the next 20 days weighs nothing
+    over the candidate's horizon, so the other deployment moves."""
+    deployments = deps(d1=(3, [0], {"libz": "1.0.0"}), d2=(3, [0], {"libz": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "1.1.0"])
+    advisories = {"A": adv("libz", [rng(None, "1.1.0")])}
+    rows = accepted(exposures_of(deployments, advisories), 20, deployment_id="d1")
+    result = plan("candidate", 0, 1, deployments, releases, advisories, rows)
+    assert ups(result)[0] == ("d2", "libz", "1.1.0")
+    # without the acceptance the tie goes to d1
+    assert ups(plan("candidate", 0, 1, deployments, releases, advisories))[0] == (
+        "d1", "libz", "1.1.0")
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+def test_a_withdrawn_advisory_covers_nothing(policy):
+    """libz 2.0.0 lies in a withdrawn advisory's range: it is a fine target."""
+    deployments = deps(d1=(3, [0], {"libz": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "2.0.0"])
+    advisories = {"A": adv("libz", [rng(None, "2.0.0")]),
+                  "W": {**adv("libz", [rng("2.0.0", None)]), "withdrawn_day": 0}}
+    rows = [e for e in exposures_of(deployments, advisories) if e["advisory_id"] == "A"]
+    assert ups(plan(policy, 0, 1, deployments, releases, advisories, rows)) == [
+        ("d1", "libz", "2.0.0")]
+
+
+def test_candidate_does_not_spend_a_slot_again_on_a_recent_upgrade_not_yet_seen():
+    """d1's libz went on yesterday's plan and its scan has not come: the upgrade failed or its
+    scan is late, so the one slot goes to d2 (R4-12 `planned`). The reference ignores it."""
+    deployments = deps(d1=(5, [0, 6], {"libz": "1.0.0"}), d2=(1, [0, 6], {"libz": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "1.1.0"])
+    advisories = {"A": adv("libz", [rng(None, "1.1.0")])}
+    planned = {"d1": {("plain", "libz"): (6, "1.1.0")}}
+    rows = exposures_of(deployments, advisories)
+    kw = dict(deployments=deployments, releases=releases, advisories=advisories,
+              exposures=rows, planned=planned)
+    assert ups(make_plan(7, 1, policy="candidate", **kw)) == [("d2", "libz", "1.1.0")]
+    assert ups(make_plan(7, 1, policy="reference", **kw)) == [("d1", "libz", "1.1.0")]
+    # planned long ago, or not seen at all: d1 again
+    old = {"d1": {("plain", "libz"): (7 - planner.RECENT_DAYS - 1, "1.1.0")}}
+    assert ups(make_plan(7, 1, policy="candidate", **{**kw, "planned": old})) == [
+        ("d1", "libz", "1.1.0")]
