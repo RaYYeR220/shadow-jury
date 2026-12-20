@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Stage-3 in-network check: for each profile, play a largest world_3 quarter (audited, reads of
-# the past included), time as_of reads and plans with 50 reads in flight, SIGKILL + start,
+# the past included), time as_of reads and plans with reads in flight (a burst of 50, and 50
+# looping readers), SIGKILL + start,
 # compare the export, time export and import, and count planner failures, dropped upgrades,
 # given-up searches and errors in the service log.
 # usage: innet3.sh <image> <out_dir> <seed> <PLANNER> [profiles...]
@@ -19,8 +20,11 @@ for PROFILE in "${@:-standard}"; do
   $RUNNER /work/innet3.py play $BASE $SEED $PROFILE /out 2>&1 | tail -5
   $RUNNER /work/innet3.py reads $BASE
   $RUNNER /work/innet3.py plans $BASE 40 /out
+  $RUNNER /work/innet3.py burst $BASE 40 /out
+  $RUNNER /work/innet3.py burst $BASE 1000 /out
   docker kill -s KILL $SVC >/dev/null; docker start $SVC >/dev/null; healthy
   $RUNNER /work/innet3.py same $BASE /out
+  $RUNNER /work/innet3.py burst $BASE 40 /out
   $RUNNER /work/innet3.py plans $BASE 40 /out
   $RUNNER /work/innet3.py transfer $BASE /out
   L=$(docker logs $SVC 2>&1)
