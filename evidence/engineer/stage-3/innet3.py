@@ -7,6 +7,7 @@
   innet3.py reads <base>                           time GET /exposures, /summary and
                                                    /deployments with as_of, 50 in flight
   innet3.py plans <base> <slots> <out_dir>         time POST /plans with 50 reads in flight
+  innet3.py burst <base> <slots> <out_dir>         time POST /plans with a burst of reads
   innet3.py transfer <base> <out_dir>              time export (3 times) and an import
 
 The instruments are mounted at /instruments.
@@ -98,15 +99,20 @@ def reads(base: str) -> None:
 
 
 def plans(base: str, slots: int, out: Path) -> None:
-    """Plans for the next five days with 50 as_of reads in flight; saves the export after."""
+    """Plans for the next five days while 50 readers loop over as_of reads (the server is
+    saturated: a worst case); saves the export after."""
     ops, state = _ops(base)
     day = state["highest_day"]
     stop = threading.Event()
     worst = [0.0]
 
+    ready = threading.Barrier(51)
+
     def reader():
         rng = random.Random(threading.get_ident())
         with httpx.Client(base_url=base, timeout=10) as c:
+            c.get("/health")                 # connect before the clock starts
+            ready.wait()
             while not stop.is_set():
                 started = time.monotonic()
                 c.get("/exposures", params={"limit": "500", "as_of": str(rng.randint(
@@ -115,6 +121,7 @@ def plans(base: str, slots: int, out: Path) -> None:
     threads = [threading.Thread(target=reader, daemon=True) for _ in range(50)]
     for t in threads:
         t.start()
+    ready.wait()
     times, count = [], 0
     try:
         with httpx.Client(base_url=base, timeout=10) as c:
@@ -133,6 +140,44 @@ def plans(base: str, slots: int, out: Path) -> None:
     print(f"POST /plans slots={slots} days {day + 1}-{day + 5} with 50 as_of reads in flight: "
           f"max {max(times):.3f}s (up to {count} upgrades); slowest read {worst[0]:.3f}s")
     (out / "before.json").write_bytes(httpx.get(f"{base}/_test/export", timeout=10).content)
+
+
+def burst(base: str, slots: int, out: Path) -> None:
+    """Five plans, each with a burst of 50 as_of reads sent while it is in flight (clients
+    connected beforehand); saves the export after."""
+    ops, state = _ops(base)
+    day, low = state["highest_day"], state["history_from"]
+    headers = {"Authorization": f"Bearer {ops}"}
+    clients = [httpx.Client(base_url=base, timeout=30) for _ in range(50)]
+    for c in clients:
+        c.get("/health")
+    rng = random.Random(5)
+    plan_times, read_times = [], []
+    with ThreadPoolExecutor(51) as pool:
+        for i in range(1, 6):
+            def post(i=i):
+                started = time.monotonic()
+                r = clients[0].post("/plans", json={"day": day + i, "slots": slots},
+                                    headers={**headers, "Idempotency-Key": f"burst-{day + i}"})
+                assert r.status_code == 201, r.text
+                return time.monotonic() - started
+
+            def read(c):
+                started = time.monotonic()
+                r = c.get("/exposures", params={"limit": "500", "as_of": str(rng.randint(low, day))},
+                          headers=headers)
+                assert r.status_code == 200, r.text
+                return time.monotonic() - started
+            planned = pool.submit(post)
+            time.sleep(0.02)
+            reads = list(pool.map(read, clients[1:]))
+            plan_times.append(planned.result())
+            read_times.append(max(reads))
+    for c in clients:
+        c.close()
+    print(f"POST /plans slots={slots} days {day + 1}-{day + 5}, each with a burst of 49 as_of "
+          f"reads in flight: plans max {max(plan_times):.3f}s; reads max {max(read_times):.3f}s")
+    (out / "before.json").write_bytes(httpx.get(f"{base}/_test/export", timeout=30).content)
 
 
 def transfer(base: str, out: Path) -> None:
@@ -158,5 +203,7 @@ if __name__ == "__main__":
         reads(args[0])
     elif command == "plans":
         plans(args[0], int(args[1]), Path(args[2]))
+    elif command == "burst":
+        burst(args[0], int(args[1]), Path(args[2]))
     else:
         transfer(args[0], Path(args[1]))

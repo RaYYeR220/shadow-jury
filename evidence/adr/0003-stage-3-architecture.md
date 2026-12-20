@@ -36,7 +36,20 @@ holder to a newer release, each package once, never one the plan already moves),
 exact and returns a smallest set. A cap of 20,000 sets per search guards against a pathological catalogue and
 logs when it is hit.
 
-Cost at full volume comes from three things, each bounded: the rule-3 check only looks at requirements of and
-on moved packages, through a per-plan index of who requires what on each touched deployment; a failed
-candidate is retried only when its deployment's moves changed or a release that did not fit can now join a
-shared slot; closing releases are computed once per (advisory, running version).
+Cost at full volume is bounded in four ways:
+- the rule-3 check only looks at requirements of and on the packages being added, through a per-plan index
+  of who requires what on each touched deployment (the plan's earlier moves already pass it);
+- the walks are a worklist: an addition names the candidates it may change (same deployment, or a target that
+  just joined a shared slot), and only those are looked at again, in list order. This gives the same result
+  as full re-walks;
+- a search that found no set without leaving one out for slots proves that none exists for those targets or
+  any subset of them while the deployment's moves stay the same, so such searches are not repeated;
+- closing releases are computed once per (advisory, running version).
+
+With 12-40 slots (what the instruments ask) a plan's guard costs 0.03-0.1 s in process at full volume. With
+hundreds of slots the exhaustive searches grow, so the top-up starts no search after 0.35 s from the plan's
+start (R3-10: "as far as the 1 s limit allows") and logs that it stopped; only plans with about 1,000 slots
+on the largest states reach it.
+
+Past exposure pages bisect each deployment's intervals (kept in opening order) by opening day, so an early
+day costs no more than a late one.

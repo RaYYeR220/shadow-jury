@@ -21,9 +21,14 @@ when: list[tuple] = []
 begun = time.monotonic()
 
 
+ready = threading.Barrier(51)
+
+
 def reader():
     rng = random.Random(threading.get_ident())
     with httpx.Client(base_url=base, timeout=30) as c:
+        c.get("/health")                 # connect before the clock starts
+        ready.wait()
         while not stop.is_set():
             params = {"limit": "500"} if kind != "summary" else {}
             if kind != "now":
@@ -38,6 +43,8 @@ def reader():
 threads = [threading.Thread(target=reader, daemon=True) for _ in range(50)]
 for t in threads:
     t.start()
+ready.wait()
+begun = time.monotonic()
 plans = []
 started = time.monotonic()
 with httpx.Client(base_url=base, timeout=30) as c:
