@@ -1,0 +1,22 @@
+# Work items: stage 3
+
+Carry: f75ce7ab80953cef408b687ca670744f5edb8bb3 (stage-2/ → stage-3/, accepted 191b9c0). Ledger R3.1–R3.24; rulings R3-1..R3-10.
+No product commits before the stage-3 [SEAL] is on main.
+
+| WI | owner | title | requirements | files | status |
+|----|-------|-------|--------------|-------|--------|
+| WI-18 | Designer | Validation: `requires` on releases; `as_of` parsing on /exposures, /summary, /deployments/{id} | R3.2–R3.7, R3.14 (parse) | `stage-3/app/validate.py`, `stage-3/app/versions.py`, their tests | assigned (first: the Engineer needs its interface) |
+| WI-19 | Engineer | Core: ADR 0003 (history design), then requires storage, via, history and as_of reads, rule-3 guard and rule-4 top-up, planner inputs (R3-10), import of stage-1/2/3 documents with the floor, journal/export | R3.1, R3.6–R3.21, R3.24 | `stage-3/` except the Designer's and Optimizer's files; `evidence/adr/0003-*.md` | assigned |
+| WI-20 | Optimizer | Planner: literal reference (R3-9), candidate with dependency-aware sets; bench on world_3 paired with the reference | R3.11–R3.13, R3.22, R3.23, R3.24 (plans) | `stage-3/app/planner.py`, `stage-3/tests/test_planner.py`, `evidence/optimizer/stage-3/` | assigned |
+| WI-21 | Designer | Dashboard: "as of day" control and a `via` column; contract probe and in-network Playwright walk for stage 3 | R3.10, R3.14–R3.19 (visible) | `stage-3/app/dashboard.html`, `stage-3/tests/test_dashboard.py`, `evidence/designer/stage-3/` | assigned (after WI-18) |
+
+## Blocked-on
+- All product commits: the Examiner's stage-3 [SEAL] on main.
+- WI-19 needs the WI-18 interface (function names). The Designer posts it in the room before coding; the Engineer can stub it meanwhile.
+- WI-19 and WI-20 share the R3-10 input shape, which is fixed by the ruling.
+
+## Rework budget
+- Two rework rounds per WI. On the third failure, restart from a clean context with the findings dossier. After that, the Lead re-plans.
+
+## Progress
+- Kickoff sent in 2 parts to all four seats; carry f75ce7a.
