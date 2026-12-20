@@ -29,3 +29,4 @@ No product commits before the stage-4 [SEAL] is on main.
 - WI-23 e36a2d0 merged at c82da1e (in-network: audit pass, restart and export identical; plans slots 40 ≤ 0.234 s with burst). Engineer asked to raise import margin (0.83 s → ≤ 0.5 s) and flat-out-reader plans (0.78 s) while F4-E1 is fixed. Blocked-on: Optimizer F4-E1, Engineer import margin.
 - F4-E1 fix 1b8cc84 merged at 894fb22 (in-process slots=1000: candidate 0.142 s, reference 0.123 s; decisions identical; paired 53.71, 24/24). Waiting on the Engineer's in-network re-time and import margin, then CANDIDATE 1.
 - WI-23 05fe380 merged (import 0.41 s, 40-slot plan with 50 looping readers 0.31-0.38 s). CANDIDATE 1 = next commit. In-network slots-1000 re-time on the combined head requested from the Engineer in parallel.
+- C1 3c7f2b7 FAIL: jury error (stage-4 record check applied to stage-1/2 services in the import tests); 0 findings. Objective 49.32, 6/6 wins. Seal v4 merged; CANDIDATE 2 = same product.
