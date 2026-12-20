@@ -25,3 +25,4 @@ No product commits before the stage-4 [SEAL] is on main.
 - Blocked-on: Designer WI-25 runs wait for WI-23 (Engineer) on main. Forward the merge SHA when it lands.
 - WI-24 11371ca merged (1077 tests; lab4 skip-3d 41.94; large 62.87; max 56 ms).
 - WI-23 790e7c0 merged; all four WIs on main at 084fe1e. Awaiting Designer netcheck and Engineer part 2 on 084fe1e, then CANDIDATE 1.
+- F4-E1 (Engineer, in-network on 790e7c0): POST /plans slots=1000 at full volume takes up to 8.8 s (interrupted) and 7.9 s (staggered). Cause: planner.py (candidate 5.03 s, reference 2.83 s in-process). Routed to the Optimizer as WI-24 rework round 1 of 2. Candidate 1 is held until it is fixed.
