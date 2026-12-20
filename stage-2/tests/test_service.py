@@ -109,7 +109,8 @@ def test_exposure_lifecycle(c):
     seed(c)
     status, body = c.get("/exposures", "O")
     assert status == 200 and body["has_more"] is False
-    assert body["exposures"] == [{"deployment_id": "d1", "advisory_id": "A1", "package": "libz",
+    assert body["exposures"] == [{"deployment_id": "d1", "advisory_id": "A1",
+                                  "ecosystem": "plain", "package": "libz",
                                   "version": "1.0.0", "opened_day": 3, "fix_by": 33,
                                   "exploited": False, "overdue": False}]
     # still inside the range: same exposure, new version
@@ -189,8 +190,8 @@ def test_plan_reference_and_rules(c):
     status, body = c.post("/plans", "O", {"day": 7, "slots": 5})   # 7 mod 7 = 0: d1 in window
     assert status == 201
     # A2 weighs most; one upgrade per deployment and package, to the oldest closer of A2
-    assert body["plan"]["upgrades"] == [{"deployment_id": "d1", "package": "libz",
-                                         "version": "2.0.0"}]
+    assert body["plan"]["upgrades"] == [{"deployment_id": "d1", "ecosystem": "plain",
+                                         "package": "libz", "version": "2.0.0"}]
     assert code(c.post("/plans", "O", {"day": 7, "slots": 5})) == (409, "already_planned")
     assert c.post("/plans", "O", {"day": 8, "slots": 5})[1]["plan"]["upgrades"] == []
 
@@ -258,15 +259,18 @@ def test_guard_drops_rule3_breaks_and_tops_up(c):
 
     def planner(day, slots, **kwargs):
         calls.append((day, slots, kwargs["policy"], len(kwargs["open_exposures"]["d1"])))
-        return [{"deployment_id": "d2", "package": "libz", "version": "2.0.0"},   # not run there
-                {"deployment_id": "d1", "package": "libz", "version": "1.0.0"},   # not newer
-                {"deployment_id": "d1", "package": "libz", "version": "9.9.9"},   # not released
+        libz = {"ecosystem": "plain", "package": "libz"}
+        return [{"deployment_id": "d2", **libz, "version": "2.0.0"},   # not run there
+                {"deployment_id": "d1", **libz, "version": "1.0.0"},   # not newer
+                {"deployment_id": "d1", **libz, "version": "9.9.9"},   # not released
+                {"deployment_id": "d1", "package": "libz", "version": "2.0.0"},   # no ecosystem
+                {"deployment_id": "d1", **libz, "version": "1.2"},     # not a plain version
                 "junk"]
     c.service.planner = planner
     status, body = c.post("/plans", "O", {"day": 7, "slots": 3})
     assert status == 201 and calls == [(7, 3, "reference", 1)]
-    assert body["plan"]["upgrades"] == [{"deployment_id": "d1", "package": "libz",
-                                         "version": "1.2.0"}]
+    assert body["plan"]["upgrades"] == [{"deployment_id": "d1", "ecosystem": "plain",
+                                         "package": "libz", "version": "1.2.0"}]
 
 
 def test_planner_env(monkeypatch):
@@ -310,11 +314,12 @@ def test_planner_reads_live_state_without_changing_it(c):
     c.service.planner = planner
     c.post("/plans", "O", {"day": 7, "slots": 2})
     inputs = seen[0]
-    assert inputs["releases"] == {"libz": ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]}
-    assert inputs["deployments"]["d1"]["packages"] == {"libz": "1.0.0"}
+    assert inputs["releases"] == {("plain", "libz"): ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]}
+    assert inputs["deployments"]["d1"]["packages"] == {("plain", "libz"): "1.0.0"}
+    assert inputs["frozen"] == set()
     assert inputs["open_exposures"]["d1"]["A1"]["deployment_id"] == "d1"
     after = json.loads(c.call("GET", "/_test/export")[1])["state"]
-    for name in ("deployments", "advisories", "releases", "open"):
+    for name in ("deployments", "advisories", "releases", "yanks", "freezes", "open"):
         assert after[name] == json.loads(before)["state"][name]
 
 
