@@ -19,9 +19,7 @@ of the harness; the rest is the simulator.
 
 ## Unit tests
 
-`python -m pytest -q stage-4/tests`: 1016 passed, 2 failed — the Designer's `test_validate`
-cases that see the local validator stand-ins (`known` in the query results), which are not
-part of any commit.
+`python -m pytest -q stage-4/tests` on b180daa (main ad07ece merged): exit 0, 1092 passed.
 
 ## In-network, full volume (2 vCPU / 3 GiB, PLANNER=candidate, seed 61, largest quarter)
 
