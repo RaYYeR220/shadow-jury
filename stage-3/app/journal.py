@@ -114,22 +114,6 @@ class Journal:
         self.appended += 1
         return self.appended
 
-    def write_now(self) -> None:
-        """Make every appended mutation durable before returning, on the calling (event loop)
-        thread, unless a group flush is under way (it would then write after this, out of
-        order; `wait` covers that case). For a rare commit that must not queue behind busy
-        reads for its flush: a plan's."""
-        if self.flushing or not self.pending:
-            return
-        batch, self.pending = self.pending, []
-        target = self.appended
-        try:
-            self._write(batch, self.generation)
-        except Exception as error:  # pylint: disable=broad-exception-caught
-            self._release(target, error)
-            raise
-        self._release(target)
-
     async def wait(self, seq: int | None = None) -> None:
         """Return once mutations up to `seq` (default: all appended) are durable."""
         seq = self.appended if seq is None else seq
