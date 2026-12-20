@@ -97,9 +97,9 @@ class Probe(c2.Probe):
             raise RuntimeError(f"/exposures {params} answered {responses[-1]['status']}")
         return rows
 
-    def via_of(self, deployment_id: str, advisory_id: str, **params) -> Any:
+    def via_of(self, deployment: str, advisory: str, **params) -> Any:
         row = next((r for r in self.rows(**params)
-                    if (r["deployment_id"], r["advisory_id"]) == (deployment_id, advisory_id)), None)
+                    if (r["deployment_id"], r["advisory_id"]) == (deployment, advisory)), None)
         return None if row is None else row.get("via", "(missing)")
 
     def ok(self, rid: str, label: str, resp: dict) -> dict:
@@ -163,20 +163,14 @@ class Probe(c2.Probe):
                                         "requires": []}), 422, "validation_failed")
 
         document = self.call("GET", "/_test/export")["json"]
-        found: List[Any] = []
-
-        def walk(node: Any) -> None:
-            if isinstance(node, dict):
-                if node.get("package") == "app" and "requires" in node:
-                    found.append(node["requires"])
-                for value in node.values():
-                    walk(value)
-            elif isinstance(node, list):
-                for value in node:
-                    walk(value)
-        walk(document)
-        self.record("R3.7", "the export keeps app's requires as given", given in found, {"path": "/_test/export"},
-                    given, found[:3])
+        self.client.post("/_test/reset", json=FIXTURE)
+        imported = self.client.post("/_test/import", json=document)
+        self.record("R3.7", "the export with requires imports (204)", imported.status_code == 204,
+                    {"path": "/_test/import"}, 204, imported.status_code)
+        self.expect("R3.7", "after export and import, the release replays with its requires", self.post_release(
+            wren("app", "2.1.0", 3, given), key="K-req"), 201, body=resp["json"])
+        self.expect("R3.5", "after import, app 2.1.0 is still released (a new key is 409)", self.post_release(
+            wren("app", "2.1.0", 3, given)), 409)
 
     # --- via: R3.8-R3.10, R3-3 ------------------------------------------------------
 
