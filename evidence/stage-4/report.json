@@ -1,0 +1,15 @@
+{
+  "stage": 4,
+  "outcome": "passed",
+  "closing_sha": "4441398b69e15a09c55a76403cfc5ae0a7850752",
+  "requirements": {"rows": 26, "added_from_jury_map": 0, "rulings": 13},
+  "work_items": {"engineer": 1, "optimizer": 1, "designer": 2},
+  "candidates": 2,
+  "failed_verdicts": [
+    {"sha": "3c7f2b70f6284890a937c63d89f7b139926c88df", "findings": 0, "changed_work": false}
+  ],
+  "jury": {"tests": 850, "seal_versions": 4, "faults_applied": 0, "faults_caught": 0},
+  "external": {"claimed_stage": 4, "escapes": []},
+  "objective": {"scenarios": 6, "broken": 0, "mean_clamped_gain": 49.32, "slowest_s": 0.23},
+  "blockers": []
+}

@@ -1,0 +1,30 @@
+# Stage 4 report: passed on 4441398
+
+- **Closing SHA:** 4441398b69e15a09c55a76403cfc5ae0a7850752 (product = 3c7f2b7). The verdict is `verdicts/verdict-2.json`: PASS, accept_check exit 0 in 1,461 s, fresh clone, R-13 trusted authors.
+- **Requirements:** 26 rows, R4.1–R4.26, in `ledger.md`. The jury map added no rows.
+- **Rulings:** 13, R4-1..R4-13, in `rulings.md`.
+  - R4-12 adopted the Optimizer's planner inputs.
+  - R4-13 answered the Examiner's seal questions. A late scan's response shows the deployment now.
+- **Work items** (`work-items.md`):
+  - Designer: WI-22 validation and WI-25 dashboard (accepted-until cell, known-on-day control).
+    - Contract 2401/2401 and walk 533/533.
+    - The largest world_4 play passed its audit before and after a SIGKILL.
+  - Engineer: WI-23 core: moments, rebuilds after late scans, `known` over a prefix of the log, acceptances, imports v1–v4, the re-applied stage-3 improvements, and the import margin (0.83 s → 0.41 s).
+  - Optimizer: WI-24 planner: accepted exposures, withdrawn advisories, a 3-day skip of recently planned pairs, and the faster rule-3 check.
+    - One rework round, F4-E1: slots=1000 plans took up to 8.8 s in-network. After the exact pruning fix they take ≤ 0.47 s, with the same decisions.
+    - Rule 4 was verified on 45 world-checked plans.
+- **Candidates:**
+  - C1 3c7f2b7: FAIL. A jury error made the stage-4 record check run on the answers of the stage-1/2 services in the import tests. Seal v4 fixed it; the product was unchanged.
+  - C2 4441398: PASS.
+- **Jury:** seal v4, published to `evidence/stage-4/jury/`.
+  - Suite: 833/833 in-network under 2 vCPU / 3 GiB, plus the stage-4 walk 17/17.
+  - Regressions: stage-1 434/434, stage-2 640/640, stage-3 708/708, stage-2/3 walks 17/17.
+  - The stage-4 faultproxy report comes later as evidence. No fault counts are recorded here (0/0).
+- **Limits:**
+  - Full volume: 42,297 open exposures, 0 late answers.
+  - Slowest response: 0.55 s.
+  - Plans: 0.214 s before a kill, 0.147 s after it.
+  - Stage-4 requests at full volume: 486 requests, slowest 0.093 s, all intact after a kill.
+- **Objective:** 6 sealed world_4 quarters against PLANNER=reference. 0 broken, 6/6 wins, mean clamped gain 49.32 (min 22.4), slowest answer 0.230 s.
+- **External check:** isolated mode, claims stage 4. Stages 1–4 pass and the state is completed.
+- **Blockers:** none.
