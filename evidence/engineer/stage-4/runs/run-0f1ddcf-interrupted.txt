@@ -1,0 +1,26 @@
+=== PLANNER=candidate profile=interrupted
+audit (rules, reads of the past) passed in 17s
+played world_4 seed=61 interrupted largest: loss=755801487 days=180 calls=31112 slowest=0.200s plans=180 slowest plan=0.185s play 138s
+export 43.0 MB, intervals 31650, open 7482, releases 1318 with requires 634, day 179
+GET /exposures?limit=500&as_of=D, 50 in flight, random days: max 0.058s, again 0.067s
+GET /summary?as_of=D, 50 in flight, random days: max 0.231s, again 0.037s
+GET /deployments/X?as_of=D, 50 in flight, random days: max 0.035s, again 0.033s
+GET /exposures?limit=500&as_of=D&known=K, 50 in flight, random days: max 0.050s, again 0.056s
+GET /summary?as_of=D&known=K, 50 in flight, random days: max 0.319s, again 0.285s
+POST /plans slots=40 days 180-184 with 50 as_of reads in flight: max 0.310s (up to 228 upgrades); slowest read 0.265s
+POST /plans slots=40 days 185-189, each with a burst of 49 as_of reads in flight: plans max 0.150s; reads max 0.187s
+POST /plans slots=1000 days 190-194, each with a burst of 49 as_of reads in flight: plans max 8.518s; reads max 0.777s
+export identical to before: True
+POST /plans slots=40 days 195-199, each with a burst of 49 as_of reads in flight: plans max 0.101s; reads max 0.135s
+POST /plans slots=40 days 200-204 with 50 as_of reads in flight: max 0.257s (up to 171 upgrades); slowest read 0.191s
+export 1: 0.090s 44.1 MB
+export 2: 0.091s 44.1 MB
+export 3: 0.098s 44.1 MB
+import: 204 0.413s; re-export identical: True
+log 'planner failed': 0; 'dropped': 0; 'gave up': 0; 'slow plan': 13; 'Traceback|ERROR': 0
+slow plan for day 136: 0.113s, of which the planner 0.099s
+slow plan for day 143: 0.110s, of which the planner 0.091s
+slow plan for day 150: 0.177s, of which the planner 0.151s
+slow plan for day 153: 0.109s, of which the planner 0.092s
+slow plan for day 157: 0.114s, of which the planner 0.095s
+[bg run] exit 0 after 212.9s; full output: C:\ws\seats\engineer\.bg\run-1797747740309.log

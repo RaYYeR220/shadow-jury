@@ -44,3 +44,59 @@ reads in flight, SIGKILLs and restarts, compares the export, and times export an
 
 Plans with 1000 slots: the candidate planner alone takes 5.0 s on the interrupted state of day
 180 (reference policy 2.8 s, guard alone 0.35 s; `planprof4.py`), reported as F4-E1 for WI-24.
+
+## Import margin and plans under saturating reads (0f1ddcf, WI-23 follow-up, R4.26)
+
+Changes in the core:
+- **Import as exported.** A body laid out byte for byte as `export` writes it is imported
+  without re-encoding its state: the signature is checked on those bytes. The HMAC and the
+  durable write of the staged snapshot (`Journal.stage`) run in worker threads while the
+  event-loop thread parses. Anything else (another layout, older versions, integers beyond 64
+  bits) goes the old way through `_verified`.
+- **Replies kept as bytes** (`app/replies.py`). The completed responses are 28 of the 44 MB.
+  They stay as the document's bytes until a request first looks one up, and an export before
+  then writes the same bytes back.
+- **GC.** A state read in is frozen before cyclic GC resumes. Before, the first collection
+  scanned every new object (0.08 s on the host).
+- **Old state freed after the reply.** The replaced state is freed on the loop's next turn.
+- **Reads wait briefly for a plan.** A read that arrives while a plan computes waits for it, up
+  to `READ_WAIT` = 0.25 s, then runs alongside it. Before, 50 looping readers halved the plan
+  thread's share of the GIL and queued its request in and out.
+
+In process (`impfast.py`, 44 MB export of seed 61 interrupted, imported over a state of the
+same size; old state freed synchronously in this harness):
+
+| | before (b180daa) | 0f1ddcf |
+|---|---|---|
+| host | 0.36–0.40 s | 0.16–0.22 s |
+| container, 2 vCPU / 3 GiB | 0.48–0.62 s | 0.18–0.27 s |
+
+In-network (`innet4.sh <image> <out> 61 candidate <profile>`; logs `runs/run-0f1ddcf-*.txt`):
+
+| | b180daa standard | b180daa interrupted | 0f1ddcf standard | 0f1ddcf interrupted |
+|---|---|---|---|---|
+| audit, SIGKILL + start export identical | yes | yes | yes | yes |
+| import (40 / 44 MB), re-export identical | 0.837 s | 0.821 s | **0.417 s**, yes | **0.413 s**, yes |
+| POST /plans slots 40, 50 looping readers | 0.783 s | 0.549 s | **0.375 s** | **0.310 s** |
+| slowest of those reads | — | 0.271 s | 0.283 s | 0.265 s |
+| POST /plans slots 40, burst of 49 reads | 0.234 s | 0.222 s | 0.142 s | 0.150 s |
+| GET /summary as_of+known, 50 uncached | 0.251 s | 0.324 s | 0.221 s | 0.319 s |
+| export (3×) | ≤ 0.108 s | ≤ 0.099 s | ≤ 0.096 s | ≤ 0.098 s |
+| POST /plans slots 1000 (F4-E1, planner) | 1.006 s | 8.744 s | 1.062 s | 8.518 s |
+| reads during those 1000-slot plans | — | 0.490 s | 0.480 s | 0.777 s |
+| errors / dropped / gave up in log | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Of an in-network import, 0.13–0.30 s is moving the body: a junk body of the same size (40 MB),
+refused at its first byte, takes that long (`posttime.py`). A larger uvicorn high-water mark
+(1 MB, 4 MB) did not change it.
+
+Reads during a plan that takes seconds (the 1000-slot planner of F4-E1) now wait 0.25 s first,
+so the slowest of them went from 0.49 to 0.78 s. Once plans take under a second this becomes at
+most 0.25 s plus the read's own time.
+
+`python -m pytest -q stage-4/tests` on 0f1ddcf: exit 0, 1100 passed. New tests:
+`test_replies.py` (4), and in `test_service_stage4.py`:
+- an import as sent replays the first bytes and survives a restart;
+- an edited export is refused and changes nothing;
+- integers beyond 64 bits take the exact path;
+- a read waits for a short plan.
