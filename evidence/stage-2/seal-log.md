@@ -42,3 +42,15 @@ by `factory/tools/seal.py make`.
   step-by-step comparison is kept beside it. The sort key, the step-by-step comparison and world_2's `order`
   agree on all 4,145 pairs of the suite's version lists.
 - No sealed test was changed or removed.
+
+## v4 (2026-12-20): two corrections, each because the test contradicted the quoted text
+Candidate 1 (0beef3e) made both errors visible. Each test is corrected to the specification's text:
+- `test_eco_advisory_record_carries_ecosystem` and `test_ver_range_bounds_in_advisory_ecosystem` published the
+  heron range `{"introduced": "1!0.3", "fixed": "2.0rc1"}`. Epoch 1 is newer than epoch 0, so `introduced` was
+  newer than `fixed`. That contradicts stage-1 §Ranges, "When both are versions, `introduced` is older than
+  `fixed`", and stage-2 heron rule 1, "The epoch, as a number". The range is now
+  `{"introduced": "1!0.3", "fixed": "1!2.0rc1"}`; the 422 for a bound in another ecosystem is still checked.
+- `test_yank_without_token_is_401` and `test_freeze_without_token_401` expected the code `unauthorized`. That
+  contradicts stage-1: "A missing or unknown token is `401 unauthenticated`". They now expect
+  `unauthenticated`.
+- No other test was changed or removed. The corrected tests were run against candidate 1's image: 5 passed.
