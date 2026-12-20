@@ -336,12 +336,17 @@ class _Dep:
             ups = self.ups
         hold = self.holders()
         pos = self._pos
+        package = self.index.package
+        moved = {m: package(m)[1][i] for m, i in ups.items()}
+        for m, i in extra.items():
+            moved[m] = package(m)[1][i]
+        rkey = self.rkey
+        needs = self.reqs.needs
         best = None
-        moved = set(ups).union(extra)
-        for m in moved:
-            for n, (dep, lo, hi) in enumerate(self.reqs.needs(m, self.after(m, extra, ups))):
-                k = self.after(dep, extra, ups)
-                if k is None or (lo is not None and k < lo) or (hi is not None and k >= hi):
+        for m, k in moved.items():
+            for n, (dep, lo, hi) in enumerate(needs(m, k)):
+                kd = moved[dep] if dep in moved else rkey(dep)
+                if kd is None or (lo is not None and kd < lo) or (hi is not None and kd >= hi):
                     at = (pos[m], n)
                     if best is None or at < best[0]:
                         best = (at, (m, dep, lo, hi))
@@ -349,7 +354,6 @@ class _Dep:
             found = hold.get(m)
             if not found:
                 continue
-            k = self.after(m, extra, ups)
             for h, lo, hi, at in found:
                 if h in moved:
                     continue

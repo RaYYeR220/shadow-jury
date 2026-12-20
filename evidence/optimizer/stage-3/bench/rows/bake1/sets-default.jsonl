@@ -1,0 +1,3 @@
+{"scenario": "default-411", "group": "default", "control": 166353933, "candidate": 63372082, "broken": null, "slowest_s": 0.18614260014146566}
+{"scenario": "default-412", "group": "default", "control": 189373208, "candidate": 68644748, "broken": null, "slowest_s": 0.18973149987868965}
+{"scenario": "default-413", "group": "default", "control": 160242701, "candidate": 60378071, "broken": null, "slowest_s": 0.029152899980545044}

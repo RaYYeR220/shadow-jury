@@ -1,0 +1,6 @@
+{"scenario": "small-401", "group": "small", "control": 2857137, "candidate": 1376589, "broken": null, "slowest_s": 0.004679900128394365}
+{"scenario": "small-402", "group": "small", "control": 2978976, "candidate": 1755773, "broken": null, "slowest_s": 0.004844499984756112}
+{"scenario": "small-403", "group": "small", "control": 3045851, "candidate": 1591873, "broken": null, "slowest_s": 0.0034785999450832605}
+{"scenario": "small-404", "group": "small", "control": 3412542, "candidate": 2363085, "broken": null, "slowest_s": 0.007051500026136637}
+{"scenario": "small-405", "group": "small", "control": 5233645, "candidate": 3247857, "broken": null, "slowest_s": 0.005575299961492419}
+{"scenario": "small-406", "group": "small", "control": 6402553, "candidate": 2596830, "broken": null, "slowest_s": 0.008386100176721811}
