@@ -455,11 +455,13 @@ class Service:
             planning, self._planning = self._planning, None
             planning.set_result(None)
         try:              # no await from here on: the commit follows the plan directly
-            return self._mutate(payload.caller, payload.key, payload.path, payload.parsed,
-                                payload.day,
-                                lambda: self._commit_plan(payload.day, payload.slots, upgrades))
+            result = self._mutate(payload.caller, payload.key, payload.path, payload.parsed,
+                                  payload.day,
+                                  lambda: self._commit_plan(payload.day, payload.slots, upgrades))
         except ApiError as error:
             return error.status, error.body()
+        self.journal.write_now()
+        return result
 
 
 def _sign(version: int, encoded: bytes) -> str:

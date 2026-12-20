@@ -269,3 +269,17 @@ def test_breaks_agrees_with_the_rule_on_random_sets(c):
         running = {**before, **{p: state.released[p][k] for p, k in chosen}}
         moved = set(plan.moves["d1"]) | {p for p, _ in chosen}
         assert (plan.breaks("d1", chosen) is not None) == _brute_force(state, running, moved)
+
+
+def test_a_plan_is_durable_when_its_answer_is_ready(c):
+    """The plan's commit is written and synced before the answer, without queueing behind
+    reads for a group flush; a restart keeps it."""
+    import asyncio  # pylint: disable=import-outside-toplevel
+    spec_example(c)
+    journal = c.service.journal
+    status, _ = asyncio.run(c.service.handle_async(
+        "POST", "/plans", "", {"authorization": "Bearer O", "idempotency-key": "p1"},
+        json.dumps({"day": 3, "slots": 3}).encode()))
+    assert status == 201 and not journal.pending and journal.durable == journal.appended
+    c.restart()
+    assert c.service.state.plans[3]["slots"] == 3
