@@ -20,7 +20,8 @@ import threading
 import zlib
 from pathlib import Path
 from .jsonio import encode, paused_gc
-from .model import FORMAT, FORMAT_VERSION, State, upgrade_mutation, upgrade_state
+from .formats import FORMAT_VERSION, upgrade_mutation, upgrade_state
+from .model import FORMAT, State
 
 
 def _encode(mutation: dict) -> bytes:
@@ -81,13 +82,14 @@ class Journal:
         """The state on disk: the snapshot with its journal replayed. Leaves a fresh snapshot
         and an empty journal behind."""
         snapshot = self.dir / "snapshot.json"
-        state = State()
+        state, earlier = State(), False
         if snapshot.exists():
             with paused_gc():
                 doc = json.loads(snapshot.read_bytes())
                 if doc["format"] != FORMAT:
                     raise ValueError(f"{snapshot} is not an {FORMAT} snapshot")
                 self.generation = doc["generation"]
+                earlier = doc["version"] < FORMAT_VERSION
                 state = State.load(upgrade_state(doc["version"], doc["state"]))
         log = self._log_path(self.generation)
         if log.exists():
@@ -97,6 +99,8 @@ class Journal:
                     if mutation is None:
                         break                      # a torn tail: never acknowledged
                     state.apply(upgrade_mutation(mutation))
+        if earlier:
+            state.start_history()
         self.compact(state)
         return state
 

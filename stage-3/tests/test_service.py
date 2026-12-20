@@ -119,8 +119,8 @@ def test_exposure_lifecycle(c):
     assert status == 200 and body["has_more"] is False
     assert body["exposures"] == [{"deployment_id": "d1", "advisory_id": "A1",
                                   "ecosystem": "plain", "package": "libz",
-                                  "version": "1.0.0", "opened_day": 3, "fix_by": 33,
-                                  "exploited": False, "overdue": False}]
+                                  "version": "1.0.0", "via": ["libz"], "opened_day": 3,
+                                  "fix_by": 33, "exploited": False, "overdue": False}]
     # still inside the range: same exposure, new version
     c.post("/deployments/d1/scans", "S", {"day": 5, "packages": [
         {"package": "libz", "version": "1.1.0"}]})
@@ -327,7 +327,7 @@ def test_planner_reads_live_state_without_changing_it(c):
     assert inputs["frozen"] == set()
     assert inputs["open_exposures"]["d1"]["A1"]["deployment_id"] == "d1"
     after = json.loads(c.call("GET", "/_test/export")[1])["state"]
-    for name in ("deployments", "advisories", "releases", "yanks", "freezes", "open"):
+    for name in ("deployments", "advisories", "releases", "yanks", "freezes", "exposures"):
         assert after[name] == json.loads(before)["state"][name]
 
 

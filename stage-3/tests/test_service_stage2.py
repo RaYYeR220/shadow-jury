@@ -46,7 +46,8 @@ def advisory(c, advisory_id, ecosystem, package, introduced, fixed, day=2, sever
 
 def test_a_package_is_its_ecosystem_and_name(c):
     assert release(c, None, "libz", "1.0.0") == \
-        (201, {"release": {"ecosystem": "plain", "package": "libz", "version": "1.0.0", "day": 0}})
+        (201, {"release": {"ecosystem": "plain", "package": "libz", "version": "1.0.0", "day": 0,
+                           "requires": []}})
     assert release(c, "crane", "libz", "1.0")[0] == 201
     assert release(c, "wren", "libz", "1.0.0")[0] == 201       # same text, another package
     status, body = scan(c, "d1", [("wren", "libz", "1.0.0"), ("crane", "libz", "1.0"),
@@ -237,7 +238,7 @@ def test_export_import_round_trip_with_stage2_records(c, tmp_path):
     c.post("/plans", "O", {"day": 3, "slots": 1})
     status, raw = c.call("GET", "/_test/export")
     doc = json.loads(raw)
-    assert status == 200 and doc["version"] == 2 and doc["format"] == "exposure-state"
+    assert status == 200 and doc["version"] == 3 and doc["format"] == "exposure-state"
     other = Client(tmp_path / "other")
     assert other.call("POST", "/_test/import", raw=raw) == (204, None)
     assert other.call("GET", "/_test/export")[1] == raw
@@ -285,17 +286,18 @@ def test_import_of_a_stage1_export(tmp_path):
     _replay_stage1_answers(again)
     # the quarter goes on, in stage-2 shapes
     assert release_plain(client, "libz", "2.1.0", 8)[1] == \
-        {"release": {"ecosystem": "plain", "package": "libz", "version": "2.1.0", "day": 8}}
+        {"release": {"ecosystem": "plain", "package": "libz", "version": "2.1.0", "day": 8,
+                     "requires": []}}
     assert client.sent == b'{"release":{"ecosystem":"plain","package":"libz","version":"2.1.0",' \
-        b'"day":8}}'
+        b'"day":8,"requires":[]}}'
     exported = json.loads(client.call("GET", "/_test/export")[1])
-    assert exported["version"] == 2
+    assert exported["version"] == 3
     # tampering with the stage-1 document is refused, and changes nothing
     before = client.call("GET", "/_test/export")[1]
     tampered = json.loads(raw)
     tampered["state"]["highest_day"] = 99
     assert code(client.call("POST", "/_test/import", body=tampered)) == (422, "validation_failed")
-    wrong_version = {**json.loads(raw), "version": 3}
+    wrong_version = {**json.loads(raw), "version": 4}
     assert code(client.call("POST", "/_test/import", body=wrong_version)) == \
         (422, "validation_failed")
     assert client.call("GET", "/_test/export")[1] == before
@@ -315,7 +317,7 @@ def test_start_on_a_stage1_data_directory(tmp_path):
     imported.call("POST", "/_test/import", raw=(FIXTURES / "stage1-export.json").read_bytes())
     assert client.call("GET", "/_test/export")[1] == imported.call("GET", "/_test/export")[1]
     snapshot = json.loads((data / "snapshot.json").read_bytes())
-    assert snapshot["version"] == 2                 # rewritten at start-up
+    assert snapshot["version"] == 3                 # rewritten at start-up
 
 
 def test_dashboard_route(c, tmp_path, monkeypatch):
