@@ -240,3 +240,23 @@ def test_candidate_spare_slots_prefer_far_windows_and_advised_packages():
     advisories = {"B": adv("liby", [rng(None, "1.0.0")])}       # published, holds nothing
     assert ups(plan("candidate", 0, 1, deployments, releases, advisories)) == [
         ("d2", "liby", "2.0.0")]
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+@pytest.mark.parametrize("seed", range(40))
+def test_open_exposures_mapping_plans_like_the_list(policy, seed):
+    r = random.Random(1000 + seed)
+    deployments, releases, advisories = random_state(r)
+    day, slots = r.randint(0, 30), r.choice([1, 3, 12, 1000])
+    exposures = exposures_of(deployments, advisories)
+    mapping: dict = {}
+    for e in exposures:
+        mapping.setdefault(e["deployment_id"], {})[e["advisory_id"]] = {
+            "package": e["package"], "version": e["version"], "opened_day": e["opened_day"],
+            "fix_by": e["fix_by"]}
+    frozen = repr(mapping)
+    by_list = plan(policy, day, slots, deployments, releases, advisories, exposures)
+    by_map = make_plan(day, slots, policy=policy, deployments=deployments, releases=releases,
+                       advisories=advisories, open_exposures=mapping)
+    assert by_map == by_list
+    assert repr(mapping) == frozen          # read-only

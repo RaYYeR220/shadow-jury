@@ -1,0 +1,12 @@
+('new list', 'candidate', 36) min 12.9  median 17.6 ms
+('new list', 'candidate', 1000) min 35.4  median 42.2 ms
+('new list', 'reference', 36) min 14.4  median 17.0 ms
+('new list', 'reference', 1000) min 15.1  median 20.3 ms
+('new view', 'candidate', 36) min 9.3  median 12.1 ms
+('new view', 'candidate', 1000) min 32.6  median 38.1 ms
+('new view', 'reference', 36) min 11.9  median 17.8 ms
+('new view', 'reference', 1000) min 12.0  median 16.8 ms
+('old list', 'candidate', 36) min 77.2  median 98.3 ms
+('old list', 'candidate', 1000) min 83.4  median 98.3 ms
+('old list', 'reference', 36) min 34.1  median 45.6 ms
+('old list', 'reference', 1000) min 36.2  median 51.0 ms
