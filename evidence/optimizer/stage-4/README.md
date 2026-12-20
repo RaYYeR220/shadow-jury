@@ -91,3 +91,36 @@ Measured with `bench/time4.py --no-gc`, which times both policies on every plan'
         --out evidence/optimizer/stage-4/bench/rows/recent2
     python factory/tools/paired.py compare --a .../summary-cand.json --b .../summary-r3.json
     python evidence/optimizer/stage-4/bench/time4.py --family large-shared --seed 852 --no-gc
+
+## Large slot counts (F4-E1, R4.26)
+
+At slots=1000 on the largest world_4 state (seed 61, interrupted, day 180), the reference took 2.8-3.1 s and the candidate 5.1 s. Four changes leave every decision exactly as it was:
+
+- **Pruning in the set search.** Before queueing a mend, `_Plan.viable` checks three necessary conditions:
+  - each of the release's own requirements can still be met;
+  - the packages fixed so far allow the key;
+  - each running holder either allows it or has a newer release that does.
+
+  Pruned branches could never become a set rule 3 allows, so the order and the first set found are unchanged. The candidate's bounded searches (`limit` set) skip the pruning, which keeps their 400-node budget spending as before.
+- **A memo of failed targets.** A search that runs out of queue records its targets against the deployment's `stamp`. Until the deployment changes, the same search is not repeated.
+- **Incremental rule-4 walks.** `_walks` re-examines only rows of deployments that changed since their last check. The order is the same as a full rescan.
+- **A rule-3 check on changed packages only.** `_Dep.broken` relies on the planned upgrades already holding. It checks:
+  - the new packages' own requirements;
+  - the requirements of planned upgrades on them, through a reverse map cached per `stamp`;
+  - the requirements of running holders on them.
+
+  `broken_full` keeps the old full check. A test hook asserted that both agree on every call: in all 517 planner tests and in 74,992 calls on the two large states.
+
+In-process plan time, seed-61 states at day 180, with the same plans as 084fe1e at every slot count:
+
+| state | policy | slots 40 | slots 400 | slots 1000 | 1000 on 084fe1e |
+|---|---|---:|---:|---:|---:|
+| interrupted | reference | 0.029 s | 0.123 s | 0.123 s | 2.960 s |
+| interrupted | candidate | 0.059 s | 0.113 s | 0.142 s | 5.162 s |
+| staggered | reference | 0.025 s | 0.057 s | 0.059 s | 0.293 s |
+| staggered | candidate | 0.038 s | 0.092 s | 0.098 s | 0.297 s |
+
+Paired check, `rows/f4e1/`, seeds 861-880 small and 861-862 interrupted and staggered:
+- score_mean 53.71;
+- 24 wins, 0 losses, 0 broken;
+- small alone gives 53.85, the same as 084fe1e on those seeds.

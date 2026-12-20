@@ -1,0 +1,2 @@
+{"scenario": "staggered-861", "group": "staggered", "control": 315698166, "candidate": 128226945, "broken": null, "slowest_s": 0.11958250007592142}
+{"scenario": "staggered-862", "group": "staggered", "control": 307577188, "candidate": 142313759, "broken": null, "slowest_s": 0.07025340013206005}
