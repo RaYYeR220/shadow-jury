@@ -131,7 +131,8 @@ Image built from main 3c7f2b7: core 05fe380 plus the F4-E1 planner fix 1b8cc84. 
 
 The world-checked plans are days 181–195. Of the "gave up" days, 186 and 192–195 (interrupted)
 and 191, 192, 195 (staggered) are world-checked plans, and every one of them passed rule 4.
-Each of these plans used fewer slots than it had, so `closing` searched in full.
+`World.plan` runs `closing` whenever a plan uses fewer slots than it has; a full plan meets
+rule 4 as it is. I did not record how many slots each of these plans used.
 
 The give-ups are rule-4 set searches stopped at their set cap ("after N sets"), not at the
 time limit. They repeat on a few pairs: d028/d240/d171 lib001, d171/d215/d271 lib013,
