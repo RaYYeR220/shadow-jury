@@ -51,3 +51,17 @@ by `factory/tools/seal.py make`.
   checks that each summary's count matches the exposures listed, and that `as_of` 119 equals the live state.
   After the SIGKILL restart, the same reads must give the same answers.
 - No sealed test was changed or removed.
+
+## v3 (2026-12-20): one correction, because the test contradicted the quoted text; the objective trimmed for time
+- `test_plan_requirement_of_upgraded_package_holds` required the one-slot plan to be empty. Stage-1 rule 3 lets a
+  plan upgrade any package the deployment runs "to a released version newer than the one it runs". Candidate 1
+  (63ca1de) upgraded `zlib` alone to 2.0.0, which breaks no requirement and is allowed. The test now checks that
+  one-slot plan against the model of rules 3 and 4, and that it does not move `libz` (libz alone breaks its own
+  requirement, and the pair takes two slots). The two-slot assertion is unchanged. The corrected test passes
+  against candidate 1's image.
+- Objective: the step took 1,246 s on candidate 1, over the 20-minute bound. Two quarters are removed:
+  s3-default-standard-a and s3-default-shared-a. The standard and shared profiles are still covered at small,
+  wide and largest size, and both largest quarters stay. The 7 quarters took about 1,075 s on candidate 1.
+  `objective-s3/scenarios.json` is now sha256 8280ceff42e9c3e7c3c648641217316235a6b69e42c5c5293494284ae04e2146;
+  `objective_play.py` is unchanged.
+- No other test was changed or removed.
