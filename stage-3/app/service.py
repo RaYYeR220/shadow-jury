@@ -20,7 +20,9 @@ from . import validate as v
 from .errors import ApiError, conflict, invalid, not_found
 from .journal import Journal
 from .jsonio import canonical, decoders, encode, parse_json, paused_gc, response_text
-from .model import FORMAT, FORMAT_VERSION, State, upgrade_state
+from . import history
+from .formats import FORMAT_VERSION, upgrade_state
+from .model import FORMAT, State
 from .planning import MakePlan, make_plan, warm_caches
 
 log = logging.getLogger("exposure")
@@ -256,7 +258,8 @@ class Service:
             if self.state.release_of((body["ecosystem"], body["package"]), body["version"]):
                 raise conflict("already_released", "this version is already released")
             release = {"ecosystem": body["ecosystem"], "package": body["package"],
-                       "version": body["version"], "day": body["day"]}
+                       "version": body["version"], "day": body["day"],
+                       "requires": body["requires"]}
             self._commit({"t": "release", **release})
             return 201, {"release": release}
         return self._mutate(caller, key, path, parsed, body["day"], execute)
@@ -354,14 +357,25 @@ class Service:
         return self._mutate(caller, key, path, parsed, body["day"], execute)
 
     def get_deployment(self, caller: str, deployment_id: str, *, query: str) -> Result:
-        del query
-        return 200, {"deployment": self.state.deployment_view(
-            self._deployment(caller, deployment_id))}
+        self._deployment(caller, deployment_id)
+        day = self._as_of(v.as_of_query(parse_qs(query, keep_blank_values=True))["as_of"])
+        if day is None:
+            return 200, {"deployment": self.state.deployment_view(deployment_id)}
+        return 200, {"deployment": history.deployment_at(self.state, deployment_id, day)}
+
+    def _as_of(self, day: int | None) -> int | None:
+        """A valid `as_of` (stage 3, "Reading the past"), or None when absent: a day from the
+        first one this service knows the end of to the highest accepted day; else 422."""
+        if day is not None and not self.state.history_from <= day <= self.state.highest_day:
+            raise invalid(f"as_of must be a day from {self.state.history_from} to "
+                          f"{self.state.highest_day}")
+        return day
 
     # --- exposures and summary (§9, §11) ----------------------------------------------
 
     def get_exposures(self, caller: str, *, query: str) -> Result:
         q = v.exposures_query(parse_qs(query, keep_blank_values=True))
+        day = self._as_of(q["as_of"])
         if q["deployment_id"] is not None:
             deployments = [self._deployment(caller, q["deployment_id"])]
         elif role_of(caller) == TEAM:
@@ -370,12 +384,19 @@ class Service:
                            if self.state.deployments[d]["team_id"] == team]
         else:
             deployments = self.state.deployment_order
-        rows, more = self.state.list_exposures(deployments, q["after"], q["limit"],
-                                               q["ecosystem"])
+        if day is None or day == self.state.highest_day:
+            rows, more = self.state.list_exposures(deployments, q["after"], q["limit"],
+                                                   q["ecosystem"])
+        else:
+            rows, more = history.list_exposures(self.state, deployments, q["after"], q["limit"],
+                                                q["ecosystem"], day)
         return 200, {"exposures": rows, "has_more": more}
 
     def get_summary(self, caller: str, *, query: str) -> Result:
-        del caller, query
+        del caller
+        day = self._as_of(v.as_of_query(parse_qs(query, keep_blank_values=True))["as_of"])
+        if day is not None and day != self.state.highest_day:
+            return 200, history.summary(self.state, day)
         if self._summary is None or self._summary[0] != self.state.seq:
             self._summary = (self.state.seq, self.state.summary())
         return 200, dict(self._summary[1])
@@ -468,7 +489,7 @@ def _verified(raw: bytes) -> tuple[State, bytes]:
             continue
         if not isinstance(doc, dict) or set(doc) != {"format", "version", "state", "signature"} \
                 or doc["format"] != FORMAT or type(doc["version"]) is not int \
-                or doc["version"] not in (1, FORMAT_VERSION) \
+                or doc["version"] not in (1, 2, FORMAT_VERSION) \
                 or not isinstance(doc["signature"], str):
             raise invalid("not a document this service exported")
         encoded = encode(doc["state"])

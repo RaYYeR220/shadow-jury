@@ -6,23 +6,23 @@ cannot disagree. `apply` does no checking: handlers check first, then apply.
 
 A package is the pair `(ecosystem, name)` (stage 2). Versions are compared by
 `versions.key(ecosystem, text)`: equal keys are the same version, however written. Records keep
-the text a request wrote.
+the text a request wrote. A release may require versions of other packages (stage 3).
 
-State documents (snapshots, exports) carry a format version. Version 1 is stage 1's, where every
-package is in `plain`; `upgrade_state` and `upgrade_mutation` read it.
+Every exposure is kept as an interval (opened, closed, and the version and `via` it had from
+each day on), and a finished day's summary is kept, so the past can be read back (`history`).
+Documents of earlier format versions are read by `formats`.
 """
 from __future__ import annotations
 
 import bisect
 from typing import Any
 
-from .jsonio import response_text
+from .formats import FORMAT_VERSION, PLAIN  # noqa: F401  (re-exported)
+from .requires import compile_requires, via
 from .rules import fix_by, weight
 from .versions import key
 
 FORMAT = "exposure-state"
-FORMAT_VERSION = 2
-PLAIN = "plain"
 
 Package = tuple[str, str]           # (ecosystem, name)
 
@@ -41,7 +41,7 @@ def range_keys(ecosystem: str, ranges: list[dict]) -> list[tuple]:
              None if r["fixed"] is None else key(ecosystem, r["fixed"])) for r in ranges]
 
 
-class State:  # pylint: disable=too-many-instance-attributes
+class State:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
     """Everything the service knows."""
 
     def __init__(self) -> None:
@@ -65,35 +65,48 @@ class State:  # pylint: disable=too-many-instance-attributes
             self.deployments[row["deployment_id"]] = {
                 "deployment_id": row["deployment_id"], "team_id": row["team_id"],
                 "criticality": row["criticality"], "windows": list(row["windows"]),
-                "packages": {}, "last_scan_day": None}
+                "packages": {}, "last_scan_day": None,
+                "initial": {"criticality": row["criticality"], "windows": list(row["windows"])}}
         self.deployment_order: list[str] = sorted(self.deployments)
         self.releases: dict[Package, list[tuple]] = {}     # package -> sorted [(key, text, day)]
         self.released: dict[Package, dict] = {}            # package -> {key: text}
         self.yanked: dict[Package, dict] = {}              # package -> {key: day}
         self.release_texts: dict[Package, list[str]] = {}  # package -> [text] ascending, not yanked
+        self.requires: dict[Package, dict] = {}            # package -> {key: requires as given}
+        self.needs: dict[Package, dict] = {}               # package -> {key: compiled requires}
         self.advisories: dict[str, dict] = {}
         self.bounds: dict[str, list[tuple]] = {}           # advisory -> range keys
         self.by_package: dict[Package, list[str]] = {}     # package -> [advisory]
         self.running: dict[Package, set[str]] = {}         # package -> {deployment}
+        self.vias: dict[str, dict] = {d: {} for d in self.deployments}   # d -> {package: via}
         self.open: dict[str, dict[str, dict]] = {d: {} for d in self.deployments}
         self.open_by_ecosystem: dict[str, dict[str, int]] = {d: {} for d in self.deployments}
         self.open_count = 0
-        self.closed: list[dict] = []
+        self.intervals: dict[str, list[dict]] = {d: [] for d in self.deployments}
+        self.current: dict[str, dict[str, dict]] = {d: {} for d in self.deployments}
         self.scans: list[dict] = []
+        self.scans_of: dict[str, list[dict]] = {d: [] for d in self.deployments}
         self.changes: list[dict] = []
+        self.changes_of: dict[str, list[dict]] = {d: [] for d in self.deployments}
         self.grants: list[dict] = []
         self.freezes: list[dict] = []
         self.frozen_spans: dict[str, list[tuple[int, int]]] = {}
         self.plans: dict[int, dict] = {}
         self.idem: dict[tuple[str, str], dict] = {}
+        self.day_summaries: dict[int, dict] = {}           # finished day -> its summary
+        self.quiet_days: dict[int, dict] = {}              # read cache, never dumped
+        self.history_from = 0
         self.highest_day = 0
         self.seq = 0
 
     # --- mutations -------------------------------------------------------------------
 
     def apply(self, m: dict) -> None:
-        """Apply one mutation (see the module doc)."""
+        """Apply one mutation (see the module doc). The first change of a later day closes the
+        day before: its summary is kept for reads of the past."""
         self.seq += 1
+        if m["t"] not in ("idem", "reset") and m.get("day", -1) > self.highest_day:
+            self.day_summaries[self.highest_day] = self.summary()
         getattr(self, "_apply_" + m["t"])(m)
         if "day" in m and m["t"] != "idem":
             self.highest_day = max(self.highest_day, m["day"])
@@ -110,6 +123,11 @@ class State:  # pylint: disable=too-many-instance-attributes
         rows.insert(bisect.bisect(rows, row), row)
         self.released.setdefault(package, {})[k] = text
         self.yanked.setdefault(package, {})
+        requires = m.get("requires") or []
+        if requires:
+            self.requires.setdefault(package, {})[k] = [
+                ((package[0], r["package"]), r["range"]) for r in requires]
+            self.needs.setdefault(package, {})[k] = compile_requires(package[0], requires)
         self._list_texts(package)
 
     def _apply_yank(self, m: dict) -> None:
@@ -149,8 +167,11 @@ class State:  # pylint: disable=too-many-instance-attributes
         for package in row["packages"]:
             self.running.setdefault(package, set()).add(deployment_id)
         row["last_scan_day"] = d
-        self.scans.append({"deployment_id": deployment_id, "day": d,
-                           "packages": [list(p) for p in m["packages"]]})
+        scan = {"deployment_id": deployment_id, "day": d,
+                "packages": [list(p) for p in m["packages"]]}
+        self.scans.append(scan)
+        self.scans_of[deployment_id].append(scan)
+        self.vias[deployment_id] = via(self.needs, row["packages"])
         self._reevaluate(deployment_id, d)
 
     def _apply_change(self, m: dict) -> None:
@@ -159,7 +180,9 @@ class State:  # pylint: disable=too-many-instance-attributes
             row["criticality"] = m["criticality"]
         if "windows" in m:
             row["windows"] = list(m["windows"])
-        self.changes.append({k: v for k, v in m.items() if k != "t"})
+        change = {k: v for k, v in m.items() if k != "t"}
+        self.changes.append(change)
+        self.changes_of[m["deployment_id"]].append(change)
 
     def _apply_freeze(self, m: dict) -> None:
         record = {"deployment_id": m["deployment_id"], "from": m["from"], "until": m["until"],
@@ -191,6 +214,17 @@ class State:  # pylint: disable=too-many-instance-attributes
         """The release that is the same version as `version`, as it was released, or None."""
         return self.released.get(package, {}).get(key(package[0], version))
 
+    def requires_of(self, package: Package, version: str) -> list[dict]:
+        """What the release that `version` is the same version as requires, as given."""
+        found = self.requires.get(package, {}).get(key(package[0], version), ())
+        return [{"package": dep[1], "range": dict(rng)} for dep, rng in found]
+
+    def release_view(self, package: Package, version: str) -> dict:
+        released = self.release_of(package, version)
+        day = next(d for k, t, d in self.releases[package] if t == released)
+        return {"ecosystem": package[0], "package": package[1], "version": released,
+                "day": day, "requires": self.requires_of(package, released)}
+
     def is_yanked(self, package: Package, version: str) -> bool:
         return key(package[0], version) in self.yanked.get(package, {})
 
@@ -204,10 +238,16 @@ class State:  # pylint: disable=too-many-instance-attributes
     def _open(self, deployment_id: str, advisory_id: str, package: Package, running: str,
               d: int) -> None:
         severity = self.advisories[advisory_id]["severity"]
-        self.open[deployment_id][advisory_id] = {
-            "deployment_id": deployment_id, "advisory_id": advisory_id, "ecosystem": package[0],
-            "package": package[1], "version": running, "opened_day": d,
-            "fix_by": fix_by(d, severity)}
+        reached = self.vias[deployment_id].get(package, [])
+        record = {"deployment_id": deployment_id, "advisory_id": advisory_id,
+                  "ecosystem": package[0], "package": package[1], "version": running,
+                  "via": reached, "opened_day": d, "fix_by": fix_by(d, severity)}
+        self.open[deployment_id][advisory_id] = record
+        interval = {"deployment_id": deployment_id, "advisory_id": advisory_id,
+                    "opened_day": d, "fix_by": record["fix_by"], "closed_day": None,
+                    "changes": [[d, running, reached]]}
+        self.intervals[deployment_id].append(interval)
+        self.current[deployment_id][advisory_id] = interval
         counts = self.open_by_ecosystem[deployment_id]
         counts[package[0]] = counts.get(package[0], 0) + 1
         self.open_count += 1
@@ -215,6 +255,7 @@ class State:  # pylint: disable=too-many-instance-attributes
     def _reevaluate(self, deployment_id: str, d: int) -> None:
         """Open, keep or close the exposures of one deployment after a scan on day `d` (§9)."""
         packages = self.deployments[deployment_id]["packages"]
+        vias = self.vias[deployment_id]
         holding: dict[str, tuple[Package, str]] = {}
         for package, running in packages.items():
             advisories = self.by_package.get(package)
@@ -228,14 +269,35 @@ class State:  # pylint: disable=too-many-instance-attributes
         counts = self.open_by_ecosystem[deployment_id]
         for advisory_id in [a for a in held if a not in holding]:
             exposure = held.pop(advisory_id)
+            self.current[deployment_id].pop(advisory_id)["closed_day"] = d
             counts[exposure["ecosystem"]] -= 1
             self.open_count -= 1
-            self.closed.append({**exposure, "closed_day": d})
         for advisory_id, (package, running) in holding.items():
             if advisory_id in held:
-                held[advisory_id]["version"] = running
+                record, reached = held[advisory_id], vias.get(package, [])
+                if (record["version"], record["via"]) != (running, reached):
+                    record["version"], record["via"] = running, reached
+                    changes = self.current[deployment_id][advisory_id]["changes"]
+                    if changes[-1][0] == d:
+                        changes[-1] = [d, running, reached]
+                    else:
+                        changes.append([d, running, reached])
             else:
                 self._open(deployment_id, advisory_id, package, running, d)
+
+    def start_history(self) -> None:
+        """Reads of the past start at the highest day: the state was written by an earlier
+        stage's service, which kept no history (stage 3, "Upgrades"). Leaves the state as an
+        import of that service's export at this point would."""
+        self.history_from = self.highest_day
+        self.day_summaries.clear()
+        self.quiet_days.clear()
+        for intervals in self.intervals.values():
+            for interval in intervals:
+                interval["changes"] = [[interval["opened_day"], *interval["changes"][-1][1:]]]
+            intervals.sort(key=lambda i: (i["opened_day"], i["advisory_id"]))
+        for row in self.deployments.values():
+            row["initial"] = {"criticality": row["criticality"], "windows": list(row["windows"])}
 
     # --- views -----------------------------------------------------------------------
 
@@ -253,7 +315,7 @@ class State:  # pylint: disable=too-many-instance-attributes
 
     def exposure_view(self, deployment_id: str, advisory_id: str) -> dict:
         e = self.open[deployment_id][advisory_id]
-        return {**e,
+        return {**e, "via": list(e["via"]),
                 "exploited": self.advisories[advisory_id]["exploited_day"] is not None,
                 "overdue": self.highest_day > e["fix_by"]}
 
@@ -316,26 +378,28 @@ class State:  # pylint: disable=too-many-instance-attributes
             "ever_tokens": sorted(self.ever_tokens),
             "deployments": [{**row, "packages": [[e, p, v] for (e, p), v in row["packages"].items()]}
                             for row in (self.deployments[d] for d in self.deployment_order)],
-            "releases": [[e, p, text, d] for (e, p), rows in sorted(self.releases.items())
+            "releases": [[e, p, text, d, self.requires_of((e, p), text)]
+                         for (e, p), rows in sorted(self.releases.items())
                          for _, text, d in rows],
             "yanks": [[e, p, self.released[(e, p)][k], d]
                       for (e, p), marks in sorted(self.yanked.items())
                       for k, d in sorted(marks.items(), key=lambda kv: (kv[1], kv[0]))],
             "advisories": list(self.advisories.values()),
-            "open": self.open_rows(),
-            "closed": self.closed,
+            "exposures": [i for d in self.deployment_order for i in self.intervals[d]],
             "scans": self.scans,
             "changes": self.changes,
             "grants": self.grants,
             "freezes": self.freezes,
             "plans": [self.plans[d] for d in sorted(self.plans)],
             "idem": [[c, k, r] for (c, k), r in self.idem.items()],
+            "day_summaries": [[d, self.day_summaries[d]] for d in sorted(self.day_summaries)],
+            "history_from": self.history_from,
             "highest_day": self.highest_day,
         }
 
     @classmethod
-    def load(cls, doc: dict) -> "State":
-        """The state a version-2 `dump` describes. Raises KeyError/TypeError/ValueError on a
+    def load(cls, doc: dict) -> "State":  # pylint: disable=too-many-locals
+        """The state a version-3 `dump` describes. Raises KeyError/TypeError/ValueError on a
         bad one."""
         s = cls()
         s.teams = {t: {"team_id": t} for t in doc["teams"]}
@@ -348,14 +412,21 @@ class State:  # pylint: disable=too-many-instance-attributes
                 "deployment_id": row["deployment_id"], "team_id": row["team_id"],
                 "criticality": row["criticality"], "windows": list(row["windows"]),
                 "packages": {(e, p): v for e, p, v in row["packages"]},
-                "last_scan_day": row["last_scan_day"]}
+                "last_scan_day": row["last_scan_day"],
+                "initial": {"criticality": row["initial"]["criticality"],
+                            "windows": list(row["initial"]["windows"])}}
         s.deployment_order = sorted(s.deployments)
+        for name in ("vias", "open", "open_by_ecosystem", "intervals", "current", "scans_of",
+                     "changes_of"):
+            setattr(s, name, {d: ({} if name in ("vias", "open", "open_by_ecosystem", "current")
+                                  else []) for d in s.deployments})
         s.running = {}
         for deployment_id, row in s.deployments.items():
             for package in row["packages"]:
                 s.running.setdefault(package, set()).add(deployment_id)
-        for e, p, text, d in doc["releases"]:
-            s._apply_release({"ecosystem": e, "package": p, "version": text, "day": d})
+        for e, p, text, d, requires in doc["releases"]:
+            s._apply_release({"ecosystem": e, "package": p, "version": text, "day": d,
+                              "requires": requires})
         for e, p, text, d in doc["yanks"]:
             s._apply_yank({"ecosystem": e, "package": p, "version": text, "day": d})
         for a in doc["advisories"]:
@@ -367,101 +438,40 @@ class State:  # pylint: disable=too-many-instance-attributes
                 "published_day": a["published_day"], "exploited_day": a["exploited_day"]}
             s.bounds[a["advisory_id"]] = range_keys(a["ecosystem"], a["ranges"])
             s.by_package.setdefault((a["ecosystem"], a["package"]), []).append(a["advisory_id"])
-        s.open = {d: {} for d in s.deployments}
-        s.open_by_ecosystem = {d: {} for d in s.deployments}
-        for e in doc["open"]:
-            s.open[e["deployment_id"]][e["advisory_id"]] = {
-                name: e[name] for name in ("deployment_id", "advisory_id", "ecosystem", "package",
-                                           "version", "opened_day", "fix_by")}
-            counts = s.open_by_ecosystem[e["deployment_id"]]
-            counts[e["ecosystem"]] = counts.get(e["ecosystem"], 0) + 1
+        for deployment_id, row in s.deployments.items():
+            s.vias[deployment_id] = via(s.needs, row["packages"])
+        for i in doc["exposures"]:
+            interval = {"deployment_id": i["deployment_id"], "advisory_id": i["advisory_id"],
+                        "opened_day": i["opened_day"], "fix_by": i["fix_by"],
+                        "closed_day": i["closed_day"],
+                        "changes": [[c[0], c[1], list(c[2])] for c in i["changes"]]}
+            d, a = interval["deployment_id"], interval["advisory_id"]
+            s.intervals[d].append(interval)
+            if interval["closed_day"] is None:
+                advisory = s.advisories[a]
+                _, version, reached = interval["changes"][-1]
+                s.current[d][a] = interval
+                s.open[d][a] = {"deployment_id": d, "advisory_id": a,
+                                "ecosystem": advisory["ecosystem"], "package": advisory["package"],
+                                "version": version, "via": reached,
+                                "opened_day": interval["opened_day"], "fix_by": interval["fix_by"]}
+                counts = s.open_by_ecosystem[d]
+                counts[advisory["ecosystem"]] = counts.get(advisory["ecosystem"], 0) + 1
         s.open_count = sum(len(h) for h in s.open.values())
-        s.closed = list(doc["closed"])
         s.scans = list(doc["scans"])
+        for scan in s.scans:
+            s.scans_of[scan["deployment_id"]].append(scan)
         s.changes = list(doc["changes"])
+        for change in s.changes:
+            s.changes_of[change["deployment_id"]].append(change)
         s.grants = list(doc["grants"])
         for f in doc["freezes"]:
             s._apply_freeze(f)
         s.plans = {p["day"]: {"day": p["day"], "slots": p["slots"], "upgrades": p["upgrades"]}
                    for p in doc["plans"]}
         s.idem = {(c, k): r for c, k, r in doc["idem"]}
+        s.day_summaries = {d: dict(summary) for d, summary in doc["day_summaries"]}
+        s.history_from = doc["history_from"]
         s.highest_day = doc["highest_day"]
         s.seq = 1
         return s
-
-
-# --- reading earlier versions ----------------------------------------------------------
-
-def upgrade_state(version: int, state: dict) -> dict:
-    """A state document of format `version` as a version-2 one (a new dict; `state` is not
-    changed). Version 1 is stage 1's: every package is in `plain`. ValueError for an unknown
-    version; KeyError/TypeError/ValueError for a malformed document."""
-    if version == FORMAT_VERSION:
-        return state
-    if version != 1:
-        raise ValueError(f"unknown state format version {version!r}")
-
-    def plain(record: dict) -> dict:
-        return {**record, "ecosystem": PLAIN}
-    return {
-        **state,
-        "deployments": [{**row, "packages": [[PLAIN, p, v] for p, v in row["packages"]]}
-                        for row in state["deployments"]],
-        "releases": [[PLAIN, p, text, d] for p, text, d in state["releases"]],
-        "yanks": [],
-        "advisories": [plain(a) for a in state["advisories"]],
-        "open": [plain(e) for e in state["open"]],
-        "closed": [plain(e) for e in state["closed"]],
-        "scans": [{**s, "packages": [[PLAIN, p, v] for p, v in s["packages"]]}
-                  for s in state["scans"]],
-        "freezes": [],
-        "plans": [{**p, "upgrades": [[d, PLAIN, pkg, v] for d, pkg, v in p["upgrades"]]}
-                  for p in state["plans"]],
-        "idem": [[c, k, completed(r)] for c, k, r in state["idem"]],
-    }
-
-
-# Stage 1 kept a completed response as JSON data, and its export wrote that data with sorted
-# keys, so the order of the fields it sent is gone from the document. Every stage-1 body named
-# these fields in this relative order (stage-1 service.py and model.py: release, advisory,
-# deployment, token, plan and error bodies), so sorting by it restores the bytes it sent.
-STAGE1_FIELDS = ("release", "advisory", "deployment", "token", "plan", "error",
-                 "advisory_id", "deployment_id", "team_id", "role", "package", "version",
-                 "ranges", "introduced", "fixed", "severity", "likelihood", "published_day",
-                 "exploited_day", "criticality", "windows", "packages", "last_scan_day", "day",
-                 "slots", "upgrades", "code", "message")
-_RANK = {name: at for at, name in enumerate(STAGE1_FIELDS)}
-
-
-def stage1_order(value: Any) -> Any:
-    """A stage-1 response body with every object's fields in the order stage 1 sent them."""
-    if isinstance(value, dict):
-        return {k: stage1_order(value[k])
-                for k in sorted(value, key=lambda k: _RANK.get(k, len(_RANK)))}
-    if isinstance(value, list):
-        return [stage1_order(item) for item in value]
-    return value
-
-
-def completed(record: dict) -> dict:
-    """A stage-1 completed response (§12) as stage 2 keeps it: the text it was sent as."""
-    if "raw" in record:
-        return record
-    return {"path": record["path"], "body": record["body"], "status": record["status"],
-            "raw": response_text(stage1_order(record["response"]))}
-
-
-def upgrade_mutation(m: dict) -> dict:
-    """A journal mutation written by stage 1 as a stage-2 one (unchanged when it already is)."""
-    t = m["t"]
-    if t in ("release", "advisory") and "ecosystem" not in m:
-        return {**m, "ecosystem": PLAIN}
-    if t == "scan" and any(len(p) == 2 for p in m["packages"]):
-        return {**m, "packages": [[PLAIN, *p] if len(p) == 2 else p for p in m["packages"]]}
-    if t == "idem" and "raw" not in m:
-        return {**{k: v for k, v in m.items() if k != "response"},
-                "raw": response_text(m["response"])}      # a journal kept the order sent
-    if t == "plan" and any(len(u) == 3 for u in m["upgrades"]):
-        return {**m, "upgrades": [[u[0], PLAIN, *u[1:]] if len(u) == 3 else u
-                                  for u in m["upgrades"]]}
-    return m
