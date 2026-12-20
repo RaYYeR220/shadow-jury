@@ -1,0 +1,364 @@
+{
+  "stage": 3,
+  "product_paths": [
+    "stage-3/"
+  ],
+  "product_exclude": [
+    "stage-3/verify/"
+  ],
+  "carry_commit": "f75ce7ab80953cef408b687ca670744f5edb8bb3",
+  "seal": {
+    "file": "evidence/stage-3/seal.json",
+    "dir": "{private}/s3"
+  },
+  "steps": [
+    {
+      "name": "integrity per ruling R-13: non-Examiner commits of gate.json/seal.json are content-free merges; both files equal the Examiner's latest commits",
+      "kind": "other",
+      "cmd": [
+        "{python}",
+        "{private}/s3/integrity_check.py",
+        "--clone",
+        "{clone}",
+        "--sha",
+        "{sha}",
+        "--stage",
+        "3",
+        "--examiner",
+        "examiner@shadowjury.local",
+        "--out",
+        "{work}/integrity-r13.json"
+      ],
+      "timeout_s": 120,
+      "result_json": "{work}/integrity-r13.json",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true
+        }
+      ]
+    },
+    {
+      "name": "image build, stage 3",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s3:{sha}",
+        "{clone}/stage-3"
+      ],
+      "timeout_s": 900
+    },
+    {
+      "name": "image build, stage 2 at the candidate (stage-2 regression and the stage-2 export upgrade)",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s2:{sha}",
+        "{clone}/stage-2"
+      ],
+      "timeout_s": 900
+    },
+    {
+      "name": "image build, stage 1 at the candidate (stage-1 regression and the stage-1 export upgrade)",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s1:{sha}",
+        "{clone}/stage-1"
+      ],
+      "timeout_s": 900
+    },
+    {
+      "name": "sealed stage-3 suite in-network under 2 vCPU / 3 GiB: stage-1 and stage-2 rules with stage-3 records, requirements, via, plans with requirements, reading the past, stage-1 and stage-2 imports (live services), kill-restart, kill under load, full data volume",
+      "kind": "suite",
+      "cmd": [
+        "{python}",
+        "{private}/s3/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s3:{sha}",
+        "--s1-image",
+        "examiner-exposure-s1:{sha}",
+        "--s2-image",
+        "examiner-exposure-s2:{sha}",
+        "--work",
+        "{work}/suite",
+        "--out",
+        "{work}/suite-result.json"
+      ],
+      "timeout_s": 2700,
+      "result_json": "{work}/suite-result.json",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true
+        },
+        {
+          "path": "pytest.failures",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "pytest.errors",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "pytest.skipped",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "pytest.tests",
+          "op": ">=",
+          "value": 700
+        }
+      ]
+    },
+    {
+      "name": "regression: the stage-1 sealed suite (v7) against the candidate's stage-1/",
+      "kind": "regression",
+      "cmd": [
+        "{python}",
+        "{private}/s1/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s1:{sha}",
+        "--work",
+        "{work}/regression-1",
+        "--out",
+        "{work}/regression-1-result.json"
+      ],
+      "timeout_s": 2700,
+      "result_json": "{work}/regression-1-result.json",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true
+        },
+        {
+          "path": "pytest.failures",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "pytest.errors",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "pytest.tests",
+          "op": ">=",
+          "value": 400
+        }
+      ]
+    },
+    {
+      "name": "regression: the stage-2 sealed suite (v4) against the candidate's stage-2/",
+      "kind": "regression",
+      "cmd": [
+        "{python}",
+        "{private}/s2/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s2:{sha}",
+        "--s1-image",
+        "examiner-exposure-s1:{sha}",
+        "--work",
+        "{work}/regression-2",
+        "--out",
+        "{work}/regression-2-result.json"
+      ],
+      "timeout_s": 2700,
+      "result_json": "{work}/regression-2-result.json",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true
+        },
+        {
+          "path": "pytest.failures",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "pytest.errors",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "pytest.skipped",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "pytest.tests",
+          "op": ">=",
+          "value": 600
+        }
+      ]
+    },
+    {
+      "name": "regression: the stage-2 dashboard walk (v4) against the candidate's stage-2/",
+      "kind": "regression",
+      "cmd": [
+        "{python}",
+        "{private}/s2/run_gate.py",
+        "ui",
+        "--image",
+        "examiner-exposure-s2:{sha}",
+        "--work",
+        "{work}/regression-2-ui",
+        "--out",
+        "{work}/regression-2-ui-result.json"
+      ],
+      "timeout_s": 1200,
+      "result_json": "{work}/regression-2-ui-result.json",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true
+        },
+        {
+          "path": "walk.failures",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "walk.tests",
+          "op": ">=",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "name": "user-facing walk: the dashboard of stage 3 in headless Chromium, in-network",
+      "kind": "ui",
+      "cmd": [
+        "{python}",
+        "{private}/s3/run_gate.py",
+        "ui",
+        "--image",
+        "examiner-exposure-s3:{sha}",
+        "--work",
+        "{work}/ui",
+        "--out",
+        "{work}/ui-result.json"
+      ],
+      "timeout_s": 1200,
+      "result_json": "{work}/ui-result.json",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true
+        },
+        {
+          "path": "walk.failures",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "walk.errors",
+          "op": "==",
+          "value": 0
+        },
+        {
+          "path": "walk.tests",
+          "op": ">=",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "name": "objective: sealed world_3 quarters (standard, shared, staggered), candidate vs its control mode (paired, clamped gain)",
+      "kind": "objective",
+      "cmd": [
+        "{python}",
+        "{private}/s3/run_gate.py",
+        "objective",
+        "--image",
+        "examiner-exposure-s3:{sha}",
+        "--work",
+        "{work}/objective",
+        "--out",
+        "{work}/objective-result.json",
+        "--paired",
+        "{clone}/factory/tools/paired.py"
+      ],
+      "timeout_s": 2400,
+      "result_json": "{work}/objective-result.json",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true
+        },
+        {
+          "path": "summary.broken",
+          "op": "==",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "external acceptance, isolated mode, stage 3",
+      "kind": "external",
+      "cmd": [
+        "{python}",
+        "{private}/s3/ext_wrap.py",
+        "--",
+        "C:/ws/kickoff/.venv/Scripts/python.exe",
+        "{clone}/factory/setup/harness_win.py",
+        "run",
+        "--track",
+        "exposure",
+        "--repo",
+        "{clone}",
+        "--stage",
+        "3",
+        "--mode",
+        "isolated",
+        "--out",
+        "{work}/external-3"
+      ],
+      "env": {
+        "KICKOFF_DIR": "C:/ws/kickoff",
+        "PYTHONUTF8": "1"
+      },
+      "timeout_s": 2400,
+      "result_json": "{work}/external-3/report.json",
+      "require": [
+        {
+          "path": "claimed_stage",
+          "op": "in",
+          "value": [
+            3,
+            "3"
+          ]
+        },
+        {
+          "path": "stages.3",
+          "op": "==",
+          "value": "pass"
+        },
+        {
+          "path": "state",
+          "op": "==",
+          "value": "completed"
+        }
+      ]
+    }
+  ]
+}
