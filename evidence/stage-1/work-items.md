@@ -43,3 +43,5 @@ Base: `main` (seal pending). Ledger: `evidence/stage-1/ledger.md`. Rulings: `evi
 | WI-11 | Optimizer | make_plan ≤50 ms at ~42k exposures, decisions unchanged (F3-1) | R1.16, R1.49 | `stage-1/app/planner.py` | assigned |
 | WI-12 | Designer | volcheck at ~42k exposures + kill-restart + 180 plans | R1.16 | `evidence/designer/stage-1/` | assigned |
 - Blocked-on: candidate 4 ← WI-10 + WI-11.
+- WI-8 merged 16d1554; WI-10 merged 9bf6aa2/a8239d3/e7d6cab/223cbf3; WI-11 merged cfb68b5; WI-12 evidence: plans max 0.226 s at 53k open.
+- C4 223cbf343829c7cacf6edf7b6fb10cd8f0808e7c (seal v7 + WI-8/10/11): sent.
