@@ -1,0 +1,30 @@
+=== PLANNER=candidate profile=standard
+played world_4 seed=61 standard largest: loss=424081954 days=180 calls=28353 slowest=0.115s plans=180 slowest plan=0.095s play 155s
+world.plan slots=40, burst of 49 reads: plans max 0.112s, reads max 0.191s; rules 3+4: all 5 ok
+world.plan slots=400, burst of 49 reads: plans max 0.248s, reads max 0.286s; rules 3+4: all 5 ok
+world.plan slots=1000, burst of 49 reads: plans max 0.416s, reads max 0.431s; rules 3+4: all 5 ok
+export 40.2 MB, intervals 29777, open 6753, releases 1492 with requires 794, day 195
+GET /exposures?limit=500&as_of=D, 50 in flight, random days: max 0.056s, again 0.059s
+GET /summary?as_of=D, 50 in flight, random days: max 0.191s, again 0.040s
+GET /deployments/X?as_of=D, 50 in flight, random days: max 0.034s, again 0.042s
+GET /exposures?limit=500&as_of=D&known=K, 50 in flight, random days: max 0.065s, again 0.054s
+GET /summary?as_of=D&known=K, 50 in flight, random days: max 0.239s, again 0.227s
+POST /plans slots=40 days 196-200 with 50 as_of reads in flight: max 0.323s (up to 228 upgrades); slowest read 0.249s
+POST /plans slots=40 days 201-205, each with a burst of 49 as_of reads in flight: plans max 0.152s; reads max 0.190s
+POST /plans slots=400 days 206-210, each with a burst of 49 as_of reads in flight: plans max 0.187s; reads max 0.230s
+POST /plans slots=1000 days 211-215, each with a burst of 49 as_of reads in flight: plans max 0.427s; reads max 0.377s
+export identical to before: True
+POST /plans slots=40 days 216-220, each with a burst of 49 as_of reads in flight: plans max 0.105s; reads max 0.137s
+POST /plans slots=40 days 221-225 with 50 as_of reads in flight: max 0.276s (up to 233 upgrades); slowest read 0.199s
+export 1: 0.091s 41.7 MB
+export 2: 0.097s 41.7 MB
+export 3: 0.115s 41.7 MB
+import: 204 0.418s; re-export identical: True
+log 'planner failed': 0; 'dropped': 0; 'gave up': 0; 'slow plan': 23; 'Traceback|ERROR': 0
+slow plan for day 211: 0.194s, of which the planner 0.116s
+slow plan for day 212: 0.349s, of which the planner 0.162s
+slow plan for day 213: 0.228s, of which the planner 0.143s
+slow plan for day 214: 0.272s, of which the planner 0.104s
+slow plan for day 215: 0.342s, of which the planner 0.211s
+slow plan for day 222: 0.118s, of which the planner 0.101s
+[bg run] exit 0 after 257.8s; full output: C:\ws\seats\engineer\.bg\run-1797750886872.log

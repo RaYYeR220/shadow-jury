@@ -15,6 +15,7 @@ The instruments are mounted at /instruments.
 from __future__ import annotations
 
 import json
+import os
 import random
 import sys
 import threading
@@ -29,7 +30,10 @@ sys.path.insert(0, "/instruments")
 
 def play(base: str, seed: int, profile: str, out: Path) -> None:
     import world_4  # pylint: disable=import-outside-toplevel
-    quarter = world_4.make_quarter(seed, **world_4.largest(profile), profile=profile)
+    size = world_4.largest(profile)
+    if os.environ.get("INNET4_SMALL"):                 # a smoke test of this harness
+        size = {}
+    quarter = world_4.make_quarter(seed, **size, profile=profile)
     service = world_4.Http(base)
     plans: list[float] = []
     timed = service._timed  # pylint: disable=protected-access
@@ -51,6 +55,7 @@ def play(base: str, seed: int, profile: str, out: Path) -> None:
     print(f"played world_4 seed={seed} {profile} largest: loss={world.result.loss} "
           f"days={world.result.days} calls={service.calls} slowest={service.slowest:.3f}s "
           f"plans={len(plans)} slowest plan={max(plans):.3f}s play {played:.0f}s")
+    checked_plans(world, base, plans)
     doc = httpx.get(f"{base}/_test/export", timeout=10).content
     (out / "before.json").write_bytes(doc)
     state = json.loads(doc)["state"]
@@ -58,6 +63,55 @@ def play(base: str, seed: int, profile: str, out: Path) -> None:
     print(f"export {len(doc) / 1e6:.1f} MB, intervals {len(state['exposures'])}, open {still}, "
           f"releases {len(state['releases'])} with requires "
           f"{sum(bool(r[4]) for r in state['releases'])}, day {state['highest_day']}")
+
+
+def checked_plans(world, base: str, timed: list) -> None:
+    """After the quarter: five plans each at 40, 400 and 1000 slots, each with a burst of 49
+    as_of reads in flight, made by the world itself (`World.plan`), which holds every plan
+    to rules 3 and 4 (`closing` over every unaccepted open exposure with the slots left).
+    Nothing is carried out (the days are past the quarter's). `timed` collects the time of
+    each POST /plans."""
+    import world_4  # pylint: disable=import-outside-toplevel
+    world.carried = lambda upgrade: False
+    ops, state = _ops(base)
+    low, high = state["history_from"], state["highest_day"]
+    clients = [httpx.Client(base_url=base, timeout=30) for _ in range(49)]
+    for c in clients:
+        c.get("/health")
+    rng = random.Random(9)
+    with ThreadPoolExecutor(50) as pool:
+        for slots in (40, 400, 1000):
+            times, worst, verdicts = [], 0.0, []
+            for _ in range(5):
+                world.day = max(world.day, high) + 1
+
+                def plan(slots=slots):
+                    try:
+                        world.plan(slots)
+                        verdict = "ok"
+                    except world_4.WorldError as error:
+                        verdict = f"BROKEN: {error}"
+                    return timed[-1], verdict
+
+                def read(c):
+                    started = time.monotonic()
+                    r = c.get("/exposures", params={"limit": "500",
+                                                    "as_of": str(rng.randint(low, high))},
+                              headers={"Authorization": f"Bearer {ops}"})
+                    assert r.status_code == 200, r.text
+                    return time.monotonic() - started
+                planned = pool.submit(plan)
+                time.sleep(0.02)
+                worst = max([worst, *pool.map(read, clients)])
+                seconds, verdict = planned.result()
+                times.append(seconds)
+                verdicts.append(f"day {world.day}: {verdict}")
+            print(f"world.plan slots={slots}, burst of 49 reads: plans max {max(times):.3f}s, "
+                  f"reads max {worst:.3f}s; rules 3+4: "
+                  + ("all 5 ok" if all(v.endswith(": ok") for v in verdicts)
+                     else "; ".join(verdicts)))
+    for c in clients:
+        c.close()
 
 
 def same(base: str, out: Path) -> None:
