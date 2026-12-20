@@ -122,3 +122,15 @@ The executable reading of the spec is `C:/ws/instruments/world_4.py`. Where a ru
 - **The held stage-3 improvements** may be re-applied to `stage-4/` after the seal, by their owners:
   - Engineer 6a04d52: worklist top-up, 0.35 s search budget, interval bisection;
   - Optimizer 40d514e: faster rule-3 check.
+
+## R4-12: Planner inputs, the Optimizer's proposal adopted (supersedes the `accepted` kwarg in R4-8)
+- **Accepted exposures.** Each `open_exposures` row carries `accepted_until`: the highest `until` among the acceptances covering the plan's day, or None. A row is accepted on the plan's day when `accepted_until` is not None. There is no separate `accepted` kwarg.
+- **Revisions.**
+  - Row `fix_by` uses the severity on the plan's day.
+  - `advisories[a]` carries the current `ranges`, `severity`, `exploited_day` (with `since` applied) and `withdrawn_day`.
+  - Withdrawn advisories cover nothing and have no open rows.
+- **`planned` (optional, only if cheap for the core).**
+  - Shape: `{deployment_id: {(eco, pkg): (day, version_text)}}`, the latest upgrade per deployment and package placed by the stored plans of the last 14 days.
+  - It is read-only. The reference ignores it, and the candidate may use it only to avoid re-spending slots.
+  - It never changes what a deployment runs (rule 1).
+- **Everything else** is as in stage 3: deployments as last told (late scans included), releases, requires, frozen.
