@@ -1,0 +1,136 @@
+{
+  "seed": 9301,
+  "size": {
+    "deployments": 300,
+    "teams": 20,
+    "packages": 100,
+    "advisories": 600,
+    "days": 180
+  },
+  "kill_day": 90,
+  "before_kill": {
+    "day": 90,
+    "calls": 6336,
+    "slowest_s": 0.028
+  },
+  "bursts": [
+    {
+      "label": "mixed round 1.0",
+      "requests": 50,
+      "slowest_s": 0.078,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "mixed round 1.1",
+      "requests": 50,
+      "slowest_s": 0.053,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "mixed round 1.2",
+      "requests": 50,
+      "slowest_s": 0.054,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "mixed round 1.3",
+      "requests": 50,
+      "slowest_s": 0.056,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "mixed round 1.4",
+      "requests": 50,
+      "slowest_s": 0.067,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "same-key round 1",
+      "requests": 50,
+      "slowest_s": 0.052,
+      "statuses": [
+        201
+      ]
+    },
+    {
+      "label": "mixed round 2.0",
+      "requests": 50,
+      "slowest_s": 0.103,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "mixed round 2.1",
+      "requests": 50,
+      "slowest_s": 0.069,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "mixed round 2.2",
+      "requests": 50,
+      "slowest_s": 0.056,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "mixed round 2.3",
+      "requests": 50,
+      "slowest_s": 0.061,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "mixed round 2.4",
+      "requests": 50,
+      "slowest_s": 0.063,
+      "statuses": [
+        200,
+        201
+      ]
+    },
+    {
+      "label": "same-key round 2",
+      "requests": 50,
+      "slowest_s": 0.059,
+      "statuses": [
+        201
+      ]
+    }
+  ],
+  "restart_to_healthy_s": 0.731,
+  "replayed_after_kill": 52,
+  "after_kill": {
+    "days": 180,
+    "calls": 13503,
+    "slowest_s": 0.034,
+    "loss": 237300397
+  },
+  "slowest_any_s": 0.103,
+  "wall_s": 80.0,
+  "problems": [],
+  "ok": true
+}
