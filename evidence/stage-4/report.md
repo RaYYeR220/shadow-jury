@@ -19,7 +19,7 @@
 - **Jury:** seal v4, published to `evidence/stage-4/jury/`.
   - Suite: 833/833 in-network under 2 vCPU / 3 GiB, plus the stage-4 walk 17/17.
   - Regressions: stage-1 434/434, stage-2 640/640, stage-3 708/708, stage-2/3 walks 17/17.
-  - The stage-4 faultproxy report comes later as evidence. No fault counts are recorded here (0/0).
+  - Faultproxy (`faultproxy.md`, 62fb982): 11 of 14 applied faults caught. Two survivors change nothing a client can see; the third is a setup answer whose field other tests check.
 - **Limits:**
   - Full volume: 42,297 open exposures, 0 late answers.
   - Slowest response: 0.55 s.
