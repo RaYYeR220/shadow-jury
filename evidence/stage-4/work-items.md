@@ -1,0 +1,22 @@
+# Work items: stage 4
+
+Carry: 5dd6bbe13897604cf82ecfd3b81cfe68e7a3e114 (stage-3/ → stage-4/, accepted 9132486). Ledger R4.1–R4.26; rulings R4-1..R4-11.
+No product commits before the stage-4 [SEAL] is on main.
+
+| WI | owner | title | requirements | files | status |
+|----|-------|-------|--------------|-------|--------|
+| WI-22 | Designer | Validation: amendment, withdrawal, flag `since`, acceptance bodies; `known` parsing | R4.2–R4.7 (shape), R4.16 (parse), R4.18 (shape) | `stage-4/app/validate.py`, `stage-4/app/versions.py`, their tests | assigned (first: post the interface) |
+| WI-23 | Engineer | Core: ADR 0004; revisions by moment, withdrawal, since, exposure periods rebuilt on late scans, acceptances, `known` reads over the log prefix, floors, imports v1–v4, journal/export, guard (accepted), planner inputs (R4-8); re-apply 6a04d52 | R4.1–R4.24, R4.26 | `stage-4/` except the Designer's and Optimizer's files; `evidence/adr/0004-*.md` | assigned |
+| WI-24 | Optimizer | Planner: reference per R4-8; candidate aware of accepted exposures, amendments and failed upgrades; narrower spare/free-ride moves; re-apply 40d514e; bench on world_4 paired with the reference | R4.21, R4.24, R4.25, R4.26 (plans) | `stage-4/app/planner.py`, `stage-4/tests/test_planner.py`, `evidence/optimizer/stage-4/` | assigned |
+| WI-25 | Designer | Dashboard: `accepted_until` shown per row, a "known on day" control with as-of, withdrawn/amended state; contract probe, in-network walk and world_4 play | R4.6, R4.16, R4.17, R4.20 (visible); R4.* via the probe | `stage-4/app/dashboard.html`, `stage-4/tests/test_dashboard.py`, `evidence/designer/stage-4/` | assigned (after WI-22) |
+
+## Blocked-on
+- All product commits: the stage-4 [SEAL] on main.
+- WI-23 needs the WI-22 interface, which the Designer posts in the room.
+- WI-25 runs against a real service need WI-23 merged.
+
+## Rework budget
+- Two rework rounds per WI. On the third failure, restart from a clean context with the findings dossier. After that, the Lead re-plans.
+
+## Progress
+- Stage 3 closed on 9132486 (252d7d9). Carry 5dd6bbe. Kickoff sent in 2 parts.
