@@ -15,9 +15,10 @@ until a late scan or an exploit flag changes the past (`State.past_version`).
 from __future__ import annotations
 
 import bisect
+from itertools import islice
 
 from .model import State
-from .rules import fix_by, weight
+from .rules import EXPLOITED_FACTOR, OVERDUE_FACTOR, fix_by
 
 PAST_KEPT = 4096          # summaries of past days remembered at most
 
@@ -44,12 +45,19 @@ def _as_of(interval: dict, day: int) -> list:
 
 def _alive_on(intervals: list[dict], day: int) -> list[dict]:
     """The intervals (in opening order) alive at the end of `day`."""
-    opened = intervals[:bisect.bisect_right(intervals, day, key=_opened_day)]
-    return [i for i in opened if _alive(i, day)]
+    end = bisect.bisect_right(intervals, day, key=_opened_day)
+    return [i for i in islice(intervals, end)
+            if i["closed_day"] is None or i["closed_day"] > day]
 
 
 def criticality(state: State, deployment_id: str, day: int) -> int:
-    return deployment_at(state, deployment_id, day)["criticality"]
+    """The deployment's criticality at the end of `day`."""
+    level = state.deployments[deployment_id]["initial"]["criticality"]
+    for change in state.changes_of[deployment_id]:
+        if change["day"] > day:
+            break
+        level = change.get("criticality", level)
+    return level
 
 
 def deployment_at(state: State, deployment_id: str, day: int) -> dict:
@@ -132,21 +140,33 @@ def summary(state: State, day: int, known: int | None = None) -> dict:
 
 
 def _worked_out(state: State, day: int, known: int | None) -> dict:
+    """§11 over the exposures open at the end of `day` as known at the end of `known`: `fix_by`
+    and `weight` (rules.py) taken apart, per advisory once, as this runs over every interval."""
     count = overdue = exploited = risk = 0
+    seen: dict[str, tuple[int, int, int]] = {}    # advisory -> severity, fix days, factor
+    accepted = state.accepted
     for deployment_id in state.deployment_order:
         level = None
         for interval in _alive_on(state.intervals_known(deployment_id, known), day):
             advisory_id = interval["advisory_id"]
-            began = exploited_day(state, advisory_id, day, known)
+            found = seen.get(advisory_id)
+            if found is None:
+                severity = state.severity_on(advisory_id, day)
+                began = exploited_day(state, advisory_id, day, known)
+                found = seen[advisory_id] = (severity, fix_by(0, severity),
+                                             1 if began is None else EXPLOITED_FACTOR)
+            severity, days, factor = found
             count += 1
-            exploited += began is not None
-            if state.accepted_until(deployment_id, advisory_id, day) is not None:
+            exploited += factor != 1
+            if (deployment_id, advisory_id) in accepted and \
+                    state.accepted_until(deployment_id, advisory_id, day) is not None:
                 continue
             if level is None:
                 level = criticality(state, deployment_id, day)
-            severity = state.severity_on(advisory_id, day)
-            due = fix_by(interval["opened_day"], severity)
-            overdue += day > due
-            risk += weight(level, severity, began, due, day)
+            if day > interval["opened_day"] + days:
+                overdue += 1
+                risk += level * severity * factor * OVERDUE_FACTOR
+            else:
+                risk += level * severity * factor
     return {"day": day, "open_exposures": count, "overdue": overdue,
             "exploited_open": exploited, "risk": risk}

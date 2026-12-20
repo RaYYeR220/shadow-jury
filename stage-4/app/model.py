@@ -593,7 +593,7 @@ class State:  # pylint: disable=too-many-instance-attributes,too-many-public-met
     @classmethod
     def load(cls, doc: dict) -> "State":  # pylint: disable=too-many-locals,too-many-statements
         """The state a version-4 `dump` describes. Raises KeyError/TypeError/ValueError on a
-        bad one."""
+        bad one. `doc` must have been parsed for this call: its interval records are kept."""
         s = cls()
         s.teams = {t: {"team_id": t} for t in doc["teams"]}
         s.caller_token = dict(doc["caller_token"])
@@ -640,15 +640,14 @@ class State:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         s.flagged = {a: d for a, d in doc["flags"]}
         for deployment_id, row in s.deployments.items():
             s.vias[deployment_id] = via(s.needs, row["packages"])
-        for i in doc["exposures"]:
-            interval = _interval(i)
+        for interval in doc["exposures"]:     # parsed for this load alone: kept as they are
             d, a = interval["deployment_id"], interval["advisory_id"]
             s.intervals[d].append(interval)
             if interval["closed_day"] is None:
                 s.current[d][a] = interval
                 s._sync(d, a)
         for d, received, old in doc["superseded"]:
-            s.superseded[d].append((received, [_interval(i) for i in old]))
+            s.superseded[d].append((received, old))
         s.scans = [dict(scan) for scan in doc["scans"]]
         for scan in s.scans:
             s.scans_of[scan["deployment_id"]].append(scan)
@@ -680,8 +679,3 @@ def _day(scan: dict) -> int:
 def _first(row: tuple) -> int:
     return row[0]
 
-
-def _interval(i: dict) -> dict:
-    return {"deployment_id": i["deployment_id"], "advisory_id": i["advisory_id"],
-            "opened_day": i["opened_day"], "closed_day": i["closed_day"],
-            "changes": [[c[0], c[1], list(c[2])] for c in i["changes"]]}
