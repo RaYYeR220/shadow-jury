@@ -12,7 +12,8 @@ No product commits before the stage-3 [SEAL] is on main.
 
 ## Blocked-on
 - (cleared) Seal on main at 7d29f4e.
-- WI-19 needs the WI-18 interface (function names). The Designer posts it in the room before coding; the Engineer can stub it meanwhile.
+- WI-21 runs (netcheck, walk, probe3) blocked on WI-19 merged to main. Forward to the Designer when it lands.
+- (cleared) WI-18 interface merged at 79d18ba.
 - WI-19 and WI-20 share the R3-10 input shape, which is fixed by the ruling.
 
 ## Rework budget
