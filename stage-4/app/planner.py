@@ -289,6 +289,8 @@ class _Dep:
         self._rkeys: dict = {}
         self._holders = None
         self._pos: dict = {}
+        self._rev_map: dict = {}
+        self._rev_stamp = -1
 
     def rkey(self, pk):
         """Version key of what the deployment runs of `pk` (None: it does not run it)."""
@@ -345,7 +347,61 @@ class _Dep:
                 return False
         return True
 
+    def _rev(self):
+        """{package: [(planned package requiring it, low, high, position)]}, for the plan's
+        upgrades of this deployment as they stand (rebuilt when they change)."""
+        if self._rev_stamp != self.stamp:
+            self.holders()
+            pos = self._pos
+            package = self.index.package
+            got: dict = {}
+            for u, i in self.ups.items():
+                for n, (dep, lo, hi) in enumerate(self.reqs.needs(u, package(u)[1][i])):
+                    got.setdefault(dep, []).append((u, lo, hi, (pos[u], n)))
+            self._rev_map, self._rev_stamp = got, self.stamp
+        return self._rev_map
+
     def broken(self, extra, ups=None):
+        if ups is not None:
+            return self.broken_full(extra, ups)
+        # The plan's upgrades of the deployment already hold together (every change to them
+        # is checked), so only requirements of or on a package in `extra` can fail: the same
+        # failures as `broken_full`, found without reading every planned upgrade.
+        hold = self.holders()
+        pos = self._pos
+        package = self.index.package
+        ups = self.ups
+        rkey = self.rkey
+        needs = self.reqs.needs
+        rev = self._rev()
+        best = None
+        for e, i in extra.items():
+            ke = package(e)[1][i]
+            for n, (dep, lo, hi) in enumerate(needs(e, ke)):
+                j = extra.get(dep)
+                if j is None:
+                    j = ups.get(dep)
+                kd = rkey(dep) if j is None else package(dep)[1][j]
+                if kd is None or (lo is not None and kd < lo) or (hi is not None and kd >= hi):
+                    at = (pos[e], n)
+                    if best is None or at < best[0]:
+                        best = (at, (e, dep, lo, hi))
+                    break
+            for u, lo, hi, at in rev.get(e, ()):
+                if u in extra:
+                    continue
+                if (lo is not None and ke < lo) or (hi is not None and ke >= hi):
+                    if best is None or at < best[0]:
+                        best = (at, (u, e, lo, hi))
+            for h, lo, hi, at in hold.get(e, ()):
+                if h in ups or h in extra:
+                    continue
+                if (lo is not None and ke < lo) or (hi is not None and ke >= hi):
+                    if best is None or at < best[0]:
+                        best = (at, (h, e, lo, hi))
+        return None if best is None else best[1]
+
+    def broken_full(self, extra, ups=None):
         """The first requirement of or on a moved package that fails once the plan's upgrades
         of this deployment (or `ups`) and `extra` are carried out together, as (holder,
         required, low, high); None when every one holds (rule 3, R3-4). First: as the
@@ -392,6 +448,8 @@ class _Plan:
         self.shared: dict = {}       # non-plain package -> set of release indices on the plan
         self.deps: dict = {}
         self.order: list = []        # (deployment, package, release index), in order added
+        self.holder_memo: dict = {}
+        self.failed: dict = {}       # (deployment, package) -> (stamp, targets no set reaches)
 
     def dep(self, dep_id):
         got = self.deps.get(dep_id)
@@ -461,8 +519,19 @@ class _Plan:
         d = self.dep(dep_id)
         if pk in d.ups or not targets:
             return None
+        # A target no set reaches stays so while the deployment's upgrades are unchanged
+        # (see `_walks`); every node of a search holds exactly one target, so leaving such
+        # targets out changes neither the answer nor the order sets are found in.
+        known = self.failed.get((dep_id, pk))
+        if known is not None and known[0] == d.stamp:
+            targets = [t for t in targets if t not in known[1]]
+            if not targets:
+                return None
         keys = self.index.package
-        queue = deque({pk: i} for i in targets)
+        # Pruning pays for exhaustive searches; a bounded one (the candidate's) keeps the
+        # nodes it visits as they were.
+        viable = self.viable if limit is None else _always
+        queue = deque({pk: i} for i in targets if viable(d, {}, pk, i))
         seen = set()
         while queue:
             ch = queue.popleft()
@@ -482,15 +551,93 @@ class _Plan:
                 dkeys = keys(dep)[1]
                 for j in self.newer(dep_id, dep):
                     k = dkeys[j]
-                    if (lo is None or k >= lo) and (hi is None or k < hi):
+                    if (lo is None or k >= lo) and (hi is None or k < hi) and \
+                            viable(d, ch, dep, j):
                         queue.append({**ch, dep: j})
             if holder not in ch and holder not in d.ups:
                 for j in self.newer(dep_id, holder):
-                    queue.append({**ch, holder: j})
+                    if viable(d, ch, holder, j):
+                        queue.append({**ch, holder: j})
+        if known is None or known[0] != d.stamp:
+            known = self.failed[(dep_id, pk)] = (d.stamp, set())
+        known[1].update(targets)
         return None
+
+    def viable(self, d, ch, m, j):
+        """Whether some set rule 3 allows can hold `ch` and `m` at release j (with the
+        deployment's planned upgrades): False only when a requirement that touches m@j can
+        hold in no such set, so pruning it loses no set and changes no search's order.
+        Checked: m@j's own requirements (the required package fixed in range, or running
+        with its version or a newer release in range); the requirements of fixed upgrades on
+        m; and each running holder of m left where it is must hold, or have a newer release
+        whose requirement allows m@j."""
+        package, reqs, ups = self.index.package, self.reqs, d.ups
+        k = package(m)[1][j]
+        for dep, lo, hi in reqs.needs(m, k):
+            i = ch.get(dep)
+            if i is None:
+                i = ups.get(dep)
+            if i is not None:
+                kd = package(dep)[1][i]
+                if (lo is not None and kd < lo) or (hi is not None and kd >= hi):
+                    return False
+                continue
+            kd = d.rkey(dep)
+            if kd is None:
+                return False
+            if (lo is None or kd >= lo) and (hi is None or kd < hi):
+                continue
+            if not self._newer_in(d, dep, lo, hi):
+                return False
+        for c, i in ch.items():
+            if reqs.any(c):
+                for dep, lo, hi in reqs.needs(c, package(c)[1][i]):
+                    if dep == m and ((lo is not None and k < lo) or (hi is not None and k >= hi)):
+                        return False
+        for _, lo, hi, _ in d._rev().get(m, ()):  # pylint: disable=protected-access
+            if (lo is not None and k < lo) or (hi is not None and k >= hi):
+                return False
+        for h, lo, hi, _ in d.holders().get(m, ()):
+            if h in ch or h in ups:
+                continue
+            if (lo is None or k >= lo) and (hi is None or k < hi):
+                continue
+            if not self._holder_can(d, h, m, k):
+                return False
+        return True
+
+    def _newer_in(self, d, dep, lo, hi):
+        """Whether `dep` has a release newer than the running one inside [lo, hi)."""
+        keys = self.index.package(dep)[1]
+        at = self.index.start(dep, d.running[dep])
+        if lo is not None:
+            at = max(at, bisect.bisect_left(keys, lo))
+        return at < len(keys) and (hi is None or keys[at] < hi)
+
+    def _holder_can(self, d, h, m, k):
+        """Whether `h` has a release newer than the running one that requires nothing of `m`
+        or requires it in a range holding key k."""
+        ck = (h, d.running[h], m, k)
+        got = self.holder_memo.get(ck)
+        if got is None:
+            keys = self.index.package(h)[1]
+            got = False
+            for i in range(self.index.start(h, d.running[h]), len(keys)):
+                for dep, lo, hi in self.reqs.needs(h, keys[i]):
+                    if dep == m and ((lo is not None and k < lo) or (hi is not None and k >= hi)):
+                        break
+                else:
+                    got = True
+                    break
+            self.holder_memo[ck] = got
+        return got
 
     def upgrades(self):
         return [_upgrade(dep_id, pk, self.index.package(pk)[0][i]) for dep_id, pk, i in self.order]
+
+
+def _always(*_):
+    return True
 
 
 def _closers(index, adv_id, pk, start):
@@ -554,31 +701,55 @@ def _walks(state, rows):
     would leave the plan taking (the slots a change makes free are the ones it takes), and
     rule 3's requirements only read the deployment's own upgrades."""
     index = state.index
-    no_single: dict = {}      # row number -> deployment stamp when no single upgrade closed it
-    no_set: dict = {}
-    while True:
-        added = False
-        for n, (dep_id, adv_id, pk, start) in enumerate(rows):
-            d = state.dep(dep_id)
-            if pk in d.ups or no_single.get(n) == d.stamp:
-                continue
-            i = state.single(dep_id, pk, _closers(index, adv_id, pk, start))
-            if i is not None:
-                state.add(dep_id, {pk: i})
-                added = True
+    dep_of = [state.dep(row[0]) for row in rows]
+    by_dep: dict = {}
+    for n, row in enumerate(rows):
+        by_dep.setdefault(row[0], []).append(n)
+    stale_single = set(range(len(rows)))    # rows a walk must look at again
+    stale_set = set(range(len(rows)))       # rows the set step must look at again
+
+    def changed(dep_id, at, now):
+        """`dep_id`'s upgrades changed at row `at`: its rows after `at` are looked at again in
+        this walk (`now`), the others in the next."""
+        for m in by_dep[dep_id]:
+            stale_set.add(m)
+            if now is not None and m > at:
+                if m not in now[1]:
+                    now[1].add(m)
+                    heapq.heappush(now[0], m)
             else:
-                no_single[n] = d.stamp
-        if added:
-            continue
-        for n, (dep_id, adv_id, pk, start) in enumerate(rows):
-            d = state.dep(dep_id)
-            if pk in d.ups or no_set.get(n) == d.stamp:
+                stale_single.add(m)
+
+    while True:
+        while stale_single:
+            added = False
+            heap = sorted(stale_single)
+            now = (heap, set(heap))
+            stale_single.clear()
+            while heap:
+                n = heapq.heappop(heap)
+                now[1].discard(n)
+                dep_id, adv_id, pk, start = rows[n]
+                if pk in dep_of[n].ups:
+                    continue
+                i = state.single(dep_id, pk, _closers(index, adv_id, pk, start))
+                if i is not None:
+                    state.add(dep_id, {pk: i})
+                    added = True
+                    changed(dep_id, n, now)
+            if not added:
+                break
+        stale_single.clear()
+        for n in sorted(stale_set):
+            stale_set.discard(n)
+            dep_id, adv_id, pk, start = rows[n]
+            if pk in dep_of[n].ups:
                 continue
             found = state.search(dep_id, pk, _closers(index, adv_id, pk, start))
             if found:
                 state.add(dep_id, found)
+                changed(dep_id, n, None)
                 break
-            no_set[n] = d.stamp
         else:
             return
 
