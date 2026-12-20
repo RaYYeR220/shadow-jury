@@ -80,7 +80,7 @@ class Service:
         self._summary: tuple[int, dict] | None = None
         self._export: tuple[int, bytes] | None = None
         self._planning: asyncio.Future | None = None
-        warm_caches(self.state)
+        self._rehearse()
         gc.freeze()
 
     # --- entry point -----------------------------------------------------------------
@@ -197,7 +197,7 @@ class Service:
         self._summary = None
         self._export = None
         self.journal.compact(state, encoded)
-        warm_caches(state)
+        self._rehearse()
         gc.freeze()          # the long-lived state is not scanned by every later collection
 
     # --- tokens (§5) ------------------------------------------------------------------
@@ -339,6 +339,16 @@ class Service:
         gc.freeze()          # once a day: what the day added is not rescanned by later GCs
         return 201, {"plan": {"day": day, "slots": slots, "upgrades": [
             {"deployment_id": d, "package": p, "version": ver} for d, p, ver in upgrades]}}
+
+    def _rehearse(self) -> None:
+        """Warm what the first plan touches (version caches, the planner's own caches and code
+        paths) with a plan that is computed and thrown away, so the first real plan after a
+        start, reset or import costs what later ones do. Nothing is committed."""
+        warm_caches(self.state)
+        try:
+            make_plan(self.state, self.state.highest_day, 1, self.planner, self.policy)
+        except Exception:  # pylint: disable=broad-exception-caught
+            log.exception("rehearsal plan failed")
 
     # --- planning off the event loop --------------------------------------------------
 
