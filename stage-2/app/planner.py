@@ -564,19 +564,17 @@ def candidate(day, slots, win, index, advisories, by_deployment):  # pylint: dis
 def _free_ride(win, index, cur, chosen):
     """Deployments a chosen shared version moves at no slot cost: those running the package
     behind it with no open exposure of it, when no advisory of weight contains the version."""
+    clean = {}               # package -> its chosen versions no advisory of weight contains
+    for pk, got in chosen.items():
+        _, _, _, masks, live = index.package(pk)
+        clean[pk] = sorted((i for i in got if not masks[i] & live), reverse=True)
     for dep_id, dep in win.items():
         for pk, running in dep["packages"].items():
-            got = chosen.get(pk)
+            got = clean.get(pk)
             if not got or (dep_id, pk) in cur:
                 continue
-            masks, live = index.package(pk)[3], index.package(pk)[4]
-            start = index.start(pk, running)
-            best = None
-            for i in got:
-                if i >= start and not masks[i] & live and (best is None or i > best):
-                    best = i
-            if best is not None:
-                cur[(dep_id, pk)] = (None, 0, best)
+            if index.start(pk, running) <= got[0]:
+                cur[(dep_id, pk)] = (None, 0, got[0])
 
 
 def _spare(day, room, win, index, done, chosen):  # pylint: disable=too-many-locals,too-many-arguments,too-many-positional-arguments
