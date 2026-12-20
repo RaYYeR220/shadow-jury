@@ -1,16 +1,21 @@
-"""The plan's decisions (spec §10, §11, §14; stage 2 "Plans", "Yanked releases", "Freezes",
-"A starting policy"): which upgrades go on a day's plan.
+"""The plan's decisions (spec §10, §11, §14; stage 2 "Plans", "Yanked releases", "Freezes";
+stage 3 "Requirements", "Plans", "A starting policy"): which upgrades go on a day's plan.
 
 `make_plan` is called by the core (`app/planning.py`) with the live state, read-only; the
 core's guard then holds the result to rules 3 and 4 of §1. A package is the pair
-(ecosystem, name) everywhere here. Two policies, chosen at start-up by `PLANNER`:
+(ecosystem, name) everywhere here. Rule 3 now includes requirements (R3-4): once a
+deployment's upgrades are carried out together, every requirement of an upgraded package
+holds, and every requirement on one. Rule 4 asks for sets of upgrades of one deployment
+(R3-5). Two policies, chosen at start-up by `PLANNER`:
 
-reference  The starting policy, exactly as written for stage 2: rank each open, closable
-           exposure on a deployment in its window and not frozen by weight on the plan's day
-           (ties: deployment_id, then advisory_id) and walk the whole list. A deployment and
-           package not yet planned gets the oldest released, unyanked version newer than the
-           running one that lies outside every range of that advisory and keeps the plan
-           within `slots` slots; an exposure no such version closes is passed over.
+reference  The starting policy, exactly as written for stage 3 (R3-9, R3-11): rank each open,
+           closable exposure on a deployment in its window and not frozen by weight on the
+           plan's day (ties: deployment_id, then advisory_id) and walk the list. A deployment
+           and package not yet planned gets the oldest released, unyanked version newer than
+           the running one that lies outside every range of that advisory and that rule 3
+           allows; when a walk adds an upgrade, walk again. When a walk adds nothing, the
+           first exposure some set closes gets a set with the fewest upgrades (first found
+           in `world_3.World.closing`'s order), and the walks go on; stop when there is none.
 
 candidate  The quarter's loss (§11) is the sum over days of the weights of the exposures that
            hold after each day's plan, and slots are scarce. A slot is one upgrade of a
@@ -22,19 +27,23 @@ candidate  The quarter's loss (§11) is the sum over days of the weights of the 
              closes, minus the ones it would open, §9), scaled by GAP_POWER of the days until
              the deployment's next window (a deployment not upgraded today waits that long);
              the version a deployment prefers is the one removing the most weight over the
-             next TARGET_DAYS days, newest on a tie.
+             next TARGET_DAYS days, newest on a tie. Where a requirement can bind the
+             package on the deployment, only versions rule 3 allows alone are candidates.
            * a slot's value is what it adds over the slots already chosen: for a shared
-             version, the sum over every deployment that would move to it; slots are chosen
-             greedily by that value until `slots` are taken or none adds anything.
+             version, the sum over every deployment that would move to it and that rule 3
+             lets move with its other upgrades; slots are chosen greedily by that value until
+             `slots` are taken or none adds anything.
            * rule 4: while slots remain, every deployment and package some upgrade would still
-             close an exposure for is planned, at no slot cost when a chosen version closes it.
+             close an exposure for is planned, at no slot cost when a chosen version closes it;
+             then the reference's walks add the sets of upgrades rule 4 still asks for.
            * a chosen shared version also moves, at no slot cost, windowed deployments that
-             run the package behind it with no open exposure of it, when no advisory of
-             weight contains that version: they leave older versions that later advisories
-             reach first.
+             run the package behind it with no upgrade of it planned, when no advisory of
+             weight contains that version and rule 3 allows it: they leave older versions
+             that later advisories reach first.
            * spare slots: as in stage 1, packages behind move to the newest release outside
-             every published range, best first by criticality x (advisories + 1) x days to
-             the next window, summed over the deployments a shared version moves.
+             every published range when rule 3 allows it, best first by criticality x
+             (advisories + 1) x days to the next window, summed over the deployments a shared
+             version moves; then rule 4's walks once more.
            Speed: pairs are only evaluated once their package (or, for plain, the pair) may
            still enter the plan by an exact upper bound; this changes no decision.
 """
@@ -42,6 +51,7 @@ from __future__ import annotations
 
 import bisect
 import heapq
+from collections import deque
 from functools import lru_cache
 
 from . import versions
@@ -91,7 +101,7 @@ def _pk(row):
 
 
 def make_plan(day, slots, *, policy="candidate", deployments, releases, advisories,  # pylint: disable=too-many-arguments
-              exposures=None, open_exposures=None, frozen=(), **_):
+              exposures=None, open_exposures=None, frozen=(), requires=None, **_):
     """The day's upgrades: [{deployment_id, ecosystem, package, version}].
 
     `deployments[d]["packages"]` maps (ecosystem, package) to the running version text;
@@ -99,7 +109,9 @@ def make_plan(day, slots, *, policy="candidate", deployments, releases, advisori
     advisories and exposures name `ecosystem` and `package`. The open exposures come either
     as `exposures`, a list of rows with deployment_id and advisory_id, or as `open_exposures`,
     {deployment_id: {advisory_id: row}}. `frozen` holds the deployments frozen on `day`.
-    Nothing passed in is modified."""
+    `requires` maps (ecosystem, package) to {version key: (((ecosystem, package), range), ...)}
+    for every release, yanked ones included (stage 3); a release missing from it requires
+    nothing. Nothing passed in is modified."""
     if slots <= 0:
         return []
     weekday = day % 7
@@ -107,9 +119,12 @@ def make_plan(day, slots, *, policy="candidate", deployments, releases, advisori
            if weekday in row["windows"] and d not in frozen}
     by_deployment = _open_by_deployment(win, exposures, open_exposures)
     index = _Index(releases, advisories)
+    state = _Plan(slots, win, index, _Reqs(requires))
     if policy == "reference":
-        return reference(day, slots, win, index, advisories, by_deployment)
-    return candidate(day, slots, win, index, advisories, by_deployment)
+        reference(day, state, advisories, by_deployment)
+    else:
+        candidate(day, state, advisories, by_deployment)
+    return state.upgrades()
 
 
 def _open_by_deployment(win, exposures, open_exposures):
@@ -139,6 +154,7 @@ class _Index:
         self.starts: dict = {}
         self.next_clean: dict = {}
         self.fronts: dict = {}
+        self.closers: dict = {}
 
     def package(self, pk):
         """(texts, keys, bits {advisory: bit}, masks, bits of advisories with severity > 0)."""
@@ -214,11 +230,244 @@ def _upgrade(dep_id, pk, text):
     return {"deployment_id": dep_id, "ecosystem": pk[0], "package": pk[1], "version": text}
 
 
-def reference(day, slots, win, index, advisories, by_deployment):  # pylint: disable=too-many-locals,too-many-arguments,too-many-positional-arguments,too-many-branches
-    """The starting policy, exactly as written (stage 2)."""
-    factor = {}
-    rows = []
-    for dep_id, dep in win.items():
+class _Reqs:  # pylint: disable=too-few-public-methods
+    """What each release requires (stage 3, "Requirements"), ranges parsed once per plan."""
+
+    def __init__(self, requires):
+        self.requires = requires or {}
+        self.cache: dict = {}
+
+    def needs(self, pk, key):
+        """((required package, low key or None, high key or None), ...) of the release of
+        `pk` whose version key is `key` (None: not running, requires nothing)."""
+        ck = (pk, key)
+        got = self.cache.get(ck)
+        if got is None:
+            per = self.requires.get(pk)
+            raw = per.get(key, ()) if per and key is not None else ()
+            got = tuple((dep, None if r["introduced"] is None else _v(dep[0], r["introduced"]),
+                         None if r["fixed"] is None else _v(dep[0], r["fixed"]))
+                        for dep, r in raw)
+            self.cache[ck] = got
+        return got
+
+    def any(self, pk):
+        return bool(self.requires.get(pk))
+
+
+class _Dep:
+    """One deployment within a plan: what it runs, what the plan upgrades on it (`ups`:
+    package -> release index) and rule 3's requirement check (stage 3, "Plans")."""
+
+    def __init__(self, dep_id, row, index, reqs):
+        self.dep_id, self.row, self.index, self.reqs = dep_id, row, index, reqs
+        self.running = row["packages"]
+        self.ups: dict = {}
+        self.stamp = 0               # bumped whenever `ups` changes
+        self._rkeys: dict = {}
+        self._holders = None
+        self._pos: dict = {}
+
+    def rkey(self, pk):
+        """Version key of what the deployment runs of `pk` (None: it does not run it)."""
+        k = self._rkeys.get(pk, ())
+        if k == ():
+            t = self.running.get(pk)
+            k = self._rkeys[pk] = None if t is None else _v(pk[0], t)
+        return k
+
+    def after(self, pk, extra, ups=None):
+        i = extra.get(pk)
+        if i is None:
+            i = (self.ups if ups is None else ups).get(pk)
+        if i is not None:
+            return self.index.package(pk)[1][i]
+        return self.rkey(pk)
+
+    def holders(self):
+        """{package: [(package whose running release requires it, low, high, position)]}; a
+        position orders requirements as the deployment lists its packages, then as each
+        release lists its requirements."""
+        if self._holders is None:
+            got: dict = {}
+            self._pos = {pk: n for n, pk in enumerate(self.running)}
+            for pk in self.running:
+                for n, (dep, lo, hi) in enumerate(self.reqs.needs(pk, self.rkey(pk))):
+                    got.setdefault(dep, []).append((pk, lo, hi, (self._pos[pk], n)))
+            self._holders = got
+        return self._holders
+
+    def touched(self, pk):
+        """Whether a requirement may bind an upgrade of `pk` here: some release of it requires
+        something, or what the deployment runs, or will run under the plan, requires it."""
+        if self.reqs.any(pk) or pk in self.holders():
+            return True
+        for m, i in self.ups.items():
+            if m != pk and self.reqs.any(m):
+                for dep, _, _ in self.reqs.needs(m, self.index.package(m)[1][i]):
+                    if dep == pk:
+                        return True
+        return False
+
+    def broken(self, extra, ups=None):
+        """The first requirement of or on a moved package that fails once the plan's upgrades
+        of this deployment (or `ups`) and `extra` are carried out together, as (holder,
+        required, low, high); None when every one holds (rule 3, R3-4). First: as the
+        deployment lists the holders, then as the holder's release lists its requirements
+        (the order `world_3.World.broken` reads them in)."""
+        if ups is None:
+            ups = self.ups
+        hold = self.holders()
+        pos = self._pos
+        best = None
+        moved = set(ups).union(extra)
+        for m in moved:
+            for n, (dep, lo, hi) in enumerate(self.reqs.needs(m, self.after(m, extra, ups))):
+                k = self.after(dep, extra, ups)
+                if k is None or (lo is not None and k < lo) or (hi is not None and k >= hi):
+                    at = (pos[m], n)
+                    if best is None or at < best[0]:
+                        best = (at, (m, dep, lo, hi))
+                    break
+            found = hold.get(m)
+            if not found:
+                continue
+            k = self.after(m, extra, ups)
+            for h, lo, hi, at in found:
+                if h in moved:
+                    continue
+                if (lo is not None and k < lo) or (hi is not None and k >= hi):
+                    if best is None or at < best[0]:
+                        best = (at, (h, m, lo, hi))
+        return None if best is None else best[1]
+
+
+class _Plan:
+    """A plan being built: its upgrades per deployment, the slots they take (stage 2,
+    "Plans": one per plain upgrade, one per non-plain package and version) and rule 3."""
+
+    def __init__(self, slots, win, index, reqs):
+        self.slots, self.win, self.index, self.reqs = slots, win, index, reqs
+        self.used = 0
+        self.shared: dict = {}       # non-plain package -> set of release indices on the plan
+        self.deps: dict = {}
+        self.order: list = []        # (deployment, package, release index), in order added
+
+    def dep(self, dep_id):
+        got = self.deps.get(dep_id)
+        if got is None:
+            got = self.deps[dep_id] = _Dep(dep_id, self.win[dep_id], self.index, self.reqs)
+        return got
+
+    def cost(self, changes):
+        c = 0
+        shared = self.shared
+        for pk, i in changes.items():
+            if pk[0] == PLAIN:
+                c += 1
+            else:
+                got = shared.get(pk)
+                if got is None or i not in got:
+                    c += 1
+        return c
+
+    def allows(self, dep_id, changes):
+        """Rule 3: `changes` may join the plan together (slots and requirements)."""
+        if self.used + len(changes) > self.slots and \
+                self.used + self.cost(changes) > self.slots:
+            return False
+        d = self.dep(dep_id)
+        if len(changes) == 1:
+            for pk in changes:
+                if not d.touched(pk):
+                    return True
+        return d.broken(changes) is None
+
+    def add(self, dep_id, changes):
+        self.used += self.cost(changes)
+        d = self.dep(dep_id)
+        d.stamp += 1
+        for pk, i in sorted(changes.items()):
+            d.ups[pk] = i
+            if pk[0] != PLAIN:
+                self.shared.setdefault(pk, set()).add(i)
+            self.order.append((dep_id, pk, i))
+
+    def newer(self, dep_id, pk):
+        d = self.dep(dep_id)
+        running = d.running.get(pk)
+        if running is None:
+            return range(0)
+        return range(self.index.start(pk, running), len(self.index.package(pk)[1]))
+
+    def single(self, dep_id, pk, candidates):
+        """The first release index of `candidates` rule 3 lets join the plan alone."""
+        d = self.dep(dep_id)
+        if pk in d.ups:
+            return None
+        for i in candidates:
+            if self.allows(dep_id, {pk: i}):
+                return i
+        return None
+
+    def search(self, dep_id, pk, targets):
+        """A set of upgrades of `dep_id` with the fewest upgrades that moves `pk` to one of
+        `targets` and that rule 3 lets join the plan together, or None. Breadth first: a
+        requirement left broken is mended by moving the required package into its range or
+        the requiring package to a newer release (oldest first, each package at most once);
+        every set rule 3 allows is reached that way, and a set's slots only grow with it.
+        Among sets of one size the first found wins: targets in the order given, then
+        mends in that order."""
+        d = self.dep(dep_id)
+        if pk in d.ups or not targets:
+            return None
+        keys = self.index.package
+        queue = deque({pk: i} for i in targets)
+        seen = set()
+        while queue:
+            ch = queue.popleft()
+            mark = frozenset(ch.items())
+            if mark in seen:
+                continue
+            seen.add(mark)
+            if self.used + self.cost(ch) > self.slots:
+                continue
+            problem = d.broken(ch)
+            if problem is None:
+                return ch
+            holder, dep, lo, hi = problem
+            if dep not in ch and dep not in d.ups and dep in d.running:
+                dkeys = keys(dep)[1]
+                for j in self.newer(dep_id, dep):
+                    k = dkeys[j]
+                    if (lo is None or k >= lo) and (hi is None or k < hi):
+                        queue.append({**ch, dep: j})
+            if holder not in ch and holder not in d.ups:
+                for j in self.newer(dep_id, holder):
+                    queue.append({**ch, holder: j})
+        return None
+
+    def upgrades(self):
+        return [_upgrade(dep_id, pk, self.index.package(pk)[0][i]) for dep_id, pk, i in self.order]
+
+
+def _closers(index, adv_id, pk, start):
+    """Release indices from `start` on outside every range of `adv_id`, oldest first."""
+    ck = (adv_id, start)
+    got = index.closers.get(ck)
+    if got is None:
+        _, _, bits, masks, _ = index.package(pk)
+        bit = bits[adv_id]
+        got = index.closers[ck] = [i for i in range(start, len(masks)) if not masks[i] & bit]
+    return got
+
+
+def _ranked(day, state, advisories, by_deployment):
+    """The open exposures on deployments in their window (and not frozen) that some released
+    version newer than the running one would close, by weight on `day`, then deployment_id,
+    then advisory_id (§14): [(deployment, advisory, package, first newer release index)]."""
+    index, factor, rows = state.index, {}, []
+    for dep_id, dep in state.win.items():
         held_map = by_deployment.get(dep_id)
         if not held_map:
             continue
@@ -242,43 +491,57 @@ def reference(day, slots, win, index, advisories, by_deployment):  # pylint: dis
                 w *= OVERDUE_FACTOR
             rows.append((-w, dep_id, adv_id, pk, start))
     rows.sort()
-    used = 0
-    shared: dict = {}          # non-plain package -> sorted release indices on the plan
-    done = set()
-    plan = []
-    for _, dep_id, adv_id, pk, start in rows:
-        pair = (dep_id, pk)
-        if pair in done:
-            continue
-        if used < slots:
-            i = index.closer(adv_id, pk, start)
-            if pk[0] == PLAIN:
-                used += 1
+    return [row[1:] for row in rows]
+
+
+def reference(day, state, advisories, by_deployment):
+    """The starting policy, exactly as written (stage 3)."""
+    rows = _ranked(day, state, advisories, by_deployment)
+    _walks(state, rows)
+
+
+def _walks(state, rows):
+    """Walk `rows` adding single upgrades rule 3 allows, each to the oldest such version that
+    closes the exposure, again while a walk adds one; then add the fewest-upgrade set for the
+    first exposure some set closes, and walk again; stop when there is none.
+
+    Speed, with the same decisions: an exposure no upgrade (or set) closes stays so until its
+    deployment's upgrades change. Adding upgrades elsewhere never lowers the slots a given set
+    would leave the plan taking (the slots a change makes free are the ones it takes), and
+    rule 3's requirements only read the deployment's own upgrades."""
+    index = state.index
+    no_single: dict = {}      # row number -> deployment stamp when no single upgrade closed it
+    no_set: dict = {}
+    while True:
+        added = False
+        for n, (dep_id, adv_id, pk, start) in enumerate(rows):
+            d = state.dep(dep_id)
+            if pk in d.ups or no_single.get(n) == d.stamp:
+                continue
+            i = state.single(dep_id, pk, _closers(index, adv_id, pk, start))
+            if i is not None:
+                state.add(dep_id, {pk: i})
+                added = True
             else:
-                held = shared.setdefault(pk, [])
-                at = bisect.bisect_left(held, i)
-                if at == len(held) or held[at] != i:
-                    held.insert(at, i)
-                    used += 1
+                no_single[n] = d.stamp
+        if added:
+            continue
+        for n, (dep_id, adv_id, pk, start) in enumerate(rows):
+            d = state.dep(dep_id)
+            if pk in d.ups or no_set.get(n) == d.stamp:
+                continue
+            found = state.search(dep_id, pk, _closers(index, adv_id, pk, start))
+            if found:
+                state.add(dep_id, found)
+                break
+            no_set[n] = d.stamp
         else:
-            held = shared.get(pk)
-            if not held:
-                continue
-            masks, bit = index.package(pk)[3], index.package(pk)[2][adv_id]
-            i = None
-            for j in held[bisect.bisect_left(held, start):]:
-                if not masks[j] & bit:
-                    i = j
-                    break
-            if i is None:
-                continue
-        done.add(pair)
-        plan.append(_upgrade(dep_id, pk, index.package(pk)[0][i]))
-    return plan
+            return
 
 
-def candidate(day, slots, win, index, advisories, by_deployment):  # pylint: disable=too-many-locals,too-many-branches,too-many-statements,too-many-arguments,too-many-positional-arguments
+def candidate(day, state, advisories, by_deployment):  # pylint: disable=too-many-locals,too-many-branches,too-many-statements
     """Slots chosen greedily by the weight they remove; see the module text."""
+    win, index = state.win, state.index
     factor = {}
     for a, adv in advisories.items():
         ex = adv["exploited_day"]
@@ -332,57 +595,56 @@ def candidate(day, slots, win, index, advisories, by_deployment):  # pylint: dis
                                     span(base, fb, rank_last, RANK_DAYS))
         return got
 
-    def open_sums(pk, crit):
+    def opened(pk, crit, i):
+        """(target, rank) values of every advisory of `pk` whose ranges contain release i,
+        were each to open today."""
         sk = (pk, crit)
         got = sums_cache.get(sk)
         if got is None:
-            masks = index.package(pk)[3]
+            got = sums_cache[sk] = {}
+        val = got.get(i)
+        if val is None:
+            m, t, r = index.package(pk)[3][i], 0, 0
             advs = index.by_package.get(pk, ())
-            got = {}
-            for i in index.frontier(pk):
-                m, t, r = masks[i], 0, 0
-                while m:
-                    low = m & -m
-                    ot, orr = opening(crit, advs[low.bit_length() - 1])
-                    t += ot
-                    r += orr
-                    m ^= low
-                got[i] = (t, r)
-            sums_cache[sk] = got
-        return got
+            while m:
+                low = m & -m
+                ot, orr = opening(crit, advs[low.bit_length() - 1])
+                t += ot
+                r += orr
+                m ^= low
+            val = got[i] = (t, r)
+        return val
 
-    # Each pair's options: the frontier versions newer than the running one that close at
-    # least one of its exposures, each with (preference, value). A pair is evaluated only when
+    # Each pair's options: versions newer than the running one that close at least one of its
+    # exposures and that rule 3 allows alone, each with (preference, value). Where no
+    # requirement can bind the package on the deployment, the frontier holds the best
+    # options; elsewhere every newer version is a candidate. A pair is evaluated only when
     # its package (or, for plain, the pair itself) may still enter the plan: no option of a
-    # pair removes more than the sum of its exposures' rank values (closing one removes its
-    # rank value; keeping or opening one removes nothing), so that sum bounds what the pair
-    # adds to any slot, and a package's sum bounds each of its shared slots.
+    # pair removes more than the sum of its exposures' rank values, so that sum bounds what
+    # the pair adds to any slot, and a package's sum bounds each of its shared slots.
     options: dict = {}       # pair -> {release index: (pref, value)}
-    packs: dict = {}         # package -> (bits, masks, frontier, {running: first}, sums by crit)
 
     def evaluate(dep_id, pk, held):
         dep = win[dep_id]
         running = dep["packages"].get(pk)
         if running is None:
             return None
-        pack = packs.get(pk)
-        if pack is None:
-            info = index.package(pk)
-            pack = packs[pk] = (info[2], info[3], index.frontier(pk), {}, {})
-        bits, masks, front, firsts, by_crit = pack
-        first = firsts.get(running)
-        if first is None:
-            first = firsts[running] = bisect.bisect_left(front, index.start(pk, running))
-        if first >= len(front):
+        _, _, bits, masks, _ = index.package(pk)
+        d = state.dep(dep_id)
+        bound = d.touched(pk)
+        start = index.start(pk, running)
+        if bound:
+            cands = [i for i in range(start, len(masks)) if d.broken({pk: i}, {}) is None]
+        else:
+            front = index.frontier(pk)
+            cands = front[bisect.bisect_left(front, start):]
+        if not cands:
             return None
         crit = dep["criticality"]
-        sums = by_crit.get(crit)
-        if sums is None:
-            sums = by_crit[crit] = open_sums(pk, crit)
         g = gaps[dep_id]
         union = 0
-        for n in range(first, len(front)):
-            union |= masks[front[n]]
+        for i in cands:
+            union |= masks[i]
         plain_r = 0
         varied = []
         for adv_id, lo, rc in held:
@@ -398,10 +660,9 @@ def candidate(day, slots, win, index, advisories, by_deployment):  # pylint: dis
                            * (TARGET_DAYS + (OVERDUE_FACTOR - 1) * late), rc, ot, orr))
         open_any = len(varied) < len(held)
         opts = {}
-        for n in range(first, len(front)):
-            i = front[n]
+        for i in cands:
             m = masks[i]
-            tval, rval = sums[i]
+            tval, rval = opened(pk, crit, i)
             tval, rval = -tval, plain_r - rval
             closed = open_any
             for bit, tv, rv, ot, orr in varied:
@@ -419,28 +680,28 @@ def candidate(day, slots, win, index, advisories, by_deployment):  # pylint: dis
         options[(dep_id, pk)] = opts
         return opts
 
-    members: dict = {}       # slot -> [pair]; a slot is (deployment or None, package, index or None)
+    members: dict = {}       # slot -> [(pair, release index, pref, value)]; a slot is
+                             # (deployment or None, package, release index or None)
     cur: dict = {}           # pair -> (pref, value, release index) assigned so far
-    chosen: dict = {}        # non-plain package -> set of chosen release indices
-    used = 0
+    chosen = state.shared    # non-plain package -> set of chosen release indices
 
-    def pick_of(slot, pair):
-        opts = options[pair]
-        if slot[2] is None:
-            best = max(opts.items(), key=lambda kv: kv[1][0])
-            return best[0], best[1]
-        return slot[2], opts[slot[2]]
+    def fits(pair, i):
+        """Rule 3's requirements for moving `pair` to release i with the deployment's other
+        upgrades so far."""
+        d = state.dep(pair[0])
+        return not d.touched(pair[1]) or d.broken({pair[1]: i}) is None
 
     def gain(slot):
         total = 0
-        for pair in members[slot]:
-            i, (pref, val) = pick_of(slot, pair)
+        for pair, i, pref, val in members[slot]:
             have = cur.get(pair)
             if have is None:
                 add = val
             elif pref > have[0]:
                 add = val - have[1]
             else:
+                continue
+            if not fits(pair, i):
                 continue
             if GROUP_VALUE:
                 total += add
@@ -477,23 +738,26 @@ def candidate(day, slots, win, index, advisories, by_deployment):  # pylint: dis
         for dep_id, held in by_package[pk][1]:
             opts = evaluate(dep_id, pk, held)
             if opts:
-                for i in opts:
+                pair = (dep_id, pk)
+                for i, (pref, val) in opts.items():
                     slot = (None, pk, i)
                     got = members.get(slot)
                     if got is None:
                         members[slot] = got = []
                         made.append(slot)
-                    got.append((dep_id, pk))
+                    got.append((pair, i, pref, val))
         return made
 
     def open_pair(dep_id, pk, held):
-        if evaluate(dep_id, pk, held):
+        opts = evaluate(dep_id, pk, held)
+        if opts:
+            i = max(opts, key=lambda j: opts[j][0])
             slot = (dep_id, pk, None)
-            members[slot] = [(dep_id, pk)]
+            members[slot] = [((dep_id, pk), i, opts[i][0], opts[i][1])]
             return [slot]
         return []
 
-    while used < slots and heap:
+    while state.used < state.slots and heap:
         _, _, kind, payload = heapq.heappop(heap)
         if kind:
             made = open_package(payload) if kind == 1 else open_pair(*payload)
@@ -507,88 +771,101 @@ def candidate(day, slots, win, index, advisories, by_deployment):  # pylint: dis
             continue
         if g <= 0:
             break
-        used += 1
+        state.used += 1
         if slot[2] is not None:
             chosen.setdefault(slot[1], set()).add(slot[2])
-        for pair in members[slot]:
-            i, (pref, val) = pick_of(slot, pair)
+        for pair, i, pref, val in members[slot]:
             have = cur.get(pair)
-            if have is None or pref > have[0]:
+            if (have is None or pref > have[0]) and fits(pair, i):
                 cur[pair] = (pref, val, i)
+                d = state.dep(pair[0])
+                d.ups[pair[1]] = i
+                d.stamp += 1
 
-    if used < slots:         # every pair is needed below: evaluate the rest
+    state.order = [(dep_id, pk, c[2]) for (dep_id, pk), c in
+                   sorted(cur.items(), key=lambda kv: (-kv[1][1], kv[0]))]
+
+    if state.used < state.slots:     # every pair is needed below: evaluate the rest
         for _, _, kind, payload in heap:
             if kind == 1:
                 open_package(payload)
             elif kind == 2:
                 open_pair(*payload)
-
-    # Rule 4: with slots left, every pair some upgrade would close an exposure for is planned.
-    if used < slots:
+        # Rule 4: with slots left, every pair some upgrade would close an exposure for is
+        # planned: at no slot cost where a chosen version closes it, then best value first.
         rest = [pair for pair in options if pair not in cur]
         late = []
         for pair in rest:
             opts = options[pair]
-            free = [i for i in opts if i in chosen.get(pair[1], ())]
-            if free:
-                i = max(free, key=lambda j: opts[j][0])
+            free = sorted((i for i in opts if i in chosen.get(pair[1], ())),
+                          key=lambda j: opts[j][0], reverse=True)
+            i = state.single(pair[0], pair[1], free)
+            if i is not None:
+                state.add(pair[0], {pair[1]: i})
                 cur[pair] = (opts[i][0], opts[i][1], i)
             else:
-                i = max(opts, key=lambda j: opts[j][0])
-                late.append((-opts[i][1], pair[0], pair[1], i, pair))
+                best = max(opts.values(), key=lambda o: o[0])
+                late.append((-best[1], pair[0], pair[1]))
         late.sort()
-        for _, _, pk, i, pair in late:
-            if used >= slots:
+        for _, dep_id, pk in late:
+            if state.used >= state.slots:
                 break
-            if pk[0] == PLAIN:
-                used += 1
-            elif i not in chosen.get(pk, ()):
-                opts = options[pair]
-                free = [j for j in opts if j in chosen.get(pk, ())]
-                if free:
-                    i = max(free, key=lambda j: opts[j][0])
-                else:
-                    chosen.setdefault(pk, set()).add(i)
-                    used += 1
-            cur[pair] = (options[pair][i][0], options[pair][i][1], i)
+            opts = options[(dep_id, pk)]
+            order = sorted(opts, key=lambda j: opts[j][0], reverse=True)
+            order.sort(key=lambda j: j not in chosen.get(pk, ()))
+            i = state.single(dep_id, pk, order)
+            if i is not None:
+                state.add(dep_id, {pk: i})
+                cur[(dep_id, pk)] = (opts[i][0], opts[i][1], i)
 
+    rows = None
+    if state.used < state.slots:
+        rows = _ranked(day, state, advisories, by_deployment)
+        _walks(state, rows)          # sets of upgrades rule 4 still asks for
     if FREE_RIDE and chosen:
-        _free_ride(win, index, cur, chosen)
-    plan = [_upgrade(dep_id, pk, index.package(pk)[0][c[2]])
-            for (dep_id, pk), c in sorted(cur.items(), key=lambda kv: (-kv[1][1], kv[0]))]
-    if used < slots:
-        plan += _spare(day, slots - used, win, index, cur, chosen)
-    return plan
+        _free_ride(state)
+    if state.used < state.slots:
+        _spare(day, state)
+        if state.used < state.slots:
+            _walks(state, rows if rows is not None else
+                   _ranked(day, state, advisories, by_deployment))
 
 
-def _free_ride(win, index, cur, chosen):
+def _free_ride(state):
     """Deployments a chosen shared version moves at no slot cost: those running the package
-    behind it with no open exposure of it, when no advisory of weight contains the version."""
+    behind it with no upgrade on the plan, when no advisory of weight contains the version
+    and rule 3 allows it."""
+    index = state.index
     clean = {}               # package -> its chosen versions no advisory of weight contains
-    for pk, got in chosen.items():
+    for pk, got in state.shared.items():
         _, _, _, masks, live = index.package(pk)
         clean[pk] = sorted((i for i in got if not masks[i] & live), reverse=True)
-    for dep_id, dep in win.items():
+    for dep_id, dep in state.win.items():
         for pk, running in dep["packages"].items():
             got = clean.get(pk)
-            if not got or (dep_id, pk) in cur:
+            if not got:
                 continue
-            if index.start(pk, running) <= got[0]:
-                cur[(dep_id, pk)] = (None, 0, got[0])
+            d = state.dep(dep_id)
+            if pk in d.ups or index.start(pk, running) > got[0]:
+                continue
+            if not d.touched(pk) or d.broken({pk: got[0]}) is None:
+                state.add(dep_id, {pk: got[0]})
 
 
-def _spare(day, room, win, index, done, chosen):  # pylint: disable=too-many-locals,too-many-arguments,too-many-positional-arguments
+def _spare(day, state):  # pylint: disable=too-many-locals
     """Upgrades for spare slots: see the module text."""
+    index = state.index
     clean: dict = {}
     groups: dict = {}         # slot -> [value, [(dep_id, pk)]]
-    for dep_id, dep in win.items():
+    for dep_id, dep in state.win.items():
         reach = dep["criticality"] * _gap(dep["windows"], day)
+        d = state.dep(dep_id)
         for pk, running in dep["packages"].items():
-            if (dep_id, pk) in done:
+            if pk in d.ups:
                 continue
             found = clean.get(pk)
             if found is None:
-                texts, keys, _, masks, _ = index.package(pk)
+                _, keys, _, masks, _ = index.package(pk)
                 newest = -1
                 for i in range(len(keys) - 1, -1, -1):
                     if not masks[i]:
@@ -604,14 +881,9 @@ def _spare(day, room, win, index, done, chosen):  # pylint: disable=too-many-loc
                 group = groups[slot] = [0, []]
             group[0] += reach * weight
             group[1].append((dep_id, pk))
-    plan = []
     for slot, (_, who) in sorted(groups.items(), key=lambda kv: (-kv[1][0], kv[0][0] or "", kv[0][1])):
         pk = slot[1]
         newest = clean[pk][0]
-        free = pk[0] != PLAIN and newest in chosen.get(pk, ())
-        if not free:
-            if room <= 0:
-                continue
-            room -= 1
-        plan += [_upgrade(dep_id, pk, index.package(pk)[0][newest]) for dep_id, pk in who]
-    return plan
+        for dep_id, _ in who:
+            if pk not in state.dep(dep_id).ups and state.allows(dep_id, {pk: newest}):
+                state.add(dep_id, {pk: newest})
