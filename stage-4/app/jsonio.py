@@ -38,13 +38,34 @@ def canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+class Encoded:  # pylint: disable=too-few-public-methods
+    """A value already in `encode`'s form, written as these bytes."""
+    __slots__ = ("data",)
+
+    def __init__(self, data: bytes):
+        self.data = data
+
+
+def _as_fragment(value: Any) -> Any:
+    if isinstance(value, Encoded):
+        return orjson.Fragment(value.data)
+    raise TypeError(f"not JSON: {type(value).__name__}")
+
+
+def _as_value(value: Any) -> Any:
+    if isinstance(value, Encoded):
+        return json.loads(value.data)
+    raise TypeError(f"not JSON: {type(value).__name__}")
+
+
 def encode(value: Any) -> bytes:
     """`value` as compact UTF-8 JSON with sorted keys: one byte string per JSON value. orjson
-    for speed; the standard library for integers beyond 64 bits, which orjson cannot write."""
+    for speed; the standard library for integers beyond 64 bits, which orjson cannot write.
+    An `Encoded` inside is written as its bytes."""
     try:
-        return orjson.dumps(value, option=orjson.OPT_SORT_KEYS)
+        return orjson.dumps(value, default=_as_fragment, option=orjson.OPT_SORT_KEYS)
     except TypeError:
-        return json.dumps(value, sort_keys=True, separators=(",", ":"),
+        return json.dumps(value, default=_as_value, sort_keys=True, separators=(",", ":"),
                           ensure_ascii=False).encode("utf-8")
 
 
@@ -70,13 +91,17 @@ def decoders() -> tuple:
 
 
 @contextlib.contextmanager
-def paused_gc() -> Iterator[None]:
+def paused_gc(keep: bool = False) -> Iterator[None]:
     """No cyclic garbage collection while whole-state documents are built or read: they make
-    millions of objects and none of them form cycles worth collecting mid-way."""
+    millions of objects and none of them form cycles worth collecting mid-way. With `keep`,
+    what was made is long-lived (a state read in): it is frozen before collection resumes,
+    or the first collection after would scan every one of those objects."""
     enabled = gc.isenabled()
     gc.disable()
     try:
         yield
     finally:
+        if keep:
+            gc.freeze()
         if enabled:
             gc.enable()

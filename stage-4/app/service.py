@@ -12,17 +12,21 @@ import hashlib
 import hmac
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
 from urllib.parse import parse_qs
+
+import orjson
 
 from . import validate as v
 from .errors import ApiError, conflict, invalid, not_found
 from .journal import Journal
 from .jsonio import canonical, decoders, encode, parse_json, paused_gc, response_text
-from . import history
+from . import history, replies
 from .formats import FORMAT_VERSION, upgrade_state
 from .model import FORMAT, State
+from .replies import Replies
 from .planning import MakePlan, make_plan, warm_caches
 
 log = logging.getLogger("exposure")
@@ -46,6 +50,8 @@ class Page(NamedTuple):
 
 
 FEED, SCANNER, OPS, TEAM = "feed", "scanner", "ops", "team"
+
+READ_WAIT = 0.25     # seconds a read waits for a plan in progress before it runs alongside
 
 DASHBOARD_FILE = Path(__file__).with_name("dashboard.html")
 DASHBOARD_HEADERS = [
@@ -221,17 +227,54 @@ class Service:
         return 200, self._export[1]
 
     def import_(self, raw: bytes) -> Result:
-        with paused_gc():
-            state, encoded = _verified(raw)
-        self._replace(state, encoded)
+        if not self._import_as_exported(raw):
+            with paused_gc(keep=True):
+                state, encoded = _verified(raw)
+            self._replace(state, encoded)
         return 204, None
 
-    def _replace(self, state: State, encoded: bytes | None = None) -> None:
+    def _import_as_exported(self, raw: bytes) -> bool:
+        """Import `raw` when it is a current export byte for byte, as `export` wrote it (the
+        usual case): its state bytes are then the canonical encoding the signature covers,
+        so nothing is re-encoded, the completed responses are kept unparsed until a request
+        needs them (`replies`), and the signature check and the snapshot write run in worker
+        threads (both release the GIL) while this thread parses. False, with nothing changed,
+        for anything else; `_verified` then decides."""
+        framed = _framed(raw)
+        if framed is None:
+            return False
+        signature, low, high = framed
+        encoded = memoryview(raw)[low:high]
+        with ThreadPoolExecutor(2) as pool:
+            signed = pool.submit(_sign, FORMAT_VERSION, encoded)
+            staged = pool.submit(self.journal.stage, encoded)
+            try:
+                parts = replies.split(raw, low, high)   # the replies stay bytes until used
+                with paused_gc(keep=True):
+                    if parts is None:
+                        body, kept = orjson.loads(encoded), None
+                    else:
+                        body, kept = orjson.loads(parts[0]), Replies(raw=parts[1])
+                    state = State.load(body, kept) if _exact(body) else None
+            except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+                state = None
+            valid = hmac.compare_digest(signature, signed.result())
+            path, generation = staged.result()
+        if state is None or not valid:
+            path.unlink(missing_ok=True)
+            return False
+        self._replace(state, staged=(path, generation))
+        self._export = (state.seq, raw)        # what `export` would build: these very bytes
+        return True
+
+    def _replace(self, state: State, encoded: bytes | None = None,
+                 staged: tuple[Path, int] | None = None) -> None:
         """Make `state` the whole state, durably (reset and import)."""
+        _retire(self.state)
         self.state = state
         self._summary = None
         self._export = None
-        self.journal.compact(state, encoded)
+        self.journal.compact(state, encoded, staged)
         self._rehearse()
         gc.freeze()          # the long-lived state is not scanned by every later collection
 
@@ -523,12 +566,16 @@ class Service:
 
     async def handle_async(self, method: str, path: str, query: str,  # pylint: disable=too-many-arguments,too-many-positional-arguments
                            headers: dict[str, str], raw: bytes) -> Result:
-        """`handle`, except that a plan is computed in a worker thread. While it runs, reads
-        go on (the planner only reads the state) and every other request that may change
-        state waits, so the plan sees one state and nothing interleaves with its commit."""
+        """`handle`, except that a plan is computed in a worker thread. While it runs, every
+        other request that may change state waits, so the plan sees one state and nothing
+        interleaves with its commit. A read waits too, but for READ_WAIT at most, then goes
+        on alongside it (the planner only reads the state): the plan thread needs the GIL,
+        and a loop kept busy with reads would halve its share and so double its time."""
         if method != "GET":
             while self._planning is not None:
                 await asyncio.shield(self._planning)
+        elif self._planning is not None:
+            await asyncio.wait((self._planning,), timeout=READ_WAIT)
         status, payload = self.handle(method, path, query, headers, raw)
         if not isinstance(payload, PendingPlan):
             return status, payload
@@ -549,11 +596,55 @@ class Service:
         return result
 
 
-def _sign(version: int, encoded: bytes) -> str:
+def _sign(version: int, encoded: bytes | memoryview) -> str:
     """The R-9 signature of an export: HMAC-SHA256 over its format, version and the canonical
     bytes of its state (`encode`), so key order and whitespace may change in transit."""
-    message = b"%s/%d\n%s" % (FORMAT.encode(), version, encoded)
-    return "hmac-sha256:" + hmac.new(EXPORT_KEY, message, hashlib.sha256).hexdigest()
+    mac = hmac.new(EXPORT_KEY, b"%s/%d\n" % (FORMAT.encode(), version), hashlib.sha256)
+    mac.update(encoded)
+    return "hmac-sha256:" + mac.hexdigest()
+
+
+_HEAD = b'{"format":"%s","signature":"' % FORMAT.encode()
+_SIGNATURE = len("hmac-sha256:") + 64
+_STATE = b'","state":'
+_TAIL = b',"version":%d}' % FORMAT_VERSION
+
+
+def _framed(raw: bytes) -> tuple[str, int, int] | None:
+    """The signature of `raw` and where its state's bytes start and stop, when it is laid
+    out exactly as `export` lays out a current document; None otherwise."""
+    start = len(_HEAD) + _SIGNATURE + len(_STATE)
+    if len(raw) <= start + len(_TAIL) or not raw.startswith(_HEAD) \
+            or not raw.endswith(_TAIL) or raw[start - len(_STATE):start] != _STATE:
+        return None
+    try:
+        signature = raw[len(_HEAD):start - len(_STATE)].decode("ascii")
+    except UnicodeDecodeError:
+        return None
+    return signature, start, len(raw) - len(_TAIL)
+
+
+def _exact(body: Any) -> bool:
+    """Whether orjson read every integer of a state exactly. It reads an integer beyond 64
+    bits as a float. The only integers in a state that are not bounded by the validation are
+    days: every request's `day` is at most `highest_day` (§3), and a freeze's `from` and
+    `until` are free. So these are the ones to look at."""
+    if not isinstance(body, dict) or type(body.get("highest_day")) is not int:
+        return False
+    return all(type(f[name]) is int for f in body.get("freezes", ()) for name in ("from", "until"))
+
+
+def _retire(state: State) -> None:
+    """Free a replaced state on the event loop's next turn, after the response that replaced
+    it has gone out: a full state is millions of objects, and freeing them is not free."""
+    try:
+        asyncio.get_running_loop().call_soon(_drop, [state])
+    except RuntimeError:          # no event loop (a direct call): freed when unreferenced
+        pass
+
+
+def _drop(box: list) -> None:
+    box.clear()
 
 
 def _read_dashboard() -> bytes | None:

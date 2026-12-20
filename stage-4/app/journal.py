@@ -84,7 +84,7 @@ class Journal:
         snapshot = self.dir / "snapshot.json"
         state, version = State(), FORMAT_VERSION
         if snapshot.exists():
-            with paused_gc():
+            with paused_gc(keep=True):
                 doc = json.loads(snapshot.read_bytes())
                 if doc["format"] != FORMAT:
                     raise ValueError(f"{snapshot} is not an {FORMAT} snapshot")
@@ -93,7 +93,7 @@ class Journal:
                 state = State.load(upgrade_state(doc["version"], doc["state"]))
         log = self._log_path(self.generation)
         if log.exists():
-            with open(log, "rb") as f, paused_gc():
+            with open(log, "rb") as f, paused_gc(keep=True):
                 for line in f:
                     mutation = _decode(line)
                     if mutation is None:
@@ -182,17 +182,38 @@ class Journal:
                 still.append((seq, future))
         self.waiters = still
 
-    def compact(self, state: State, encoded: bytes | None = None) -> None:
+    def stage(self, encoded: bytes | memoryview) -> tuple[Path, int]:
+        """Write, durably, the snapshot the next `compact` would write for a state whose
+        encoding is `encoded`, to a side file; `compact(state, staged=...)` puts it in place.
+        Touches no journal field, so it may run in a worker thread while the event loop
+        thread waits for it (an import writes while it parses)."""
+        generation = self.generation + 1
+        path = self.dir / "snapshot.json.staged"
+        with open(path, "wb") as f:
+            f.write(b'{"format":"%s","generation":%d,"state":' % (FORMAT.encode(), generation))
+            f.write(encoded)
+            f.write(b',"version":%d}' % FORMAT_VERSION)
+            f.flush()
+            os.fsync(f.fileno())
+        return path, generation
+
+    def compact(self, state: State, encoded: bytes | None = None,
+                staged: tuple[Path, int] | None = None) -> None:
         """Write `state` as the new snapshot and start an empty journal (synchronous).
-        `encoded` is `encode(state.dump())` when the caller already has it."""
+        `encoded` is `encode(state.dump())` when the caller already has it; `staged` is what
+        `stage` returned for that encoding, when the caller already wrote it."""
         with self.lock:
             self.generation += 1
-            if encoded is None:
-                with paused_gc():
-                    encoded = encode(state.dump())
-            write_atomic(self.dir / "snapshot.json", b"".join((
-                b'{"format":"%s","generation":%d,"state":' % (FORMAT.encode(), self.generation),
-                encoded, b',"version":%d}' % FORMAT_VERSION)))
+            if staged is not None and staged[1] == self.generation:
+                os.replace(staged[0], self.dir / "snapshot.json")
+            else:
+                if encoded is None:
+                    with paused_gc():
+                        encoded = encode(state.dump())
+                write_atomic(self.dir / "snapshot.json", b"".join((
+                    b'{"format":"%s","generation":%d,"state":' % (FORMAT.encode(),
+                                                                   self.generation),
+                    encoded, b',"version":%d}' % FORMAT_VERSION)))
             if self.file is not None:
                 self.file.close()
             self.file = open(self._log_path(self.generation), "ab")
