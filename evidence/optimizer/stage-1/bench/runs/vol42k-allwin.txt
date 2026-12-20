@@ -1,0 +1,8 @@
+open exposures 41611
+candidate slots   12: worst weekday, CPU per plan (mean of 4) 66.4 ms
+candidate slots   36: worst weekday, CPU per plan (mean of 4) 70.3 ms
+candidate slots 1000: worst weekday, CPU per plan (mean of 4) 117.2 ms
+reference slots   12: worst weekday, CPU per plan (mean of 4) 54.7 ms
+reference slots   36: worst weekday, CPU per plan (mean of 4) 70.3 ms
+reference slots 1000: worst weekday, CPU per plan (mean of 4) 54.7 ms
+plans sha256 fdd157f8661719b8

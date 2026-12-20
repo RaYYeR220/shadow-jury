@@ -1,0 +1,36 @@
+== --seed 1
+open exposures 41611
+candidate slots   12: worst weekday, CPU per plan (mean of 6) 20.8 ms
+candidate slots   36: worst weekday, CPU per plan (mean of 6) 28.6 ms
+candidate slots 1000: worst weekday, CPU per plan (mean of 6) 70.3 ms
+reference slots   12: worst weekday, CPU per plan (mean of 6) 26.0 ms
+reference slots   36: worst weekday, CPU per plan (mean of 6) 23.4 ms
+reference slots 1000: worst weekday, CPU per plan (mean of 6) 23.4 ms
+plans sha256 67f4f2ea2f271530
+== --seed 1 --view
+open exposures 41611
+candidate slots   12: worst weekday, CPU per plan (mean of 6) 18.2 ms
+candidate slots   36: worst weekday, CPU per plan (mean of 6) 23.4 ms
+candidate slots 1000: worst weekday, CPU per plan (mean of 6) 52.1 ms
+reference slots   12: worst weekday, CPU per plan (mean of 6) 13.0 ms
+reference slots   36: worst weekday, CPU per plan (mean of 6) 15.6 ms
+reference slots 1000: worst weekday, CPU per plan (mean of 6) 15.6 ms
+plans sha256 67f4f2ea2f271530
+== --seed 2 --view
+open exposures 41349
+candidate slots   12: worst weekday, CPU per plan (mean of 6) 13.0 ms
+candidate slots   36: worst weekday, CPU per plan (mean of 6) 15.6 ms
+candidate slots 1000: worst weekday, CPU per plan (mean of 6) 46.9 ms
+reference slots   12: worst weekday, CPU per plan (mean of 6) 15.6 ms
+reference slots   36: worst weekday, CPU per plan (mean of 6) 15.6 ms
+reference slots 1000: worst weekday, CPU per plan (mean of 6) 18.2 ms
+plans sha256 f1c5663a0351de53
+== --seed 1 --view --all-windows
+open exposures 41611
+candidate slots   12: worst weekday, CPU per plan (mean of 6) 41.7 ms
+candidate slots   36: worst weekday, CPU per plan (mean of 6) 39.1 ms
+candidate slots 1000: worst weekday, CPU per plan (mean of 6) 91.1 ms
+reference slots   12: worst weekday, CPU per plan (mean of 6) 41.7 ms
+reference slots   36: worst weekday, CPU per plan (mean of 6) 39.1 ms
+reference slots 1000: worst weekday, CPU per plan (mean of 6) 44.3 ms
+plans sha256 fdd157f8661719b8
