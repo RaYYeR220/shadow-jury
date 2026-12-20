@@ -251,7 +251,7 @@ def test_advisory_ranges_in_its_ecosystem(eco, introduced, fixed):
 
 
 def test_exploited():
-    assert v.exploited({"day": 9}) == {"day": 9}
+    assert v.exploited({"day": 9}) == {"day": 9, "since": None}
     for bad in ({"day": 9, "x": 1}, {}, {"day": -1}, {"day": "9"}):
         refused(v.exploited, bad)
 
@@ -394,10 +394,10 @@ def test_freeze_invalid(path, value):
 
 def test_exposures_query():
     assert v.exposures_query({}) == {"deployment_id": None, "limit": 100, "after": None, "ecosystem": None,
-                                     "as_of": None}
+                                     "as_of": None, "known": None}
     out = v.exposures_query({"limit": ["500"], "after": ["d1/A1"], "deployment_id": ["d1"]})
     assert out == {"deployment_id": "d1", "limit": 500, "after": ("d1", "A1"), "ecosystem": None,
-                   "as_of": None}
+                   "as_of": None, "known": None}
     for eco in ("plain", "wren", "heron", "crane"):
         assert v.exposures_query({"ecosystem": [eco]})["ecosystem"] == eco
     assert v.exposures_query({"limit": ["1"]})["limit"] == 1
@@ -416,6 +416,9 @@ def test_exposures_query():
     {"as_of": [""]}, {"as_of": ["-1"]}, {"as_of": ["1.0"]}, {"as_of": ["x"]}, {"as_of": [" 3"]},
     {"as_of": ["3", "3"]}, {"as_of": ["1234567890"]}, {"as_of": ["+3"]}, {"as_of": ["1e3"]},
     {"limit": ["0"], "as_of": ["x"]},
+    {"known": ["3"]}, {"as_of": ["3"], "known": ["2"]}, {"as_of": ["3"], "known": ["x"]},
+    {"as_of": ["3"], "known": [""]}, {"as_of": ["3"], "known": ["-4"]}, {"as_of": ["3"], "known": ["4", "4"]},
+    {"as_of": ["3"], "known": ["1234567890"]}, {"as_of": ["3"], "known": ["4.0"]}, {"as_of": ["3"], "known": []},
 ])
 def test_exposures_query_invalid(params):
     with pytest.raises(ValidationError):
@@ -494,3 +497,116 @@ def test_requires_on_a_never_released_package_is_fine():
     out = v.release({"package": "app", "version": "1.0.0", "day": 0,
                      "requires": [{"package": "never-released", "range": {"introduced": None, "fixed": None}}]})
     assert out["requires"][0]["package"] == "never-released"
+
+
+# --- stage 4: amendments, withdrawals, since, acceptances, known --------------
+
+
+def test_amendment():
+    ranges = [{"introduced": "1.0.0", "fixed": "1.3.0"}]
+    assert v.amendment({"day": 12, "ranges": ranges, "severity": 85}, "plain") == \
+        {"day": 12, "ranges": ranges, "severity": 85}
+    assert v.amendment({"day": 12, "severity": 0}, "plain") == {"day": 12, "severity": 0}
+    assert v.amendment({"day": 12, "ranges": ranges}, "wren") == {"day": 12, "ranges": ranges}
+    heron = [{"introduced": "1.0rc1", "fixed": None}]
+    assert v.amendment({"day": 0, "ranges": heron}, "heron") == {"day": 0, "ranges": heron}
+    ten = [{"introduced": None, "fixed": f"{i + 1}.0.0"} for i in range(10)]
+    assert len(v.amendment({"day": 1, "ranges": ten}, "plain")["ranges"]) == 10
+
+
+@pytest.mark.parametrize("body", [
+    {"day": 12}, {"ranges": [{"introduced": None, "fixed": "1.0.0"}]}, {"severity": 5},
+    {"day": 12, "severity": None}, {"day": 12, "ranges": None}, {"day": 12, "ranges": []},
+    {"day": 12, "ranges": [{"introduced": None, "fixed": f"{i + 1}.0.0"} for i in range(11)]},
+    {"day": 12, "severity": 101}, {"day": 12, "severity": -1}, {"day": 12, "severity": "85"},
+    {"day": 12, "severity": 85.0}, {"day": 12, "severity": True},
+    {"day": 12, "severity": 85, "likelihood": 5}, {"day": 12, "severity": 85, "package": "libz"},
+    {"day": 12, "severity": 85, "ecosystem": "plain"}, {"day": 12, "severity": 85, "advisory_id": "A1"},
+    {"day": -1, "severity": 85}, {"day": "12", "severity": 85}, {"day": None, "severity": 85},
+    {"day": 12, "ranges": [{"introduced": "2.0.0", "fixed": "1.0.0"}]},
+    {"day": 12, "ranges": [{"introduced": "x y", "fixed": None}]},
+    {"day": 12, "ranges": [{"fixed": "1.0.0"}]},
+    {"day": 12, "ranges": {"introduced": None, "fixed": "1.0.0"}},
+    None, [], "x", 1, True,
+])
+def test_amendment_invalid(body):
+    with pytest.raises(ValidationError):
+        v.amendment(body, "plain")
+
+
+def test_amendment_ranges_in_the_advisorys_ecosystem():
+    heron_only = {"day": 1, "ranges": [{"introduced": "1.0rc1", "fixed": None}]}
+    assert v.amendment(heron_only, "heron")["ranges"] == heron_only["ranges"]
+    with pytest.raises(ValidationError):
+        v.amendment(heron_only, "plain")
+
+
+def test_withdrawal():
+    assert v.withdrawal({"day": 14}) == {"day": 14}
+    assert v.withdrawal({"day": 0}) == {"day": 0}
+    for bad in ({}, {"day": -1}, {"day": "14"}, {"day": None}, {"day": 14, "reason": "x"},
+                {"day": 14, "severity": 5}, None, [], "x"):
+        refused(v.withdrawal, bad)
+
+
+def test_exploited_since():
+    assert v.exploited({"day": 30, "since": 24}) == {"day": 30, "since": 24}
+    assert v.exploited({"day": 30, "since": 0}) == {"day": 30, "since": 0}
+    assert v.exploited({"day": 30, "since": 30}) == {"day": 30, "since": 30}
+    for bad in ({"day": 30, "since": 31}, {"day": 30, "since": -1}, {"day": 30, "since": None},
+                {"day": 30, "since": "24"}, {"day": 30, "since": 24.0}, {"day": 30, "since": True},
+                {"since": 3}):
+        refused(v.exploited, bad)
+
+
+ACCEPTANCE = {"deployment_id": "d1", "advisory_id": "A1", "until": 40, "day": 12}
+
+
+def test_acceptance():
+    assert v.acceptance(ACCEPTANCE) == ACCEPTANCE
+    assert v.acceptance({**ACCEPTANCE, "until": 12})["until"] == 12
+    assert v.acceptance({**ACCEPTANCE, "until": 999999999})["until"] == 999999999
+    assert v.acceptance({**ACCEPTANCE, "deployment_id": "D-9:x.y_z"})["deployment_id"] == "D-9:x.y_z"
+
+
+@pytest.mark.parametrize("path, value", [
+    (("until",), 11), (("until",), 1000000000), (("until",), "40"), (("until",), None), (("until",), 40.0),
+    (("until",), True), (("until",), -1), (("until",), ...), (("day",), ...), (("day",), -1), (("day",), "12"),
+    (("deployment_id",), ...), (("advisory_id",), ...), (("deployment_id",), "d 1"), (("advisory_id",), ""),
+    (("advisory_id",), None), (("deployment_id",), 1), (("deployment_id",), "x" * 65), (("from",), 12),
+    (("team_id",), "t1"),
+])
+def test_acceptance_invalid(path, value):
+    refused(v.acceptance, with_change(ACCEPTANCE, path, value))
+
+
+def test_acceptance_body_must_be_an_object():
+    for body in NOT_OBJECTS:
+        refused(v.acceptance, body)
+
+
+def test_known():
+    assert v.exposures_query({"as_of": ["3"], "known": ["7"]})["known"] == 7
+    assert v.exposures_query({"as_of": ["3"], "known": ["3"]})["known"] == 3
+    assert v.exposures_query({"as_of": ["3"], "known": ["07"]})["known"] == 7     # like limit
+    assert v.summary_query({}) == {"as_of": None, "known": None}
+    assert v.summary_query({"as_of": ["3"]}) == {"as_of": 3, "known": None}
+    assert v.summary_query({"as_of": ["3"], "known": ["9"]}) == {"as_of": 3, "known": 9}
+    assert v.summary_query({"as_of": ["3"], "junk": ["x", "y"]}) == {"as_of": 3, "known": None}
+    assert v.as_of_query({"as_of": ["3"], "known": ["1"]}) == {"as_of": 3}       # ignored there (R4-6)
+    assert v.as_of_query({"known": ["x"]}) == {"as_of": None}
+    for bad in ({"known": ["3"]}, {"as_of": ["3"], "known": ["2"]}, {"as_of": ["3"], "known": ["x"]},
+                {"as_of": ["3"], "known": ["4", "4"]}, {"as_of": ["3"], "known": [""]},
+                {"as_of": ["x"], "known": ["4"]}, {"as_of": ["3"], "known": ["+4"]}):
+        refused(v.summary_query, bad)
+
+
+def test_known_is_checked_after_as_of_and_before_ecosystem():
+    with pytest.raises(ValidationError, match="as_of"):
+        v.exposures_query({"as_of": ["x"], "known": ["y"]})
+    with pytest.raises(ValidationError, match="limit"):
+        v.exposures_query({"limit": ["0"], "known": ["y"]})
+    with pytest.raises(ValidationError, match="known"):
+        v.exposures_query({"as_of": ["3"], "known": ["y"], "ecosystem": ["npm"]})
+    with pytest.raises(ValidationError, match="known"):
+        v.summary_query({"known": ["3"]})
