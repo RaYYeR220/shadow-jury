@@ -588,7 +588,9 @@ def _verified(raw: bytes) -> tuple[State, bytes]:
             if body is not doc["state"]:
                 encoded = encode(body)
             state = State.load(body)
-            same = encode(state.dump()) == encoded
+            # A current document is this service's own dump (its signature says so); an
+            # upgraded one must come out of the upgrade exactly as this version dumps it.
+            same = body is doc["state"] or encode(state.dump()) == encoded
         except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
             raise invalid(f"not a document this service exported: {error}") from None
         if same:
