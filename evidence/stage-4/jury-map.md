@@ -47,6 +47,17 @@ tests the stage-4 record fields must be present and null (no amendment, withdraw
 | §2 limits with stage-4 requests at full volume: `known` reads on every page, 50 late scans in flight, 100 acceptances, 20 amendments, 3 withdrawals; answers after a kill at full volume | limits4.py (gate step `limits4`) |
 | stage-3 faultproxy survivors (partial record checks) | test_release_records_are_whole, test_via_records_are_whole |
 
+## Added in v3 (rulings)
+
+| Ruling | Tests |
+|---|---|
+| R4-1 body (null, other keys) and order 404 → 422 → key → stale → withdrawn; repeat of current values | BAD_AMEND 17–20, test_r4_1_amend_order_404_before_body_and_body_before_key_and_stale, test_r4_1_amendment_repeating_current_values_sets_amended_day |
+| R4-3 `since: null`; withdrawn → already_exploited → before_publication | test_since_out_of_range_is_422[None], test_r4_3_withdrawn_before_already_exploited_before_before_publication |
+| R4-6 `known` ignored on /deployments | test_r4_6_known_is_ignored_on_deployments |
+| R4-7 order token → 403 → 422 → key → stale → 404 → not_exposed; id and `until` limits; counts | test_r4_7_acceptance_order, test_r4_7_accepted_exposures_still_count_open_and_exploited, test_r4_7_late_scans_never_rewrite_acceptances |
+| R4-10 no as_of floor after a stage-3 import; `known` floor | test_upgrade_import_stage3_export (corrected in v3, see seal-log) |
+| R4-13 (c) a late scan answers the deployment now | test_r4_13_late_scan_answers_the_deployment_now |
+
 "A team may fail to carry out an upgrade of a plan" is not observable through the API alone; the sealed
 world_4 quarters (every profile, including `interrupted`, one at the largest size) cover it in the objective.
 "A starting policy" is the control arm (`PLANNER=reference`).
