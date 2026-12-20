@@ -1,0 +1,16 @@
+{"scenario": "small-701", "group": "small", "control": 1472767, "candidate": 1099168, "broken": null, "slowest_s": 0.0009244999382644892}
+{"scenario": "small-702", "group": "small", "control": 1004145, "candidate": 631984, "broken": null, "slowest_s": 0.00112139992415905}
+{"scenario": "small-703", "group": "small", "control": 6824505, "candidate": 7302254, "broken": null, "slowest_s": 0.0025859999004751444}
+{"scenario": "small-704", "group": "small", "control": 1618948, "candidate": 1238520, "broken": null, "slowest_s": 0.0011164001189172268}
+{"scenario": "small-705", "group": "small", "control": 1364743, "candidate": 889420, "broken": null, "slowest_s": 0.0018251000437885523}
+{"scenario": "small-706", "group": "small", "control": 1521352, "candidate": 959408, "broken": null, "slowest_s": 0.0014545999001711607}
+{"scenario": "small-707", "group": "small", "control": 2025203, "candidate": 1223197, "broken": null, "slowest_s": 0.0019802998285740614}
+{"scenario": "small-708", "group": "small", "control": 1778068, "candidate": 1236515, "broken": null, "slowest_s": 0.0014754000585526228}
+{"scenario": "small-709", "group": "small", "control": 1711260, "candidate": 1045227, "broken": null, "slowest_s": 0.0022067001555114985}
+{"scenario": "small-710", "group": "small", "control": 1513499, "candidate": 852082, "broken": null, "slowest_s": 0.002057099947705865}
+{"scenario": "small-711", "group": "small", "control": 1795756, "candidate": 1215446, "broken": null, "slowest_s": 0.0015320999082177877}
+{"scenario": "small-712", "group": "small", "control": 2343103, "candidate": 1579242, "broken": null, "slowest_s": 0.0016857997979968786}
+{"scenario": "small-713", "group": "small", "control": 1268348, "candidate": 881587, "broken": null, "slowest_s": 0.0012465000618249178}
+{"scenario": "small-714", "group": "small", "control": 1434743, "candidate": 824553, "broken": null, "slowest_s": 0.0010927000548690557}
+{"scenario": "small-715", "group": "small", "control": 2234010, "candidate": 1134788, "broken": null, "slowest_s": 0.0012248000130057335}
+{"scenario": "small-716", "group": "small", "control": 1838691, "candidate": 1467374, "broken": null, "slowest_s": 0.0012296000495553017}

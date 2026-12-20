@@ -1,0 +1,11 @@
+seed   501  reference=58844323 (5ms, 7s)  cand=23561199 (8ms, 7s)  pair=25871416 (12ms, 8s)  free=22826993 (8ms, 9s)   | gains cand:60.0 pair:56.0 free:61.2
+seed   502  reference=61016533 (7ms, 12s)  cand=25489520 (20ms, 10s)  pair=30198080 (11ms, 9s)  free=25309888 (6ms, 8s)   | gains cand:58.2 pair:50.5 free:58.5
+seed   503  reference=59177392 (9ms, 11s)  cand=26006969 (8ms, 9s)  pair=31513280 (9ms, 9s)  free=25902696 (6ms, 8s)   | gains cand:56.1 pair:46.7 free:56.2
+seed   504  reference=46917128 (5ms, 10s)  cand=22969129 (11ms, 9s)  pair=26949913 (7ms, 9s)  free=22648167 (9ms, 10s)   | gains cand:51.0 pair:42.6 free:51.7
+seed   505  reference=64231227 (7ms, 12s)  cand=28290740 (11ms, 10s)  pair=34814892 (10ms, 9s)  free=28055810 (10ms, 9s)   | gains cand:56.0 pair:45.8 free:56.3
+seed   506  reference=64192345 (6ms, 9s)  cand=27231792 (9ms, 8s)  pair=32781374 (8ms, 9s)  free=27049826 (10ms, 8s)   | gains cand:57.6 pair:48.9 free:57.9
+seed   507  reference=91111689 (10ms, 10s)  cand=29628762 (6ms, 8s)  pair=35925547 (8ms, 8s)  free=29497127 (7ms, 8s)   | gains cand:67.5 pair:60.6 free:67.6
+seed   508  reference=75622837 (7ms, 10s)  cand=26524852 (11ms, 9s)  pair=31349225 (8ms, 9s)  free=26266757 (12ms, 9s)   | gains cand:64.9 pair:58.5 free:65.3
+cand: mean clamped gain 58.90 over 8
+pair: mean clamped gain 51.21 over 8
+free: mean clamped gain 59.34 over 8

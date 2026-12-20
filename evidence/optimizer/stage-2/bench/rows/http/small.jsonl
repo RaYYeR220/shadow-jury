@@ -1,0 +1,4 @@
+{"scenario": "seed-1101", "group": "small", "control": 2179847, "candidate": 1352632, "broken": null, "slowest_s": 0.032, "control_slowest_s": 0.047, "calls": 1572, "sha": "c52d81d", "seed": 1101}
+{"scenario": "seed-1102", "group": "small", "control": 1712164, "candidate": 1089769, "broken": null, "slowest_s": 0.032, "control_slowest_s": 0.031, "calls": 1513, "sha": "c52d81d", "seed": 1102}
+{"scenario": "seed-1103", "group": "small", "control": 2080378, "candidate": 1328661, "broken": null, "slowest_s": 0.032, "control_slowest_s": 0.032, "calls": 1418, "sha": "c52d81d", "seed": 1103}
+{"scenario": "seed-1104", "group": "small", "control": 1716559, "candidate": 1160134, "broken": null, "slowest_s": 0.032, "control_slowest_s": 0.031, "calls": 1466, "sha": "c52d81d", "seed": 1104}
