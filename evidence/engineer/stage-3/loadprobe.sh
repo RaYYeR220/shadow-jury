@@ -12,7 +12,7 @@ docker rm -f $SVC >/dev/null 2>&1
 docker run -d --name $SVC --network $NET --cpus 2 --memory 3g -e PORT=8080 -e PLANNER=$PLANNER "$IMAGE" >/dev/null
 healthy
 $RUNNER -c "import httpx;print('import', httpx.post('$BASE/_test/import', content=open('/out/before.json','rb').read(), timeout=30).status_code)"
-for args in "past 0" "past 0" "now 0" "past 1"; do
+for args in "past 1" "now 1" "past 1"; do
   $RUNNER /work/loadprobe.py $BASE 8 $args
 done
 docker logs $SVC 2>&1 | grep -E "slow plan|Traceback" | tail -4
