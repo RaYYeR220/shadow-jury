@@ -24,6 +24,7 @@ import bisect
 from typing import Any
 
 from .formats import FORMAT_VERSION, PLAIN  # noqa: F401  (re-exported)
+from .replies import Replies
 from .requires import compile_requires, via
 from .rules import fix_by, weight
 from .versions import key
@@ -114,7 +115,7 @@ class State:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         self.acceptances: list[dict] = []
         self.accepted: dict[tuple[str, str], list[tuple[int, int]]] = {}   # -> [(from, until)]
         self.plans: dict[int, dict] = {}
-        self.idem: dict[tuple[str, str], dict] = {}
+        self.idem = Replies()                              # (caller, key) -> response
         self.past: dict[tuple, dict] = {}                  # summaries of past days, never dumped
         self.past_version = 0                              # changes when a past day changes
         self.history_from = 0
@@ -583,7 +584,7 @@ class State:  # pylint: disable=too-many-instance-attributes,too-many-public-met
             "freezes": self.freezes,
             "acceptances": self.acceptances,
             "plans": [self.plans[d] for d in sorted(self.plans)],
-            "idem": [[c, k, r] for (c, k), r in self.idem.items()],
+            "idem": self.idem.dumped(),
             "history_from": self.history_from,
             "known_from": self.known_from,
             "highest_day": self.highest_day,
@@ -591,9 +592,10 @@ class State:  # pylint: disable=too-many-instance-attributes,too-many-public-met
         }
 
     @classmethod
-    def load(cls, doc: dict) -> "State":  # pylint: disable=too-many-locals,too-many-statements
+    def load(cls, doc: dict, replies: Replies | None = None) -> "State":  # pylint: disable=too-many-locals,too-many-statements
         """The state a version-4 `dump` describes. Raises KeyError/TypeError/ValueError on a
-        bad one. `doc` must have been parsed for this call: its interval records are kept."""
+        bad one. `doc` must have been parsed for this call: its interval records are kept.
+        `replies`, when given, stands for its "idem" (then absent from `doc`)."""
         s = cls()
         s.teams = {t: {"team_id": t} for t in doc["teams"]}
         s.caller_token = dict(doc["caller_token"])
@@ -663,7 +665,8 @@ class State:  # pylint: disable=too-many-instance-attributes,too-many-public-met
             s._apply_accept({**record, "day": record["from"]})
         s.plans = {p["day"]: {"day": p["day"], "slots": p["slots"], "upgrades": p["upgrades"]}
                    for p in doc["plans"]}
-        s.idem = {(c, k): r for c, k, r in doc["idem"]}
+        s.idem = replies if replies is not None else Replies(
+            {(c, k): r for c, k, r in doc["idem"]})
         s.history_from = doc["history_from"]
         s.known_from = doc["known_from"]
         s.highest_day = doc["highest_day"]

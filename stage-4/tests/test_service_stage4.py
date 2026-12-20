@@ -323,3 +323,83 @@ def test_planner_input_carries_acceptances_and_recent_plans(c):
     assert planner_input(c.service.state, 18)["planned"] == {}
     assert planner_input(c.service.state, 6)["open_exposures"]["d1"]["A1"]["accepted_until"] \
         is None
+
+
+# --- imports as exported, reads while a plan computes (R4.26) -----------------------------
+
+def test_an_export_imported_as_sent_is_the_same_state_on_disk_too(c, tmp_path):
+    scan(c, "d1", libz("1.0.0"), day=1)
+    publish(c)
+    first = c.post("/plans", "O", {"day": 3, "slots": 1}, key="plan-3")
+    assert first[0] == 201
+    sent = c.sent
+    raw = c.call("GET", "/_test/export")[1]
+    other = Client(tmp_path / "other")
+    other.service.planner = None
+    assert other.call("POST", "/_test/import", raw=raw) == (204, None)
+    assert other.call("GET", "/_test/export")[1] == raw
+    assert other.post("/plans", "O", {"slots": 1, "day": 3}, key="plan-3") == first
+    assert other.sent == sent                          # the very bytes first sent
+    assert other.call("GET", "/_test/export")[1] == raw
+    assert other.call("POST", "/_test/import", raw=raw) == (204, None)
+    assert not list((tmp_path / "other").glob("*.staged"))
+    other.restart()                                    # the snapshot is the imported state
+    assert other.call("GET", "/_test/export")[1] == raw
+    assert rows(other) == rows(c)
+    assert other.service._import_as_exported(raw)   # pylint: disable=protected-access
+
+
+def test_an_edited_export_is_refused_and_changes_nothing(c, tmp_path):
+    publish(c)
+    raw = c.call("GET", "/_test/export")[1]
+    other = Client(tmp_path / "other")
+    before = other.call("GET", "/_test/export")[1]
+    edited = raw.replace(b'"severity":50', b'"severity":51', 1)
+    assert edited != raw
+    assert code(other.call("POST", "/_test/import", raw=edited)) == (422, "validation_failed")
+    assert other.call("GET", "/_test/export")[1] == before
+    assert not list((tmp_path / "other").glob("*.staged"))
+    other.restart()
+    assert other.call("GET", "/_test/export")[1] == before
+
+
+def test_an_export_with_integers_beyond_64_bits_imports_exactly(c, tmp_path):
+    huge = 2 ** 70
+    assert c.post("/freezes", "O", {"deployment_id": "d1", "from": huge - 1, "until": huge,
+                                    "day": 3})[0] == 201
+    raw = c.call("GET", "/_test/export")[1]
+    other = Client(tmp_path / "other")
+    assert not other.service._import_as_exported(raw)   # pylint: disable=protected-access
+    assert other.call("POST", "/_test/import", raw=raw) == (204, None)
+    assert other.call("GET", "/_test/export")[1] == raw
+    assert c.post("/releases", "F", {"ecosystem": "wren", "package": "big", "version": "1.0.0",
+                                     "day": huge})[0] == 201
+    raw = c.call("GET", "/_test/export")[1]
+    assert not other.service._import_as_exported(raw)   # pylint: disable=protected-access
+    assert other.call("POST", "/_test/import", raw=raw) == (204, None)
+    assert other.call("GET", "/_test/export")[1] == raw
+
+
+def test_a_read_waits_for_a_short_plan(c):
+    import asyncio  # pylint: disable=import-outside-toplevel
+    import time  # pylint: disable=import-outside-toplevel
+    order = []
+
+    def planner(day, slots, **kwargs):
+        time.sleep(0.1)
+        order.append("planned")
+        return []
+    c.service.planner = planner
+
+    async def scenario():
+        svc = c.service
+        plan = asyncio.create_task(svc.handle_async(
+            "POST", "/plans", "", {"authorization": "Bearer O", "idempotency-key": "p"},
+            b'{"day": 7, "slots": 1}'))
+        await asyncio.sleep(0.02)
+        status, _ = await svc.handle_async("GET", "/summary", "", {"authorization": "Bearer O"},
+                                           b"")
+        order.append(f"read {status}")
+        return await plan
+    assert asyncio.run(scenario())[0] == 201
+    assert order == ["planned", "read 200"]

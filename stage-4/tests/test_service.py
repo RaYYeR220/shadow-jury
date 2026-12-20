@@ -332,8 +332,9 @@ def test_planner_reads_live_state_without_changing_it(c):
         assert after[name] == json.loads(before)["state"][name]
 
 
-def test_plan_runs_off_the_loop_reads_pass_writes_wait(c):
+def test_plan_runs_off_the_loop_reads_pass_writes_wait(c, monkeypatch):
     import threading  # pylint: disable=import-outside-toplevel
+    monkeypatch.setattr("app.service.READ_WAIT", 0.01)    # a read gives up waiting at once
     seed(c)
     release = threading.Event()
     order = []
