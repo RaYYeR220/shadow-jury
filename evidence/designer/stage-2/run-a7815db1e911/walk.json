@@ -1,0 +1,1879 @@
+{
+ "seed": 9302,
+ "day": 29,
+ "filtered_rows": {
+  "plain": 50,
+  "wren": 50,
+  "heron": 50,
+  "crane": 50
+ },
+ "later_day": 44,
+ "ok": true,
+ "checks": 303,
+ "failed": [],
+ "shots": [
+  "shots/before-375.png",
+  "shots/refused-375.png",
+  "shots/empty-375.png",
+  "shots/before-768.png",
+  "shots/refused-768.png",
+  "shots/empty-768.png",
+  "shots/before-1280.png",
+  "shots/refused-1280.png",
+  "shots/empty-1280.png",
+  "shots/success-375.png",
+  "shots/success-375-fold.png",
+  "shots/filtered-375.png",
+  "shots/filtered-375-fold.png",
+  "shots/loading-375.png",
+  "shots/loading-375-fold.png",
+  "shots/error-375.png",
+  "shots/success-768.png",
+  "shots/success-768-fold.png",
+  "shots/filtered-768.png",
+  "shots/filtered-768-fold.png",
+  "shots/loading-768.png",
+  "shots/loading-768-fold.png",
+  "shots/error-768.png",
+  "shots/success-1280.png",
+  "shots/success-1280-fold.png",
+  "shots/filtered-1280.png",
+  "shots/filtered-1280-fold.png",
+  "shots/loading-1280.png",
+  "shots/loading-1280-fold.png",
+  "shots/error-1280.png",
+  "shots/stale-375.png",
+  "shots/stale-375-fold.png",
+  "shots/refreshed-375.png",
+  "shots/refreshed-375-fold.png",
+  "shots/stale-768.png",
+  "shots/stale-768-fold.png",
+  "shots/refreshed-768.png",
+  "shots/refreshed-768-fold.png",
+  "shots/stale-1280.png",
+  "shots/stale-1280-fold.png",
+  "shots/refreshed-1280.png",
+  "shots/refreshed-1280-fold.png",
+  "shots/refused-after-open-1280.png"
+ ],
+ "all_checks": [
+  {
+   "state": "served",
+   "width": null,
+   "check": "GET /dashboard without a token is 200",
+   "ok": true
+  },
+  {
+   "state": "served",
+   "width": null,
+   "check": "content-type text/html; charset=utf-8",
+   "ok": true
+  },
+  {
+   "state": "served",
+   "width": null,
+   "check": "content-security-policy as R2-8",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 375,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 375,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "refused",
+   "width": 375,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "refused",
+   "width": 375,
+   "check": "dashboard-error visible with a message",
+   "ok": true
+  },
+  {
+   "state": "refused",
+   "width": 375,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "refused-unknown",
+   "width": 375,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "exposures children = first 50 of GET /exposures (all)",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "day 0 has no rows",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "empty message visible",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 375,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "day0",
+   "width": 375,
+   "check": "no request to another host",
+   "ok": true
+  },
+  {
+   "state": "day0",
+   "width": 375,
+   "check": "no script error",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 768,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 768,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "refused",
+   "width": 768,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "refused",
+   "width": 768,
+   "check": "dashboard-error visible with a message",
+   "ok": true
+  },
+  {
+   "state": "refused",
+   "width": 768,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "refused-unknown",
+   "width": 768,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "exposures children = first 50 of GET /exposures (all)",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "day 0 has no rows",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "empty message visible",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 768,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "day0",
+   "width": 768,
+   "check": "no request to another host",
+   "ok": true
+  },
+  {
+   "state": "day0",
+   "width": 768,
+   "check": "no script error",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 1280,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "before",
+   "width": 1280,
+   "check": "Tab reaches token, open, refresh, filter in order",
+   "ok": true
+  },
+  {
+   "state": "refused",
+   "width": 1280,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "refused",
+   "width": 1280,
+   "check": "dashboard-error visible with a message",
+   "ok": true
+  },
+  {
+   "state": "refused",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "refused-unknown",
+   "width": 1280,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "exposures children = first 50 of GET /exposures (all)",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "day 0 has no rows",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "empty message visible",
+   "ok": true
+  },
+  {
+   "state": "empty",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "day0",
+   "width": 1280,
+   "check": "no request to another host",
+   "ok": true
+  },
+  {
+   "state": "day0",
+   "width": 1280,
+   "check": "no script error",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "exposures children = first 50 of GET /exposures (all)",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "rows shown",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 375,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "exposures children = first 50 of GET /exposures (wren)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "exposures children = first 50 of GET /exposures (heron)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "exposures children = first 50 of GET /exposures (crane)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 375,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "previous values stay while reading",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 375,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "error",
+   "width": 375,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "error",
+   "width": 375,
+   "check": "dashboard-error stays hidden",
+   "ok": true
+  },
+  {
+   "state": "error",
+   "width": 375,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 375,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 375,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 375,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 375,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 375,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 375,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 375,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "exposures children = first 50 of GET /exposures (all)",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "rows shown",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 768,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "exposures children = first 50 of GET /exposures (wren)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "exposures children = first 50 of GET /exposures (heron)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "exposures children = first 50 of GET /exposures (crane)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 768,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "previous values stay while reading",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 768,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "error",
+   "width": 768,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "error",
+   "width": 768,
+   "check": "dashboard-error stays hidden",
+   "ok": true
+  },
+  {
+   "state": "error",
+   "width": 768,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 768,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 768,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 768,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 768,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 768,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 768,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 768,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "exposures children = first 50 of GET /exposures (all)",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "rows shown",
+   "ok": true
+  },
+  {
+   "state": "success",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "exposures children = first 50 of GET /exposures (wren)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "exposures children = first 50 of GET /exposures (heron)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "exposures children = first 50 of GET /exposures (crane)",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "filtered",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "previous values stay while reading",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "loading",
+   "width": 1280,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "error",
+   "width": 1280,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "error",
+   "width": 1280,
+   "check": "dashboard-error stays hidden",
+   "ok": true
+  },
+  {
+   "state": "error",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 1280,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 1280,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 1280,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 1280,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 1280,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 1280,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "recovered",
+   "width": 1280,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "stale",
+   "width": 375,
+   "check": "still shows the earlier day",
+   "ok": true
+  },
+  {
+   "state": "stale",
+   "width": 375,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "filter kept",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "shows the later day",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 375,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "mid-quarter",
+   "width": 375,
+   "check": "no request to another host",
+   "ok": true
+  },
+  {
+   "state": "mid-quarter",
+   "width": 375,
+   "check": "no script error",
+   "ok": true
+  },
+  {
+   "state": "stale",
+   "width": 768,
+   "check": "still shows the earlier day",
+   "ok": true
+  },
+  {
+   "state": "stale",
+   "width": 768,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "filter kept",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "shows the later day",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 768,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "mid-quarter",
+   "width": 768,
+   "check": "no request to another host",
+   "ok": true
+  },
+  {
+   "state": "mid-quarter",
+   "width": 768,
+   "check": "no script error",
+   "ok": true
+  },
+  {
+   "state": "stale",
+   "width": 1280,
+   "check": "still shows the earlier day",
+   "ok": true
+  },
+  {
+   "state": "stale",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "filter kept",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "dashboard-error hidden",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "summary-day = GET /summary day",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "summary-open-exposures = GET /summary open_exposures",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "summary-overdue = GET /summary overdue",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "summary-exploited-open = GET /summary exploited_open",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "summary-risk = GET /summary risk",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "exposures children = first 50 of GET /exposures (plain)",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "every row visible",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "shows the later day",
+   "ok": true
+  },
+  {
+   "state": "refreshed",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "refused-after-open",
+   "width": 1280,
+   "check": "no summary-* or exposure-* element",
+   "ok": true
+  },
+  {
+   "state": "refused-after-open",
+   "width": 1280,
+   "check": "no horizontal overflow",
+   "ok": true
+  },
+  {
+   "state": "mid-quarter",
+   "width": 1280,
+   "check": "no request to another host",
+   "ok": true
+  },
+  {
+   "state": "mid-quarter",
+   "width": 1280,
+   "check": "no script error",
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+{
+  "sha": "a7815db1e911b5dfa2606752c7cb2044b923edea",
+  "image": "designer-exposure:a7815db1e911",
+  "planner": "(unset)",
+  "build_s": 1.3,
+  "cold_start_upper_bound_s": 1.5,
+  "health": {
+    "start_to_healthy_s": 0.042,
+    "limit_s": 60,
+    "ok": true
+  },
+  "contract": {
+    "ok": true,
+    "checks": 1277,
+    "passed": 1277,
+    "failed": 0,
+    "failures_by_id": [],
+    "crashed_sections": []
+  },
+  "walk": {
+    "ok": true,
+    "checks": 303,
+    "failed": [],
+    "shots": [
+      "shots/before-375.png",
+      "shots/refused-375.png",
+      "shots/empty-375.png",
+      "shots/before-768.png",
+      "shots/refused-768.png",
+      "shots/empty-768.png",
+      "shots/before-1280.png",
+      "shots/refused-1280.png",
+      "shots/empty-1280.png",
+      "shots/success-375.png",
+      "shots/success-375-fold.png",
+      "shots/filtered-375.png",
+      "shots/filtered-375-fold.png",
+      "shots/loading-375.png",
+      "shots/loading-375-fold.png",
+      "shots/error-375.png",
+      "shots/success-768.png",
+      "shots/success-768-fold.png",
+      "shots/filtered-768.png",
+      "shots/filtered-768-fold.png",
+      "shots/loading-768.png",
+      "shots/loading-768-fold.png",
+      "shots/error-768.png",
+      "shots/success-1280.png",
+      "shots/success-1280-fold.png",
+      "shots/filtered-1280.png",
+      "shots/filtered-1280-fold.png",
+      "shots/loading-1280.png",
+      "shots/loading-1280-fold.png",
+      "shots/error-1280.png",
+      "shots/stale-375.png",
+      "shots/stale-375-fold.png",
+      "shots/refreshed-375.png",
+      "shots/refreshed-375-fold.png",
+      "shots/stale-768.png",
+      "shots/stale-768-fold.png",
+      "shots/refreshed-768.png",
+      "shots/refreshed-768-fold.png",
+      "shots/stale-1280.png",
+      "shots/stale-1280-fold.png",
+      "shots/refreshed-1280.png",
+      "shots/refreshed-1280-fold.png",
+      "shots/refused-after-open-1280.png"
+    ],
+    "day": 29
+  },
+  "memory": "63.43MiB / 3GiB",
+  "play": {
+    "seed": 9301,
+    "size": {
+      "deployments": 300,
+      "teams": 20,
+      "packages": 100,
+      "advisories": 600,
+      "days": 180
+    },
+    "kill_day": 90,
+    "before_kill": {
+      "day": 90,
+      "calls": 6336,
+      "slowest_s": 0.028
+    },
+    "bursts": [
+      {
+        "label": "mixed round 1.0",
+        "requests": 50,
+        "slowest_s": 0.078,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 1.1",
+        "requests": 50,
+        "slowest_s": 0.053,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 1.2",
+        "requests": 50,
+        "slowest_s": 0.054,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 1.3",
+        "requests": 50,
+        "slowest_s": 0.056,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 1.4",
+        "requests": 50,
+        "slowest_s": 0.067,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "same-key round 1",
+        "requests": 50,
+        "slowest_s": 0.052,
+        "statuses": [
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.0",
+        "requests": 50,
+        "slowest_s": 0.103,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.1",
+        "requests": 50,
+        "slowest_s": 0.069,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.2",
+        "requests": 50,
+        "slowest_s": 0.056,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.3",
+        "requests": 50,
+        "slowest_s": 0.061,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.4",
+        "requests": 50,
+        "slowest_s": 0.063,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "same-key round 2",
+        "requests": 50,
+        "slowest_s": 0.059,
+        "statuses": [
+          201
+        ]
+      }
+    ],
+    "restart_to_healthy_s": 0.731,
+    "replayed_after_kill": 52,
+    "after_kill": {
+      "days": 180,
+      "calls": 13503,
+      "slowest_s": 0.034,
+      "loss": 237300397
+    },
+    "slowest_any_s": 0.103,
+    "wall_s": 80.0,
+    "problems": [],
+    "ok": true
+  },
+  "service_log_tail": "",
+  "ok": true
+}
