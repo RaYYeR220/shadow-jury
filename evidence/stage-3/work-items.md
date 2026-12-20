@@ -11,7 +11,7 @@ No product commits before the stage-3 [SEAL] is on main.
 | WI-21 | Designer | Dashboard: "as of day" control and a `via` column; contract probe and in-network Playwright walk for stage 3 | R3.10, R3.14–R3.19 (visible) | `stage-3/app/dashboard.html`, `stage-3/tests/test_dashboard.py`, `evidence/designer/stage-3/` | assigned (after WI-18) |
 
 ## Blocked-on
-- All product commits: the Examiner's stage-3 [SEAL] on main.
+- (cleared) Seal on main at 7d29f4e.
 - WI-19 needs the WI-18 interface (function names). The Designer posts it in the room before coding; the Engineer can stub it meanwhile.
 - WI-19 and WI-20 share the R3-10 input shape, which is fixed by the ruling.
 
@@ -20,3 +20,5 @@ No product commits before the stage-3 [SEAL] is on main.
 
 ## Progress
 - Kickoff sent in 2 parts to all four seats; carry f75ce7a.
+- R3-11 ruling at 7132920.
+- Seal v1 47836c2 merged at 7d29f4e; implementers released to commit. The Examiner was asked to align v1 with R3-11.
