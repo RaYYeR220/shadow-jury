@@ -20,6 +20,14 @@ def _alive(interval: dict, day: int) -> bool:
     return interval["opened_day"] <= day and (closed is None or closed > day)
 
 
+def _opened_day(interval: dict) -> int:
+    return interval["opened_day"]
+
+
+def _advisory_id(interval: dict) -> str:
+    return interval["advisory_id"]
+
+
 def _as_of(interval: dict, day: int) -> list:
     """The [day, version, via] change in force at the end of `day`."""
     changes = interval["changes"]
@@ -68,8 +76,9 @@ def list_exposures(state: State, deployment_ids: list[str], after: tuple[str, st
     start = 0 if after is None else bisect.bisect_left(deployment_ids, after[0])
     rows: list[dict] = []
     for deployment_id in deployment_ids[start:]:
-        alive = sorted((i for i in state.intervals[deployment_id] if _alive(i, day)),
-                       key=lambda i: i["advisory_id"])
+        intervals = state.intervals[deployment_id]          # in opening order
+        opened = intervals[:bisect.bisect_right(intervals, day, key=_opened_day)]
+        alive = sorted((i for i in opened if _alive(i, day)), key=_advisory_id)
         for interval in alive:
             advisory_id = interval["advisory_id"]
             if after is not None and (deployment_id, advisory_id) <= after:
