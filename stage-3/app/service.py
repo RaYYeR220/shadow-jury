@@ -478,10 +478,10 @@ def _read_dashboard() -> bytes | None:
 
 
 def _verified(raw: bytes) -> tuple[State, bytes]:
-    """The state of a document this service exported, now or as stage 1 (format version 1,
-    R2-7), and the canonical bytes of its state as version 2; 422 for anything else. orjson
-    first; the standard library when orjson could not read it exactly (an integer beyond 64
-    bits comes back from orjson as a float, and the signature fails)."""
+    """The state of a document this service exported, now or as stage 1 or 2 (format versions
+    1 and 2, R2-7, R3-8), and the canonical bytes of its state in the current version; 422 for
+    anything else. orjson first; the standard library when orjson could not read it exactly
+    (an integer beyond 64 bits comes back from orjson as a float, and the signature fails)."""
     for loads in decoders():
         try:
             doc = loads(raw)
