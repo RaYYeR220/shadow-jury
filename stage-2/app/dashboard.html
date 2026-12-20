@@ -188,7 +188,7 @@
   const STATS = [
     ["risk", "Risk", "stat-risk", "Sum of today's weights of every open exposure"],
     ["exploited_open", "Exploited open", "stat-exploited", "Open exposures to exploited advisories"],
-    ["overdue", "Overdue", "stat-overdue", "Open exposures past their fix-by day"],
+    ["overdue", "Overdue", "stat-overdue", "Open exposures past their fix\u2011by day"],
     ["open_exposures", "Open exposures", "", "Across every deployment"],
   ];
   const TESTID = {
@@ -337,7 +337,9 @@
       if (page.refused) { refuse(); return; }
       render(summary.body, page.body, chosen);
     } catch (error) {
-      if (mine === sequence) fail(error.message || "network error");
+      // fetch rejects with a TypeError when the service cannot be reached at all.
+      const reason = error instanceof TypeError ? "the service could not be reached" : error.message;
+      if (mine === sequence) fail(reason || "the service could not be reached");
     }
   }
 
