@@ -16,3 +16,7 @@ Base: `main` at CARRY 87f47a6 (seal pending). Ledger `evidence/stage-2/ledger.md
 
 ## Rework budget
 (none used)
+
+## Progress
+- Merged: WI-13 be7d78e, WI-15 0ed3eed/6887df5/eb3cc77 (rework 1: byte-exact replays), WI-14 6f79dab, WI-17 tools a7815db (1277/1277, walk 303/303), WI-16 0beef3e.
+- C1 0beef3e8858af1061d0561778be3eaf2c9205da2: sent. Designer paired netcheck + Engineer both-PLANNER full-volume running.
