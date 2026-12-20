@@ -1,0 +1,2 @@
+{"scenario": "seed-1201", "group": "default", "control": 72784052, "candidate": 27989939, "broken": null, "slowest_s": 0.031, "control_slowest_s": 0.032, "calls": 6053, "sha": "4d7107a", "seed": 1201}
+{"scenario": "seed-1202", "group": "default", "control": 53903490, "candidate": 19271406, "broken": null, "slowest_s": 0.032, "control_slowest_s": 0.032, "calls": 6120, "sha": "4d7107a", "seed": 1202}

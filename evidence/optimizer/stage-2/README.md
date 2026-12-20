@@ -111,3 +111,11 @@ on a shared host.
 
 The HTTP losses equal the lab's to the unit for both arms on the same quarters. For example,
 small 1101 is 2,179,847 / 1,352,632 in both. Rows are in `bench/rows/http/`.
+
+| group | seeds | score_mean | broken | slowest response |
+|---|---|---:|---:|---:|
+| small | 1101-1104 | 35.70 | 0 | 0.032 s |
+| default | 1201-1202 | 62.90 | 0 | 0.032 s |
+
+Default 1201: control 72,784,052, candidate 27,989,939. Default 1202: control 53,903,490,
+candidate 19,271,406. Summary: `bench/rows/http/summary.json`.
