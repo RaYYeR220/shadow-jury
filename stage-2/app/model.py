@@ -16,6 +16,7 @@ from __future__ import annotations
 import bisect
 from typing import Any
 
+from .jsonio import response_text
 from .rules import fix_by, weight
 from .versions import key
 
@@ -182,7 +183,7 @@ class State:  # pylint: disable=too-many-instance-attributes
 
     def _apply_idem(self, m: dict) -> None:
         self.idem[(m["caller"], m["key"])] = {"path": m["path"], "body": m["body"],
-                                              "status": m["status"], "response": m["response"]}
+                                              "status": m["status"], "raw": m["raw"]}
 
     # --- releases and freezes ----------------------------------------------------------
 
@@ -416,7 +417,38 @@ def upgrade_state(version: int, state: dict) -> dict:
         "freezes": [],
         "plans": [{**p, "upgrades": [[d, PLAIN, pkg, v] for d, pkg, v in p["upgrades"]]}
                   for p in state["plans"]],
+        "idem": [[c, k, completed(r)] for c, k, r in state["idem"]],
     }
+
+
+# Stage 1 kept a completed response as JSON data, and its export wrote that data with sorted
+# keys, so the order of the fields it sent is gone from the document. Every stage-1 body named
+# these fields in this relative order (stage-1 service.py and model.py: release, advisory,
+# deployment, token, plan and error bodies), so sorting by it restores the bytes it sent.
+STAGE1_FIELDS = ("release", "advisory", "deployment", "token", "plan", "error",
+                 "advisory_id", "deployment_id", "team_id", "role", "package", "version",
+                 "ranges", "introduced", "fixed", "severity", "likelihood", "published_day",
+                 "exploited_day", "criticality", "windows", "packages", "last_scan_day", "day",
+                 "slots", "upgrades", "code", "message")
+_RANK = {name: at for at, name in enumerate(STAGE1_FIELDS)}
+
+
+def stage1_order(value: Any) -> Any:
+    """A stage-1 response body with every object's fields in the order stage 1 sent them."""
+    if isinstance(value, dict):
+        return {k: stage1_order(value[k])
+                for k in sorted(value, key=lambda k: _RANK.get(k, len(_RANK)))}
+    if isinstance(value, list):
+        return [stage1_order(item) for item in value]
+    return value
+
+
+def completed(record: dict) -> dict:
+    """A stage-1 completed response (§12) as stage 2 keeps it: the text it was sent as."""
+    if "raw" in record:
+        return record
+    return {"path": record["path"], "body": record["body"], "status": record["status"],
+            "raw": response_text(stage1_order(record["response"]))}
 
 
 def upgrade_mutation(m: dict) -> dict:
@@ -426,6 +458,9 @@ def upgrade_mutation(m: dict) -> dict:
         return {**m, "ecosystem": PLAIN}
     if t == "scan" and any(len(p) == 2 for p in m["packages"]):
         return {**m, "packages": [[PLAIN, *p] if len(p) == 2 else p for p in m["packages"]]}
+    if t == "idem" and "raw" not in m:
+        return {**{k: v for k, v in m.items() if k != "response"},
+                "raw": response_text(m["response"])}      # a journal kept the order sent
     if t == "plan" and any(len(u) == 3 for u in m["upgrades"]):
         return {**m, "upgrades": [[u[0], PLAIN, *u[1:]] if len(u) == 3 else u
                                   for u in m["upgrades"]]}

@@ -57,6 +57,12 @@ def response(value: Any) -> bytes:
         return json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
+def response_text(value: Any) -> str:
+    """`response(value)` as text: how a completed response is kept for retries (§12), so a
+    repeat sends the very bytes the first answer sent, whatever later re-encodes the state."""
+    return response(value).decode("utf-8")
+
+
 def decoders() -> tuple:
     """Fast then exact JSON decoders: orjson reads an integer beyond 64 bits as a float, so a
     caller that finds a decoded value inconsistent tries the standard library next."""

@@ -19,7 +19,7 @@ from urllib.parse import parse_qs
 from . import validate as v
 from .errors import ApiError, conflict, invalid, not_found
 from .journal import Journal
-from .jsonio import canonical, decoders, encode, parse_json, paused_gc
+from .jsonio import canonical, decoders, encode, parse_json, paused_gc, response_text
 from .model import FORMAT, FORMAT_VERSION, State, upgrade_state
 from .planning import MakePlan, make_plan, warm_caches
 
@@ -157,7 +157,7 @@ class Service:
         first = self.state.idem.get((caller, key))
         if first is not None:
             if first["path"] == path and first["body"] == canon:
-                return first["status"], first["response"]
+                return first["status"], first["raw"].encode("utf-8")      # as first sent
             raise conflict("idempotency_key_reuse", "this key was used for another request")
         if day < self.state.highest_day:
             status, response = 409, conflict(
@@ -168,7 +168,7 @@ class Service:
             except ApiError as error:
                 status, response = error.status, error.body()
         self._commit({"t": "idem", "caller": caller, "key": key, "path": path, "body": canon,
-                      "status": status, "response": response})
+                      "status": status, "raw": response_text(response)})
         return status, response
 
     def _deployment(self, caller: str, deployment_id: str) -> str:

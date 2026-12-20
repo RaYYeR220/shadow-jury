@@ -249,12 +249,19 @@ def test_export_import_round_trip_with_stage2_records(c, tmp_path):
     assert c.call("GET", "/_test/export")[1] == raw
 
 
+NEW_TOKENS = {"T1": "T1b", "S": "S2"}       # tokens the fixture's quarter replaced
+
+
 def _replay_stage1_answers(client: Client) -> None:
+    """Every completed stage-1 response, success or refusal, of every recorded endpoint, comes
+    back as the very bytes stage 1 sent (R2.26, R2-7)."""
     answers = json.loads((FIXTURES / "stage1-answers.json").read_text())
+    assert {a["path"].split("/")[1] for a in answers} == {
+        "releases", "advisories", "deployments", "tokens", "plans"}
     for a in answers:
-        token = "T1b" if a["token"] == "T1" else a["token"]
-        assert client.post(a["path"], token, a["body"], key=a["key"]) == \
-            (a["status"], a["response"]), a["key"]
+        status, _ = client.post(a["path"], NEW_TOKENS.get(a["token"], a["token"]), a["body"],
+                                key=a["key"])
+        assert (status, client.sent) == (a["status"], a["sent"].encode("utf-8")), a["key"]
 
 
 def test_import_of_a_stage1_export(tmp_path):
@@ -268,10 +275,19 @@ def test_import_of_a_stage1_export(tmp_path):
     assert state.deployments["d1"]["packages"] == {("plain", "libz"): "1.0.0",
                                                    ("plain", "zlib"): "0.9.0"}
     assert client.get("/exposures", "O")[1]["exposures"][0]["ecosystem"] == "plain"
-    assert client.get("/summary", "O")[1]["day"] == 7
+    assert client.get("/summary", "O")[1]["day"] == 8
+    # and again after a stage-2 export and import of that state
+    again = Client(tmp_path / "again")
+    assert again.call("POST", "/_test/import",
+                      raw=client.call("GET", "/_test/export")[1]) == (204, None)
+    _replay_stage1_answers(again)
+    again.restart()
+    _replay_stage1_answers(again)
     # the quarter goes on, in stage-2 shapes
     assert release_plain(client, "libz", "2.1.0", 8)[1] == \
         {"release": {"ecosystem": "plain", "package": "libz", "version": "2.1.0", "day": 8}}
+    assert client.sent == b'{"release":{"ecosystem":"plain","package":"libz","version":"2.1.0",' \
+        b'"day":8}}'
     exported = json.loads(client.call("GET", "/_test/export")[1])
     assert exported["version"] == 2
     # tampering with the stage-1 document is refused, and changes nothing
