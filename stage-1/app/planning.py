@@ -54,7 +54,7 @@ def planner_input(state: State) -> dict:
         "deployments": state.deployments,
         "releases": state.release_texts,
         "advisories": state.advisories,
-        "exposures": state.open_rows(),
+        "open_exposures": state.open,      # {deployment_id: {advisory_id: record}}
     }
 
 

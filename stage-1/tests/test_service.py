@@ -257,7 +257,7 @@ def test_guard_drops_rule3_breaks_and_tops_up(c):
     calls = []
 
     def planner(day, slots, **kwargs):
-        calls.append((day, slots, kwargs["policy"], len(kwargs["exposures"])))
+        calls.append((day, slots, kwargs["policy"], len(kwargs["open_exposures"]["d1"])))
         return [{"deployment_id": "d2", "package": "libz", "version": "2.0.0"},   # not run there
                 {"deployment_id": "d1", "package": "libz", "version": "1.0.0"},   # not newer
                 {"deployment_id": "d1", "package": "libz", "version": "9.9.9"},   # not released
@@ -312,7 +312,7 @@ def test_planner_reads_live_state_without_changing_it(c):
     inputs = seen[0]
     assert inputs["releases"] == {"libz": ["1.0.0", "1.1.0", "1.2.0", "2.0.0"]}
     assert inputs["deployments"]["d1"]["packages"] == {"libz": "1.0.0"}
-    assert inputs["exposures"][0]["deployment_id"] == "d1"
+    assert inputs["open_exposures"]["d1"]["A1"]["deployment_id"] == "d1"
     after = json.loads(c.call("GET", "/_test/export")[1])["state"]
     for name in ("deployments", "advisories", "releases", "open"):
         assert after[name] == json.loads(before)["state"][name]
