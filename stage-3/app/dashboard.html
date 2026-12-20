@@ -230,6 +230,7 @@
 
   let token = null;     // the token of the last Open; Refresh and the filter keep it
   let sequence = 0;     // only the newest read may change the page
+  let appliedDay = "";  // the as-of text of the last read, so a change event does not read it twice
 
   function make(tag, attrs, text) {
     const node = document.createElement(tag);
@@ -364,6 +365,7 @@
     const bearer = token;
     const chosen = ecosystem.value;
     const past = pastDay();
+    appliedDay = asOfInput.value;
     if (!bearer || /[^\x20-\x7e]/.test(bearer)) {   // cannot be sent, so cannot be the ops token
       refuse();
       return;
@@ -410,8 +412,14 @@
   ecosystem.addEventListener("change", () => {
     if (token !== null) load();
   });
-  asOfInput.addEventListener("change", () => {
+  // Enter applies the day with the token already open; it does not re-submit the token form.
+  asOfInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
     if (token !== null) load();
+  });
+  asOfInput.addEventListener("change", () => {
+    if (token !== null && asOfInput.value !== appliedDay) load();
   });
   el("today").addEventListener("click", () => {
     asOfInput.value = "";
