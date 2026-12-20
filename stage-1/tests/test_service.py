@@ -351,3 +351,30 @@ def test_plan_runs_off_the_loop_reads_pass_writes_wait(c):
     assert order == ["read 200", "planned", "done"]
     assert first[0] == 201 and first[1]["plan"]["upgrades"]          # topped up by the guard
     assert code(second) == (409, "already_planned")
+
+
+@pytest.mark.parametrize("policy", ["reference", "candidate"])
+def test_real_planner_runs_through_the_core(tmp_path, caplog, policy):
+    """The real app.planner.make_plan, fed by planning.planner_input, must run without an
+    exception under both PLANNER values: the guard's fallback would otherwise hide it."""
+    planner = load_planner()
+    assert planner is not None
+    returned = []
+
+    def real(*args, **kwargs):
+        upgrades = planner(*args, **kwargs)          # an exception here fails the test below
+        returned.append(upgrades)
+        return upgrades
+    client = Client(tmp_path, policy)
+    assert client.call("POST", "/_test/reset", body=RESET) == (204, None)
+    seed(client)
+    client.post("/advisories", "F", {"advisory_id": "A2", "package": "libz", "ranges": [
+        {"introduced": None, "fixed": "2.0.0"}], "severity": 95, "likelihood": 500, "day": 3})
+    client.service.planner = real
+    with caplog.at_level("WARNING", logger="exposure.planning"):
+        for day, slots in ((7, 1), (10, 5), (14, 1000)):
+            status, body = client.post("/plans", "O", {"day": day, "slots": slots})
+            assert status == 201, body
+    assert not [r for r in caplog.records if r.levelname in ("ERROR", "CRITICAL")], caplog.text
+    assert not [r for r in caplog.records if "dropped upgrade" in r.getMessage()], caplog.text
+    assert len(returned) == 3 and returned[0], returned
