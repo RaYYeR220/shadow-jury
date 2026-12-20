@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import logging
 import re
+from pathlib import Path
 from typing import Any, Callable, NamedTuple
 from urllib.parse import parse_qs
 
@@ -19,7 +20,7 @@ from . import validate as v
 from .errors import ApiError, conflict, invalid, not_found
 from .journal import Journal
 from .jsonio import canonical, decoders, encode, parse_json, paused_gc
-from .model import FORMAT, FORMAT_VERSION, State
+from .model import FORMAT, FORMAT_VERSION, State, upgrade_state
 from .planning import MakePlan, make_plan, warm_caches
 
 log = logging.getLogger("exposure")
@@ -36,7 +37,22 @@ class PendingPlan(NamedTuple):
     day: int
     slots: int
 
+class Page(NamedTuple):
+    """A response that is not JSON: its bytes and its headers."""
+    body: bytes
+    headers: list[tuple[bytes, bytes]]
+
+
 FEED, SCANNER, OPS, TEAM = "feed", "scanner", "ops", "team"
+
+DASHBOARD_FILE = Path(__file__).with_name("dashboard.html")
+DASHBOARD_HEADERS = [
+    (b"content-type", b"text/html; charset=utf-8"),
+    (b"content-security-policy", b"default-src 'none'; script-src 'unsafe-inline'; "
+     b"style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
+     b"form-action 'none'; frame-ancestors 'none'"),
+    (b"cache-control", b"no-store"),
+]
 
 # R-9: a fixed key, so any instance of this service accepts another instance's export and
 # nothing else. It guards against foreign or edited documents, not against an attacker.
@@ -54,17 +70,20 @@ class Route:  # pylint: disable=too-few-public-methods
 
 ROUTES = [
     Route("GET", r"/health", None, "health"),
+    Route("GET", r"/dashboard", None, "dashboard"),
     Route("POST", r"/_test/reset", None, "reset"),
     Route("GET", r"/_test/export", None, "export"),
     Route("POST", r"/_test/import", None, "import_"),
     Route("POST", r"/tokens", (OPS,), "post_token"),
     Route("POST", r"/releases", (FEED,), "post_release"),
+    Route("POST", r"/yanks", (FEED,), "post_yank"),
     Route("POST", r"/advisories", (FEED,), "post_advisory"),
     Route("POST", r"/advisories/([^/]+)/exploited", (FEED,), "post_exploited"),
     Route("GET", r"/advisories/([^/]+)", (OPS,), "get_advisory"),
     Route("POST", r"/deployments/([^/]+)/scans", (SCANNER,), "post_scan"),
     Route("POST", r"/deployments/([^/]+)/changes", (OPS,), "post_change"),
     Route("GET", r"/deployments/([^/]+)", (OPS, TEAM), "get_deployment"),
+    Route("POST", r"/freezes", (OPS, TEAM), "post_freeze"),
     Route("GET", r"/exposures", (OPS, TEAM), "get_exposures"),
     Route("POST", r"/plans", (OPS,), "post_plan"),
     Route("GET", r"/summary", (OPS,), "get_summary"),
@@ -80,6 +99,7 @@ class Service:
         self._summary: tuple[int, dict] | None = None
         self._export: tuple[int, bytes] | None = None
         self._planning: asyncio.Future | None = None
+        self._dashboard = _read_dashboard()
         self._rehearse()
         gc.freeze()
 
@@ -167,6 +187,12 @@ class Service:
     def health(self) -> Result:
         return 200, {"status": "ok"}
 
+    def dashboard(self) -> Result:
+        """The operations page (R2-8): one self-contained file, read at start-up."""
+        if self._dashboard is None:
+            raise not_found("the dashboard is not part of this build")
+        return 200, Page(self._dashboard, DASHBOARD_HEADERS)
+
     def reset(self, raw: bytes) -> Result:
         body = v.reset(parse_json(raw))
         state = State()
@@ -227,12 +253,31 @@ class Service:
         body = v.release(parsed)
 
         def execute() -> Result:
-            if body["version"] in self.state.release_set.get(body["package"], ()):
+            if self.state.release_of((body["ecosystem"], body["package"]), body["version"]):
                 raise conflict("already_released", "this version is already released")
-            self._commit({"t": "release", "package": body["package"],
-                          "version": body["version"], "day": body["day"]})
-            return 201, {"release": {"package": body["package"], "version": body["version"],
-                                     "day": body["day"]}}
+            release = {"ecosystem": body["ecosystem"], "package": body["package"],
+                       "version": body["version"], "day": body["day"]}
+            self._commit({"t": "release", **release})
+            return 201, {"release": release}
+        return self._mutate(caller, key, path, parsed, body["day"], execute)
+
+    def post_yank(self, caller: str, *, raw: bytes, key: str | None, path: str) -> Result:
+        parsed = parse_json(raw)
+        body = v.yank(parsed)
+
+        def execute() -> Result:
+            package = (body["ecosystem"], body["package"])
+            released = self.state.release_of(package, body["version"])
+            if released is None:
+                raise conflict("unknown_release",
+                               f"{body['ecosystem']} {body['package']} {body['version']} "
+                               "is not released")
+            if self.state.is_yanked(package, released):
+                raise conflict("already_yanked", "this release is already yanked")
+            yank = {"ecosystem": body["ecosystem"], "package": body["package"],
+                    "version": released, "day": body["day"]}
+            self._commit({"t": "yank", **yank})
+            return 200, {"yank": yank}
         return self._mutate(caller, key, path, parsed, body["day"], execute)
 
     def post_advisory(self, caller: str, *, raw: bytes, key: str | None, path: str) -> Result:
@@ -273,11 +318,13 @@ class Service:
 
         def execute() -> Result:
             for item in body["packages"]:
-                if item["version"] not in self.state.release_set.get(item["package"], ()):
-                    raise conflict("unknown_release",
-                                   f"{item['package']} {item['version']} is not released")
+                if self.state.release_of((item["ecosystem"], item["package"]),
+                                         item["version"]) is None:
+                    raise conflict("unknown_release", f"{item['ecosystem']} {item['package']} "
+                                   f"{item['version']} is not released")
             self._commit({"t": "scan", "deployment_id": deployment_id, "day": body["day"],
-                          "packages": [[p["package"], p["version"]] for p in body["packages"]]})
+                          "packages": [[p["ecosystem"], p["package"], p["version"]]
+                                       for p in body["packages"]]})
             return 200, {"deployment": self.state.deployment_view(deployment_id)}
         return self._mutate(caller, key, path, parsed, body["day"], execute)
 
@@ -290,6 +337,20 @@ class Service:
         def execute() -> Result:
             self._commit({"t": "change", "deployment_id": deployment_id, **body})
             return 200, {"deployment": self.state.deployment_view(deployment_id)}
+        return self._mutate(caller, key, path, parsed, body["day"], execute)
+
+    def post_freeze(self, caller: str, *, raw: bytes, key: str | None, path: str) -> Result:
+        """R2-6: the deployment is named in the body, so it is a state check, after the key
+        and stale_time, and its 404 is kept for retries."""
+        parsed = parse_json(raw)
+        body = v.freeze(parsed)
+
+        def execute() -> Result:
+            self._deployment(caller, body["deployment_id"])
+            freeze = {"deployment_id": body["deployment_id"], "from": body["from"],
+                      "until": body["until"], "day": body["day"]}
+            self._commit({"t": "freeze", **freeze})
+            return 201, {"freeze": freeze}
         return self._mutate(caller, key, path, parsed, body["day"], execute)
 
     def get_deployment(self, caller: str, deployment_id: str, *, query: str) -> Result:
@@ -309,7 +370,8 @@ class Service:
                            if self.state.deployments[d]["team_id"] == team]
         else:
             deployments = self.state.deployment_order
-        rows, more = self.state.list_exposures(deployments, q["after"], q["limit"])
+        rows, more = self.state.list_exposures(deployments, q["after"], q["limit"],
+                                               q["ecosystem"])
         return 200, {"exposures": rows, "has_more": more}
 
     def get_summary(self, caller: str, *, query: str) -> Result:
@@ -338,7 +400,8 @@ class Service:
                       "upgrades": [list(u) for u in upgrades]})
         gc.freeze()          # once a day: what the day added is not rescanned by later GCs
         return 201, {"plan": {"day": day, "slots": slots, "upgrades": [
-            {"deployment_id": d, "package": p, "version": ver} for d, p, ver in upgrades]}}
+            {"deployment_id": d, "ecosystem": e, "package": p, "version": ver}
+            for d, e, p, ver in upgrades]}}
 
     def _rehearse(self) -> None:
         """Warm what the first plan touches (version caches, the planner's own caches and code
@@ -385,10 +448,19 @@ def _sign(version: int, encoded: bytes) -> str:
     return "hmac-sha256:" + hmac.new(EXPORT_KEY, message, hashlib.sha256).hexdigest()
 
 
+def _read_dashboard() -> bytes | None:
+    try:
+        return DASHBOARD_FILE.read_bytes()
+    except FileNotFoundError:
+        log.warning("%s is missing: GET /dashboard is 404", DASHBOARD_FILE.name)
+        return None
+
+
 def _verified(raw: bytes) -> tuple[State, bytes]:
-    """The state of a document this service exported, and its canonical bytes; 422 for
-    anything else. orjson first; the standard library when orjson could not read it exactly
-    (an integer beyond 64 bits comes back from orjson as a float, and the signature fails)."""
+    """The state of a document this service exported, now or as stage 1 (format version 1,
+    R2-7), and the canonical bytes of its state as version 2; 422 for anything else. orjson
+    first; the standard library when orjson could not read it exactly (an integer beyond 64
+    bits comes back from orjson as a float, and the signature fails)."""
     for loads in decoders():
         try:
             doc = loads(raw)
@@ -396,13 +468,17 @@ def _verified(raw: bytes) -> tuple[State, bytes]:
             continue
         if not isinstance(doc, dict) or set(doc) != {"format", "version", "state", "signature"} \
                 or doc["format"] != FORMAT or type(doc["version"]) is not int \
-                or doc["version"] != FORMAT_VERSION or not isinstance(doc["signature"], str):
+                or doc["version"] not in (1, FORMAT_VERSION) \
+                or not isinstance(doc["signature"], str):
             raise invalid("not a document this service exported")
         encoded = encode(doc["state"])
         if not hmac.compare_digest(doc["signature"], _sign(doc["version"], encoded)):
             continue
         try:
-            state = State.load(doc["state"])
+            body = upgrade_state(doc["version"], doc["state"])
+            if body is not doc["state"]:
+                encoded = encode(body)
+            state = State.load(body)
             same = encode(state.dump()) == encoded
         except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
             raise invalid(f"not a document this service exported: {error}") from None

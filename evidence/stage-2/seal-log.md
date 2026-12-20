@@ -15,3 +15,30 @@ by `factory/tools/seal.py make`.
   by the tests themselves.
 - Still to come in later versions: the browser walk of the dashboard, restarts and the full-volume limits at
   stage 2, the gate orchestration for stage 2, and the sealed world_2 quarters.
+
+## v2 (2026-12-20)
+- Adds: `ui/test_ui_dashboard.py`, 17 browser tests of the dashboard in headless Chromium (Playwright, inside
+  the service's network). They check the controls, that nothing of the fleet shows before open, the error for
+  any token that is not the ops token, the summary as plain integers, the first 50 rows in API order with
+  package, version, due and state, the ecosystem select, refresh keeping the token and the filter, and that
+  nothing loads from another host.
+- `run_gate.py` for stage 2: the suite runs beside a live stage-1 service built from the candidate's
+  `stage-1/`, with zero skips required. The objective plays world_2 at stage 2. A new `ui` part runs the walk.
+- No sealed test was changed or removed.
+- Sealed world_2 quarters (private, outside the sealed folder, registered here by hash):
+  `objective-s2/scenarios.json` sha256 b657336a643d11457ec610cbf586407176fb78acb085939ec33e9575131bc85c;
+  `objective-s2/objective_play.py` sha256 374aa84a165236251e515eff2a0c277aebcb5189719d2188f73e01f4637fb692.
+  8 quarters from fresh seeds: default ×3, small ×2, dense, wide and largest (300/20/100/600/180).
+- `gate.json` v1: R-13 integrity, the stage-2 and stage-1 builds, the sealed suite, the stage-1 regression
+  (suite v7 against the candidate's `stage-1/`), the UI walk, the objective, and the external check
+  `--stage 2`. carry_commit is 87f47a6.
+
+## v3 (2026-12-20)
+- Full volume at stage 2: `limits_check.py` now spreads the 100 packages over the four ecosystems, 25 each,
+  with 30 releases each in that ecosystem's grammar: pre-releases, rc, .post, .dev and ~rc texts. Records,
+  scans and plans carry `ecosystem`. The volume, the 50 requests in flight, the 0.5 s plan margin before and
+  after a SIGKILL, and the 1 s and 10 s limits are unchanged. There are 42,297 open exposures at load.
+- `model.py`: comparisons now use one sort key per version, so 180 full-volume plan checks stay fast. The
+  step-by-step comparison is kept beside it. The sort key, the step-by-step comparison and world_2's `order`
+  agree on all 4,145 pairs of the suite's version lists.
+- No sealed test was changed or removed.

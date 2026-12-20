@@ -4,6 +4,9 @@ Files in the data directory:
   snapshot.json   {"format", "version", "generation", "state"}; replaced atomically
   journal-<generation>.log   one mutation per line: "<crc32 hex> <json>\\n", applied on top
 
+Files written by an earlier version of the service (stage 1: format version 1) are read and
+upgraded at start-up, then replaced by a current snapshot.
+
 `append` queues a mutation; `wait(seq)` returns once every mutation up to `seq` is on disk
 (write + fsync). Many requests share one fsync. `compact` writes a new snapshot of the current
 state and starts an empty journal; everything queued before it is covered by the snapshot.
@@ -16,10 +19,8 @@ import os
 import threading
 import zlib
 from pathlib import Path
-from typing import Callable
-
 from .jsonio import encode, paused_gc
-from .model import FORMAT, FORMAT_VERSION, State
+from .model import FORMAT, FORMAT_VERSION, State, upgrade_mutation, upgrade_state
 
 
 def _encode(mutation: dict) -> bytes:
@@ -62,10 +63,9 @@ def write_atomic(path: Path, data: bytes) -> None:
 class Journal:
     """The durable log of one service process."""
 
-    def __init__(self, directory: str | os.PathLike, upgrade: Callable[[dict], dict] | None = None):
+    def __init__(self, directory: str | os.PathLike):
         self.dir = Path(directory)
         self.dir.mkdir(parents=True, exist_ok=True)
-        self.upgrade = upgrade or (lambda doc: doc)
         self.generation = 0
         self.file = None
         self.lock = threading.Lock()       # guards self.file between the flusher and compact
@@ -84,9 +84,11 @@ class Journal:
         state = State()
         if snapshot.exists():
             with paused_gc():
-                doc = self.upgrade(json.loads(snapshot.read_bytes()))
-            self.generation = doc["generation"]
-            state = State.load(doc["state"])
+                doc = json.loads(snapshot.read_bytes())
+                if doc["format"] != FORMAT:
+                    raise ValueError(f"{snapshot} is not an {FORMAT} snapshot")
+                self.generation = doc["generation"]
+                state = State.load(upgrade_state(doc["version"], doc["state"]))
         log = self._log_path(self.generation)
         if log.exists():
             with open(log, "rb") as f, paused_gc():
@@ -94,7 +96,7 @@ class Journal:
                     mutation = _decode(line)
                     if mutation is None:
                         break                      # a torn tail: never acknowledged
-                    state.apply(mutation)
+                    state.apply(upgrade_mutation(mutation))
         self.compact(state)
         return state
 
