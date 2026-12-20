@@ -24,3 +24,4 @@ No product commits before the stage-4 [SEAL] is on main.
 - WI-22 8d75e14, WI-25 code 619aeeb and tools 4c64da8 merged at edd6924.
 - Blocked-on: Designer WI-25 runs wait for WI-23 (Engineer) on main. Forward the merge SHA when it lands.
 - WI-24 11371ca merged (1077 tests; lab4 skip-3d 41.94; large 62.87; max 56 ms).
+- WI-23 790e7c0 merged; all four WIs on main at 084fe1e. Awaiting Designer netcheck and Engineer part 2 on 084fe1e, then CANDIDATE 1.
