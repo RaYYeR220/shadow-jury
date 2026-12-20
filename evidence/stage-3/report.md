@@ -1,0 +1,30 @@
+# Stage 3 report: passed on 9132486
+
+- **Closing SHA:** 91324869a245d558bd252077e05cf4cd86379105 (product tree = 2cfe965). The verdict is `verdicts/verdict-2.json`: PASS, accept_check exit 0, run on a fresh clone with the R-13 trusted authors.
+- **Requirements:** 24 rows, R3.1–R3.24, in `ledger.md`. There are 11 rulings, R3-1..R3-11, in `rulings.md`; R3-11 settled the as_of text, the reference tie order and the guard. The jury map added no rows.
+- **Work items** (`work-items.md`):
+  - Designer: WI-18 validation (requires, as_of) and WI-21 dashboard (as-of control, via column, contract 1678/1678, walk 469/469, probe at the largest size).
+  - Engineer: WI-19 core (requires, via, history and as_of reads, rule-3 guard and rule-4 top-up, v1/v2/v3 import, ADR 0003).
+  - Optimizer: WI-20 planner (the literal reference per R3-9/R3-11, and a candidate with rule-3 sets).
+- **Candidates:**
+  - C1 63ca1de: FAIL. One faulty jury test required a one-slot plan to be empty, although stage-1 rule 3 allows it. Seal v3 corrected the test; the product was unchanged.
+  - C2 9132486: PASS.
+- **Jury:** seal v3, published to `evidence/stage-3/jury/`.
+  - Suite: 708/708 in-network under 2 vCPU / 3 GiB.
+  - Dashboard walk: 17/17.
+  - Regressions: stage-1 434/434, stage-2 640/640, stage-2 walk 17/17.
+  - Faultproxy: 11 of the 16 applied faults were caught. The 5 survivors hit unchecked fields, and the stage-4 suite closes them (`faultproxy.md`).
+- **Limits:**
+  - Full volume: 42,297 open exposures, 0 late answers.
+  - Plans: 0.202 s before the kill, 0.131 s after it.
+  - Slowest request: 0.79 s (import).
+  - Restarts: 1.5–1.6 s.
+  - as_of reads: checked before and after the kill.
+- **Objective:** 7 sealed world_3 quarters against PLANNER=reference. 0 broken, 6 wins and 1 loss.
+  - Mean clamped gain: 50.34. Slowest answer: 0.25 s.
+  - The loss is the small standard quarter. The Optimizer traced it to spare-slot and free-ride moves onto a release that a later advisory hit before any fix existed. A paired bake-off on 99 fresh quarters kept those moves (35.37 mean versus 32.35 and 30.67 without them). Narrower variants go to stage 4.
+- **External check:** isolated mode, claims stage 3; stages 1–3 pass.
+- **Held for stage 4 (never merged into stage-3/):**
+  - Engineer 6a04d52: incremental guard top-up, a 0.35 s search budget, interval bisection.
+  - Optimizer 40d514e: a faster rule-3 check.
+- **Blockers:** none.
