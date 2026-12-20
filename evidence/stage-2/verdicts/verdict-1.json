@@ -1,0 +1,457 @@
+{
+  "stage": 2,
+  "sha": "0beef3e8858af1061d0561778be3eaf2c9205da2",
+  "repo": "C:/ws/result",
+  "clone": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+  "gate": "evidence/stage-2/gate.json",
+  "gate_digest": "7e10c9d0dfb33b9f4c918ccd169926c2114e33f0457ab807fded2c037d0ea19d",
+  "integrity": {
+    "trusted_authors": [
+      "designer@shadowjury.local",
+      "engineer@shadowjury.local",
+      "examiner@shadowjury.local",
+      "lead@shadowjury.local",
+      "optimizer@shadowjury.local"
+    ],
+    "commits": [
+      {
+        "sha": "6887df53f9b40a7e1e6d89e85fbe82f554ec20d8",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "a6cbcf510dae9f22ad4e2ed4fe19cff38fce6d05",
+        "author": "designer@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "0ed3eeda3ba2e670031cac74417f8b2c2bfec66e",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "767cfd40f782463768488d1377ec5c67ed204990",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "dc9947ea92a6744abf04d1db29e8b8d005f95ed8",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "gate",
+          "seal file"
+        ]
+      },
+      {
+        "sha": "0f4c3941fb829d57624377df97167ab219727bfd",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "ae352834907a00a4665015ea9bbe5900f17fe1f2",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "781081794db668c683f6e2c96598ba1e41aeaf85",
+        "author": "designer@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "9a70773a66cac746c9d520a582079e2e82e759ed",
+        "author": "lead@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      },
+      {
+        "sha": "5a57d4d6bf686618bac8b22088cd407a1c787ff6",
+        "author": "examiner@shadowjury.local",
+        "touches": [
+          "seal file"
+        ]
+      }
+    ],
+    "offending": [],
+    "ok": true,
+    "problems": []
+  },
+  "seal": {
+    "file": "evidence/stage-2/seal.json",
+    "dir": "C:/ws/private/examiner/s2",
+    "present": true,
+    "verify": {
+      "ok": true,
+      "stage": 2,
+      "version": 3,
+      "digest": "605916100ca2cf1a6fe678e479ac2a5f854af04f79dc623a6a06cb9b854a6f87",
+      "actual_digest": "605916100ca2cf1a6fe678e479ac2a5f854af04f79dc623a6a06cb9b854a6f87",
+      "files": 15,
+      "missing": [],
+      "extra": [],
+      "changed": [],
+      "counts": {
+        "missing": 0,
+        "extra": 0,
+        "changed": 0
+      }
+    },
+    "added_commit": "5a57d4d6bf686618bac8b22088cd407a1c787ff6",
+    "added_utc": "2026-12-20T00:44:56Z",
+    "first_product_commit": "ebdac3f8dbd082f714a7d7b360afa84fe031566e",
+    "first_product_utc": "2026-12-20T00:45:32Z",
+    "product_commits": 9,
+    "precedence_ok": true,
+    "ok": true,
+    "problems": []
+  },
+  "hygiene": {
+    "ok": true,
+    "stage_folders": [
+      {
+        "path": "stage-2/",
+        "dockerfile": true,
+        "run_md": true
+      }
+    ],
+    "problems": []
+  },
+  "steps": [
+    {
+      "name": "integrity per ruling R-13: non-Examiner commits of gate.json/seal.json are content-free merges; both files equal the Examiner's latest commits",
+      "kind": "other",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s2/integrity_check.py",
+        "--clone",
+        "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+        "--sha",
+        "0beef3e8858af1061d0561778be3eaf2c9205da2",
+        "--stage",
+        "2",
+        "--examiner",
+        "examiner@shadowjury.local",
+        "--out",
+        "C:/ws/tmp/examiner/s2c1-run1/integrity-r13.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.92,
+      "output_tail": "{\"ok\": true, \"problems\": 0, \"listed\": {\"gate.json\": 5, \"seal.json\": 10}}",
+      "log": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z-logs/01-integrity_per_ruling_R-13_non-Examiner_c.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "image build, stage 2",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2",
+        "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z/stage-2"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.78,
+      "output_tail": "\n#7 [3/5] COPY requirements.txt .\n#7 CACHED\n\n#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt && mkdir -p /var/lib/exposure\n#8 CACHED\n\n#9 [5/5] COPY app ./app\n#9 CACHED\n\n#10 exporting to image\n#10 exporting layers done\n#10 exporting manifest sha256:150e94bcd284dbc1ec5ee1f2cedc9916a35919b55e436e11df8214f8f9f2c39f done\n#10 exporting config sha256:61683f127958d0dc46c64f1a02d3b47fea950facf1182cfeaa2f9b2fc434766e 0.0s done\n#10 exporting attestation manifest sha256:fd05376a092f666021847afc5716468fec61c96c738b4573c05a473a18607d9a\n#10 exporting attestation manifest sha256:fd05376a092f666021847afc5716468fec61c96c738b4573c05a473a18607d9a 0.0s done\n#10 exporting manifest list sha256:e0d6be4a94e18674dc9ebecfe6d2f4f3f95c498b590cbc740aa72f062f65fc2b 0.0s done\n#10 naming to docker.io/library/examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2 done\n#10 unpacking to docker.io/library/examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2 0.0s done\n#10 DONE 0.2s",
+      "log": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z-logs/02-image_build_stage_2.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "image build, stage 1 at the candidate (for the stage-1 regression and the stage-1 export upgrade)",
+      "kind": "build",
+      "cmd": [
+        "docker",
+        "build",
+        "-t",
+        "examiner-exposure-s1:0beef3e8858af1061d0561778be3eaf2c9205da2",
+        "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z/stage-1"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 1.97,
+      "output_tail": "\n#7 [3/5] COPY requirements.txt .\n#7 CACHED\n\n#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt && mkdir -p /var/lib/exposure\n#8 CACHED\n\n#9 [5/5] COPY app ./app\n#9 CACHED\n\n#10 exporting to image\n#10 exporting layers done\n#10 exporting manifest sha256:71507b9a28b79e49af9443a3227b12c95d6cfe2c144c74a8568e28571d64f075 done\n#10 exporting config sha256:9aee724ee1beb6d48add41b87a788c60085baa375ff353936b75616d6f0abf5f done\n#10 exporting attestation manifest sha256:05f6d30c141f8cf309e4fa80089f94c3d5a28255429bcd1a096b2b36d327219d 0.0s done\n#10 exporting manifest list sha256:17dfc122e2f93eb6619f6f42dc581f648d5fe137d3669d3977c02ad63fd8ec8a\n#10 exporting manifest list sha256:17dfc122e2f93eb6619f6f42dc581f648d5fe137d3669d3977c02ad63fd8ec8a 0.0s done\n#10 naming to docker.io/library/examiner-exposure-s1:0beef3e8858af1061d0561778be3eaf2c9205da2 done\n#10 unpacking to docker.io/library/examiner-exposure-s1:0beef3e8858af1061d0561778be3eaf2c9205da2 0.0s done\n#10 DONE 0.2s",
+      "log": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z-logs/03-image_build_stage_1_at_the_candidate_for.log",
+      "require": [],
+      "reason": null
+    },
+    {
+      "name": "sealed stage-2 suite in-network under 2 vCPU / 3 GiB: stage-1 rules with ecosystem records, ecosystems, versions, slots, yanks, freezes, stage-1 import (live stage-1 service), kill-restart, kill under load, full data volume",
+      "kind": "suite",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s2/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2",
+        "--s1-image",
+        "examiner-exposure-s1:0beef3e8858af1061d0561778be3eaf2c9205da2",
+        "--work",
+        "C:/ws/tmp/examiner/s2c1-run1/suite",
+        "--out",
+        "C:/ws/tmp/examiner/s2c1-run1/suite-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+      "status": "fail",
+      "exit_code": 1,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 130.02,
+      "output_tail": "+ docker run --rm --network examiner-net-bfa879d3 -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s2/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s2c1-run1/suite,target=/out -w /jury df-harness-runner:latest python limits_check.py after --state /out/limits.json --out /out/limits-after.json\n  {\"phase\": \"after\", \"ok\": true, \"requests\": 1313, \"slowest\": 0.073178544997063, \"slowest_what\": \"POST /plans\", \"late\": 0, \"seconds\": 16.8, \"plans_checked_after_kill\": 60, \"plan_slowest_after_kill\": 0.073}\n+ docker logs --tail 20 examiner-svc-bfa879d3\n  INFO:     Started server process [1]\n  INFO:     Waiting for application startup.\n  INFO:     Application startup complete.\n  INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)\n  INFO:     Started server process [1]\n  INFO:     Waiting for application startup.\n  INFO:     Application startup complete.\n  INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)\n  INFO:     Started server process [1]\n  INFO:     Waiting for application startup.\n  INFO:     Application startup complete.\n  INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)\n  INFO:     Started server process [1]\n  INFO:     Waiting for application startup.\n  INFO:     Application startup complete.\n  INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)\n{\"part\": \"suite\", \"image\": \"examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2\", \"ok\": false, \"start\": true, \"stage1_service\": null, \"pytest\": false, \"restart\": true, \"kill_under_load\": true, \"limits\": true}",
+      "log": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z-logs/04-sealed_stage-2_suite_in-network_under_2_.log",
+      "require": [],
+      "reason": "exit 1 (expected 0)"
+    },
+    {
+      "name": "regression: the stage-1 sealed suite (v7) against the candidate's stage-1/",
+      "kind": "regression",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s1/run_gate.py",
+        "suite",
+        "--image",
+        "examiner-exposure-s1:0beef3e8858af1061d0561778be3eaf2c9205da2",
+        "--work",
+        "C:/ws/tmp/examiner/s2c1-run1/regression-1",
+        "--out",
+        "C:/ws/tmp/examiner/s2c1-run1/regression-1-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 85.28,
+      "output_tail": "  healthy after 0.0s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker wait examiner-load-125dee\n  0\n+ docker run --rm --network examiner-net-67a6caac -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s2c1-run1/regression-1,target=/out -w /jury df-harness-runner:latest python restart_phases.py verify --state /out/load-log.jsonl\n  {\"phase\": \"verify\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-67a6caac -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s2c1-run1/regression-1,target=/out -w /jury df-harness-runner:latest python limits_check.py load --out /out/limits.json\n  {\"phase\": \"load\", \"ok\": true, \"requests\": 7193, \"slowest\": 0.4810308449959848, \"slowest_what\": \"POST /_test/import\", \"late\": 0, \"seconds\": 25.0, \"open\": 42388, \"load_seconds\": 6.4, \"burst_seconds\": 1.3, \"plans_checked\": 120, \"plan_slowest_before_kill\": 0.046}\n+ docker kill --signal KILL examiner-svc-67a6caac\n  examiner-svc-67a6caac\n+ docker wait examiner-svc-67a6caac\n  137\n+ docker start examiner-svc-67a6caac\n  examiner-svc-67a6caac\n+ docker run --rm --network examiner-net-67a6caac -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s2c1-run1/regression-1,target=/out -w /jury df-harness-runner:latest python restart_phases.py wait --timeout 60.0 --out /out/wait-svc.json\n  healthy after 0.2s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-67a6caac -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s1/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s2c1-run1/regression-1,target=/out -w /jury df-harness-runner:latest python limits_check.py after --state /out/limits.json --out /out/limits-after.json\n  {\"phase\": \"after\", \"ok\": true, \"requests\": 1176, \"slowest\": 0.04809857899817871, \"slowest_what\": \"GET /summary\", \"late\": 0, \"seconds\": 5.0, \"plans_checked_after_kill\": 60, \"plan_slowest_after_kill\": 0.037}\n{\"part\": \"suite\", \"image\": \"examiner-exposure-s1:0beef3e8858af1061d0561778be3eaf2c9205da2\", \"ok\": true, \"start\": true, \"pytest\": true, \"restart\": true, \"kill_under_load\": true, \"limits\": true}",
+      "log": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z-logs/05-regression_the_stage-1_sealed_suite_v7_a.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "pytest.failures",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.errors",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "pytest.tests",
+          "op": ">=",
+          "value": 400,
+          "actual": 434,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "user-facing walk: the dashboard in headless Chromium, in-network",
+      "kind": "ui",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s2/run_gate.py",
+        "ui",
+        "--image",
+        "examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2",
+        "--work",
+        "C:/ws/tmp/examiner/s2c1-run1/ui",
+        "--out",
+        "C:/ws/tmp/examiner/s2c1-run1/ui-result.json"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 12.83,
+      "output_tail": "+ docker network create --internal examiner-net-8afb307c\n  0ed18d413888b4f9b2040b30fc94efa9905b9366e28edead72a2089e338cf1b7\n+ docker run -d --name examiner-svc-8afb307c --network examiner-net-8afb307c --network-alias svc --cpus 2 --memory 3g --memory-swap 3g -e PORT=8080 examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2\n  b61ca1ca0def14e17f23e8addf4d9a2903c84eb5306a35087b93c68c2a087387\n+ docker run --rm --network examiner-net-8afb307c -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s2/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s2c1-run1/ui,target=/out -w /jury df-harness-runner:latest python restart_phases.py wait --timeout 60.0 --out /out/wait-svc.json\n  healthy after 0.0s\n  {\"phase\": \"wait\", \"ok\": true, \"failures\": 0}\n+ docker run --rm --network examiner-net-8afb307c -e EXPOSURE_BASE=http://svc:8080 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONUNBUFFERED=1 --mount type=bind,source=C:/ws/private/examiner/s2/suite,target=/jury,readonly --mount type=bind,source=C:/ws/tmp/examiner/s2c1-run1/ui,target=/out -w /jury --mount type=bind,source=C:/ws/private/examiner/s2/ui,target=/ui,readonly df-harness-runner:latest python -m pytest /ui -q -p no:cacheprovider -rf --junitxml=/out/junit-ui.xml -o junit_family=xunit1\n  .................                                                        [100%]\n  17 passed in 9.52s\n{\"part\": \"ui\", \"image\": \"examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2\", \"ok\": true, \"start\": null, \"walk\": true}",
+      "log": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z-logs/06-user-facing_walk_the_dashboard_in_headle.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "walk.failures",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "walk.errors",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        },
+        {
+          "path": "walk.tests",
+          "op": ">=",
+          "value": 10,
+          "actual": 17,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "objective: sealed world_2 quarters, candidate vs its control mode (paired, clamped gain)",
+      "kind": "objective",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s2/run_gate.py",
+        "objective",
+        "--image",
+        "examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2",
+        "--work",
+        "C:/ws/tmp/examiner/s2c1-run1/objective",
+        "--out",
+        "C:/ws/tmp/examiner/s2c1-run1/objective-result.json",
+        "--paired",
+        "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z/factory/tools/paired.py"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 581.72,
+      "output_tail": "      \"dense\": 62.4,\n      \"largest\": 62.0,\n      \"small\": 38.2,\n      \"wide\": 40.3\n    },\n    \"score_min\": 35.9,\n    \"gain_mean_raw\": 0.557428,\n    \"wins\": 8,\n    \"ties\": 0,\n    \"losses\": 0,\n    \"slowest_s_max\": 0.0407,\n    \"latency_limit\": 1.0,\n    \"latency_headroom\": 0.9593,\n    \"over_latency_limit\": 0,\n    \"baseline_score_mean\": null,\n    \"delta_vs_baseline\": null,\n    \"regressed_vs_baseline\": null\n  }\n{\"part\": \"objective\", \"image\": \"examiner-exposure-s2:0beef3e8858af1061d0561778be3eaf2c9205da2\", \"ok\": true, \"start\": {\"candidate\": [true, 1.4], \"control\": [true, 1.4]}, \"play_exit\": 0, \"margin_required_s\": 0.25}\n{\"n\": 8, \"broken\": 0, \"score_mean\": 55.738, \"score_min\": 35.9, \"wins\": 8, \"ties\": 0, \"losses\": 0, \"slowest_s_max\": 0.0407, \"latency_headroom\": 0.9593}",
+      "log": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z-logs/07-objective_sealed_world_2_quarters_candid.log",
+      "require": [
+        {
+          "path": "ok",
+          "op": "==",
+          "value": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "path": "summary.broken",
+          "op": "==",
+          "value": 0,
+          "actual": 0,
+          "ok": true
+        }
+      ],
+      "reason": null
+    },
+    {
+      "name": "external acceptance, isolated mode, stage 2",
+      "kind": "external",
+      "cmd": [
+        "C:/Users/egori/AppData/Local/Programs/Python/Python311/python.exe",
+        "C:/ws/private/examiner/s2/ext_wrap.py",
+        "--",
+        "C:/ws/kickoff/.venv/Scripts/python.exe",
+        "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z/factory/setup/harness_win.py",
+        "run",
+        "--track",
+        "exposure",
+        "--repo",
+        "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+        "--stage",
+        "2",
+        "--mode",
+        "isolated",
+        "--out",
+        "C:/ws/tmp/examiner/s2c1-run1/external-2"
+      ],
+      "cwd": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z",
+      "status": "pass",
+      "exit_code": 0,
+      "expect_exit": 0,
+      "timed_out": false,
+      "duration_s": 21.24,
+      "output_tail": "building C:\\ws\\tmp\\examiner\\s2c1-run1\\clone-0beef3e8-20261220T011210512911Z\\stage-2 ...\n  stage 1: pass  (log: C:\\ws\\tmp\\examiner\\s2c1-run1\\external-2\\stage-1.log)\nbuilding upgrade source C:\\ws\\tmp\\examiner\\s2c1-run1\\clone-0beef3e8-20261220T011210512911Z\\stage-1 ...\n  stage 2: pass  (log: C:\\ws\\tmp\\examiner\\s2c1-run1\\external-2\\stage-2.log)\n  stage 3: fail  (log: C:\\ws\\tmp\\examiner\\s2c1-run1\\external-2\\stage-3.log)\nhighest contiguous stage: 2\nclaimed stage: 2 on the shipped checks\nreport: C:\\ws\\tmp\\examiner\\s2c1-run1\\external-2\\report.json\nNOTE: this run only includes a portion of the full tests that are applied before judging; this is meant to provide directional feedback, and ultimately you may not pass the stage with the full set of tests.",
+      "log": "C:/ws/tmp/examiner/s2c1-run1/clone-0beef3e8-20261220T011210512911Z-logs/08-external_acceptance_isolated_mode_stage_.log",
+      "require": [
+        {
+          "path": "claimed_stage",
+          "op": "in",
+          "value": [
+            2,
+            "2"
+          ],
+          "actual": "2",
+          "ok": true
+        },
+        {
+          "path": "stages.2",
+          "op": "==",
+          "value": "pass",
+          "actual": "pass",
+          "ok": true
+        },
+        {
+          "path": "state",
+          "op": "==",
+          "value": "completed",
+          "actual": "completed",
+          "ok": true
+        }
+      ],
+      "reason": null
+    }
+  ],
+  "result": "FAIL",
+  "failures": [
+    "step sealed stage-2 suite in-network under 2 vCPU / 3 GiB: stage-1 rules with ecosystem records, ecosystems, versions, slots, yanks, freezes, stage-1 import (live stage-1 service), kill-restart, kill under load, full data volume (suite): exit 1 (expected 0)"
+  ],
+  "started_utc": "2026-12-20T01:12:10Z",
+  "finished_utc": "2026-12-20T01:26:11Z"
+}
