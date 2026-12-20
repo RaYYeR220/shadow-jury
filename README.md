@@ -7,6 +7,7 @@ event's own formula, and a gate program that has to exit 0 on one exact commit.
 
 | | |
 |---|---|
+| Video | https://youtu.be/psXI0iGand0 (4:33: the room, a handoff, the result) |
 | Team | Shadow Jury (solo) |
 | Track | `exposure`, stages 1–4 |
 | Stages | **4 / 4**, each closed on the gate's PASS; a fresh clone claims stages 1–4 in `--mode isolated` |
