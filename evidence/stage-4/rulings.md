@@ -134,3 +134,10 @@ The executable reading of the spec is `C:/ws/instruments/world_4.py`. Where a ru
   - It is read-only. The reference ignores it, and the candidate may use it only to avoid re-spending slots.
   - It never changes what a deployment runs (rule 1).
 - **Everything else** is as in stage 3: deployments as last told (late scans included), releases, requires, frozen.
+
+## R4-13: The response to a late scan, and points already ruled (answers the Examiner's seal-v1 questions)
+- **(c) A late scan's 200 `{"deployment"}`.** It shows the deployment **now**, the same record GET /deployments/{id} returns right after it: the current packages (from the scan with the highest (day, seq)), the current criticality and windows, and `last_scan_day` = the highest scan day. Reason: §8 answers a scan with the deployment record, and "now" is the record a client can read back. Rejected: the deployment as of the scan's day.
+- **(a)** `since: null` is 422 (R4-3).
+- **(b)** POST /acceptances goes token → 403 → 422 → repeated key → stale_time → 404 → 409 not_exposed (R4-7).
+- **(d)** A withdrawn advisory that is also already flagged is 409 withdrawn (R4-3: withdrawn → already_exploited → before_publication).
+- **(e)** `known` on GET /deployments/{id} is ignored (R4-6, R3-11).
