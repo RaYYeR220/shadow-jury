@@ -23,3 +23,5 @@ No product commits before the stage-3 [SEAL] is on main.
 - Kickoff sent in 2 parts to all four seats; carry f75ce7a.
 - R3-11 ruling at 7132920.
 - Seal v1 47836c2 merged at 7d29f4e; implementers released to commit. The Examiner was asked to align v1 with R3-11.
+- WI-18 merged 79d18ba; WI-21 code 0492e94; WI-19 54a4cee and WI-20 9a3536c merged at 7d5389f.
+- Awaiting: Engineer part 2 plus the full tests on 7d5389f; Optimizer [EVIDENCE] for WI-20; Designer netcheck/walk/probe3 on 7d5389f. Lead image build lead-exposure3:7d5389f is queued on the heavy lock. Then CANDIDATE 1.
