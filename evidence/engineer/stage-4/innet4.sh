@@ -17,10 +17,11 @@ for PROFILE in "${@:-standard}"; do
   docker run -d --name $SVC --network $NET --cpus 2 --memory 3g -e PORT=8080 -e PLANNER=$PLANNER "$IMAGE" >/dev/null
   healthy
   echo "=== PLANNER=$PLANNER profile=$PROFILE"
-  $RUNNER /work/innet4.py play $BASE $SEED $PROFILE /out 2>&1 | tail -5
+  $RUNNER /work/innet4.py play $BASE $SEED $PROFILE /out 2>&1 | tail -8
   $RUNNER /work/innet4.py reads $BASE
   $RUNNER /work/innet4.py plans $BASE 40 /out
   $RUNNER /work/innet4.py burst $BASE 40 /out
+  $RUNNER /work/innet4.py burst $BASE 400 /out
   $RUNNER /work/innet4.py burst $BASE 1000 /out
   docker kill -s KILL $SVC >/dev/null; docker start $SVC >/dev/null; healthy
   $RUNNER /work/innet4.py same $BASE /out
@@ -29,6 +30,7 @@ for PROFILE in "${@:-standard}"; do
   $RUNNER /work/innet4.py transfer $BASE /out
   L=$(docker logs $SVC 2>&1)
   echo "log 'planner failed': $(grep -c 'planner failed' <<<"$L"); 'dropped': $(grep -c 'dropped' <<<"$L"); 'gave up': $(grep -c 'gave up' <<<"$L"); 'slow plan': $(grep -c 'slow plan' <<<"$L"); 'Traceback|ERROR': $(grep -cE 'Traceback|ERROR' <<<"$L")"
-  grep -E "slow plan|Traceback|gave up" <<<"$L" | head -5
+  grep -E "gave up|Traceback" <<<"$L" | head -8
+  grep -E "slow plan" <<<"$L" | tail -6
 done
 docker rm -f $SVC >/dev/null; docker network rm $NET >/dev/null

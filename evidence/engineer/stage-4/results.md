@@ -100,3 +100,43 @@ most 0.25 s plus the read's own time.
 - an edited export is refused and changes nothing;
 - integers beyond 64 bits take the exact path;
 - a read waits for a short plan.
+
+## Candidate 1 (3c7f2b7): plans at 40/400/1000 slots and rule 4, in-network
+
+Image built from main 3c7f2b7: core 05fe380 plus the F4-E1 planner fix 1b8cc84. Setup:
+`innet4.sh`, 2 vCPU / 3 GiB, PLANNER=candidate, seed 61, largest quarter. Logs:
+`runs/run-3c7f2b7-*.txt`. In each profile:
+- The world plays the quarter and passes `world_4.audit`. The play's output was cut with
+  `tail -5` and lost the audit line (now `tail -8`). The audit did run: the next lines print
+  only after `audit` returns.
+- The world then makes 5 plans each at 40, 400 and 1000 slots with `World.plan`, which holds
+  each plan to rules 3 and 4 itself (`closing` over every unaccepted open exposure with the
+  slots left), with 49 reads in flight.
+- Then come the timing steps, SIGKILL and start, and import. The guard's "gave up" lines are
+  printed with their days.
+
+| | interrupted | staggered | standard |
+|---|---|---|---|
+| World.plan slots 40 / 400 / 1000: rules 3+4 | 5/5, 5/5, 5/5 ok | 5/5, 5/5, 5/5 ok | 5/5, 5/5, 5/5 ok |
+| World.plan slots 1000, plan HTTP time max | 0.442 s | 0.471 s | 0.416 s |
+| POST /plans burst 49, slots 40 | 0.101 s | 0.101 s | 0.152 s |
+| POST /plans burst 49, slots 400 | 0.448 s | 0.197 s | 0.187 s |
+| POST /plans burst 49, slots 1000 | 0.474 s | 0.429 s | 0.427 s |
+| reads during those bursts, max | 0.452 s | 0.501 s | 0.431 s |
+| POST /plans slots 40, 50 looping readers | 0.279 s | 0.312 s | 0.323 s |
+| SIGKILL + start, export identical | yes | yes | yes |
+| import, re-export identical | 0.385 s | 0.450 s | 0.418 s |
+| errors / dropped / planner failed | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| guard "gave up" lines (days) | 186, 192, 193, 194, 195, 207, 211, 213 | 191, 192, 195, 212, 213, 214 | none |
+
+The world-checked plans are days 181–195. Of the "gave up" days, 186 and 192–195 (interrupted)
+and 191, 192, 195 (staggered) are world-checked plans, and every one of them passed rule 4.
+Each of these plans used fewer slots than it had, so `closing` searched in full.
+
+The give-ups are rule-4 set searches stopped at their set cap ("after N sets"), not at the
+time limit. They repeat on a few pairs: d028/d240/d171 lib001, d171/d215/d271 lib013,
+d028 lib005. They are searches for sets that do not exist, and the guard stopped looking. No
+closing set was left out.
+
+The other give-up days (interrupted 207, 211, 213; staggered 212–214) come from the HTTP-only
+burst steps that follow, which the world does not check. They are the same pairs.

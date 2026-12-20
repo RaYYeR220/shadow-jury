@@ -1,0 +1,27 @@
+=== PLANNER=candidate profile=interrupted
+audit (rules, reads of the past) passed in 17s
+played world_4 seed=61 interrupted largest: loss=755801487 days=180 calls=31112 slowest=0.201s plans=180 slowest plan=0.197s play 176s
+export 43.0 MB, intervals 31650, open 7482, releases 1318 with requires 634, day 179
+GET /exposures?limit=500&as_of=D, 50 in flight, random days: max 0.057s, again 0.078s
+GET /summary?as_of=D, 50 in flight, random days: max 0.288s, again 0.035s
+GET /deployments/X?as_of=D, 50 in flight, random days: max 0.045s, again 0.037s
+GET /exposures?limit=500&as_of=D&known=K, 50 in flight, random days: max 0.068s, again 0.075s
+GET /summary?as_of=D&known=K, 50 in flight, random days: max 0.322s, again 0.350s
+POST /plans slots=40 days 180-184 with 50 as_of reads in flight: max 0.325s (up to 228 upgrades); slowest read 0.230s
+POST /plans slots=40 days 185-189, each with a burst of 49 as_of reads in flight: plans max 0.103s; reads max 0.161s
+POST /plans slots=400 days 190-194, each with a burst of 49 as_of reads in flight: plans max 0.412s; reads max 0.369s
+POST /plans slots=1000 days 195-199, each with a burst of 49 as_of reads in flight: plans max 0.424s; reads max 0.377s
+export identical to before: True
+POST /plans slots=40 days 200-204, each with a burst of 49 as_of reads in flight: plans max 0.100s; reads max 0.130s
+POST /plans slots=40 days 205-209 with 50 as_of reads in flight: max 0.222s (up to 256 upgrades); slowest read 0.217s
+export 1: 0.094s 44.8 MB
+export 2: 0.095s 44.8 MB
+export 3: 0.105s 44.8 MB
+import: 204 0.442s; re-export identical: True
+log 'planner failed': 0; 'dropped': 0; 'gave up': 4; 'slow plan': 13; 'Traceback|ERROR': 0
+slow plan for day 136: 0.124s, of which the planner 0.109s
+slow plan for day 143: 0.108s, of which the planner 0.090s
+slow plan for day 150: 0.147s, of which the planner 0.125s
+slow plan for day 157: 0.189s, of which the planner 0.166s
+slow plan for day 164: 0.112s, of which the planner 0.091s
+[bg run] exit 0 after 235.2s; full output: C:\ws\seats\engineer\.bg\run-1797748061463.log

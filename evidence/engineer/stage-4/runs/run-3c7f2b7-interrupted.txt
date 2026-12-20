@@ -1,0 +1,38 @@
+=== PLANNER=candidate profile=interrupted
+played world_4 seed=61 interrupted largest: loss=755801487 days=180 calls=31112 slowest=0.201s plans=180 slowest plan=0.154s play 208s
+world.plan slots=40, burst of 49 reads: plans max 0.115s, reads max 0.177s; rules 3+4: all 5 ok
+world.plan slots=400, burst of 49 reads: plans max 0.369s, reads max 0.299s; rules 3+4: all 5 ok
+world.plan slots=1000, burst of 49 reads: plans max 0.442s, reads max 0.452s; rules 3+4: all 5 ok
+export 44.5 MB, intervals 31650, open 7482, releases 1318 with requires 634, day 195
+GET /exposures?limit=500&as_of=D, 50 in flight, random days: max 0.055s, again 0.053s
+GET /summary?as_of=D, 50 in flight, random days: max 0.275s, again 0.047s
+GET /deployments/X?as_of=D, 50 in flight, random days: max 0.033s, again 0.028s
+GET /exposures?limit=500&as_of=D&known=K, 50 in flight, random days: max 0.057s, again 0.062s
+GET /summary?as_of=D&known=K, 50 in flight, random days: max 0.289s, again 0.351s
+POST /plans slots=40 days 196-200 with 50 as_of reads in flight: max 0.279s (up to 328 upgrades); slowest read 0.335s
+POST /plans slots=40 days 201-205, each with a burst of 49 as_of reads in flight: plans max 0.101s; reads max 0.161s
+POST /plans slots=400 days 206-210, each with a burst of 49 as_of reads in flight: plans max 0.448s; reads max 0.411s
+POST /plans slots=1000 days 211-215, each with a burst of 49 as_of reads in flight: plans max 0.474s; reads max 0.426s
+export identical to before: True
+POST /plans slots=40 days 216-220, each with a burst of 49 as_of reads in flight: plans max 0.103s; reads max 0.131s
+POST /plans slots=40 days 221-225 with 50 as_of reads in flight: max 0.257s (up to 233 upgrades); slowest read 0.223s
+export 1: 0.100s 46.2 MB
+export 2: 0.100s 46.2 MB
+export 3: 0.100s 46.2 MB
+import: 204 0.385s; re-export identical: True
+log 'planner failed': 0; 'dropped': 0; 'gave up': 10; 'slow plan': 30; 'Traceback|ERROR': 0
+day 186: rule-4 search for d028 ('plain', 'lib001') gave up after 2923 sets
+day 192: rule-4 search for d171 ('plain', 'lib013') gave up after 62 sets
+day 193: rule-4 search for d028 ('plain', 'lib001') gave up after 3003 sets
+day 194: rule-4 search for d240 ('plain', 'lib001') gave up after 7536 sets
+day 195: rule-4 search for d271 ('plain', 'lib013') gave up after 141 sets
+day 207: rule-4 search for d028 ('plain', 'lib005') gave up after 479 sets
+day 211: rule-4 search for d240 ('plain', 'lib001') gave up after 8751 sets
+day 213: rule-4 search for d215 ('plain', 'lib013') gave up after 33 sets
+slow plan for day 209: 0.174s, of which the planner 0.142s
+slow plan for day 210: 0.123s, of which the planner 0.096s
+slow plan for day 211: 0.373s, of which the planner 0.160s
+slow plan for day 213: 0.369s, of which the planner 0.210s
+slow plan for day 214: 0.361s, of which the planner 0.211s
+slow plan for day 215: 0.365s, of which the planner 0.193s
+[bg run] exit 0 after 575.4s; full output: C:\ws\seats\engineer\.bg\run-1797749727564.log
