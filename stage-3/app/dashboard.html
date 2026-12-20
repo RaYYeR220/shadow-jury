@@ -48,6 +48,11 @@
   button.primary { background: var(--accent); color: var(--accent-ink); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .buttons { display: flex; gap: var(--s2); }
+  .asof-row { display: flex; gap: var(--s2); }
+  .asof-row input { width: 112px; }
+  .field-error { margin: var(--s1) 0 0; color: var(--danger); font-size: 12px; line-height: 16px; font-weight: 600; }
+  input[aria-invalid="true"] { border-color: var(--danger); }
+  .past { margin-left: var(--s2); vertical-align: middle; }
 
   .alert {
     margin: var(--s4) 0 0; padding: var(--s3) var(--s4); border-radius: var(--radius);
@@ -77,7 +82,8 @@
   .list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s2); }
   .list-head h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 var(--s3); }
   .grid-row {
-    display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr) 72px 104px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) 64px 96px;
     gap: var(--s3); align-items: center; padding: var(--s2) var(--s3);
   }
   .grid-head {
@@ -107,7 +113,8 @@
     .page { padding: var(--s4) var(--s4) var(--s6); }
     .buttons { flex: 1 1 100%; }
     .buttons button { flex: 1 1 0; }
-    .field-eco { flex: 1 1 100%; }
+    .field-eco, .field-asof { flex: 1 1 100%; }
+    .asof-row input { flex: 1 1 0; width: auto; }
     .grid-head { display: none; }
     .rows { border-radius: var(--radius); }
     .rows:empty { border-color: transparent; }
@@ -149,6 +156,15 @@
         <option value="crane">crane</option>
       </select>
     </div>
+    <div class="field field-asof">
+      <label for="as-of">As of day</label>
+      <div class="asof-row">
+        <input id="as-of" data-testid="dashboard-as-of" inputmode="numeric" autocomplete="off" spellcheck="false"
+               placeholder="today" aria-describedby="as-of-error">
+        <button type="button" id="today" data-testid="dashboard-as-of-today">Today</button>
+      </div>
+      <p class="field-error" id="as-of-error" hidden></p>
+    </div>
   </form>
 
   <div class="alert" role="alert" data-testid="dashboard-error" hidden></div>
@@ -171,6 +187,7 @@
           <span role="columnheader">Advisory</span>
           <span role="columnheader">Package</span>
           <span role="columnheader">Version</span>
+          <span role="columnheader">Via</span>
           <span role="columnheader" class="num">Fix by</span>
           <span role="columnheader">State</span>
         </div>
@@ -201,6 +218,8 @@
   const form = el("open-form");
   const tokenInput = el("token");
   const ecosystem = el("ecosystem");
+  const asOfInput = el("as-of");
+  const asOfError = el("as-of-error");
   const refused = document.querySelector('[data-testid="dashboard-error"]');
   const problem = el("problem");
   const status = el("status");
@@ -236,11 +255,11 @@
     status.textContent = "";
   }
 
-  function fail(reason) {
+  function fail(message) {
     clearFleet();
     refused.hidden = true;
     refused.textContent = "";
-    problem.textContent = "Could not read the fleet (" + reason + "). Try Refresh.";
+    problem.textContent = message;
     problem.hidden = false;
     status.textContent = "";
   }
@@ -265,6 +284,7 @@
       [x.advisory_id, "Advisory", null, ""],
       [x.ecosystem + " " + x.package, "Package", "-package", ""],
       [x.version, "Version", "-version", ""],
+      [Array.isArray(x.via) && x.via.length ? x.via.join(", ") : "\u2014", "Via", "-via", ""],
       [integer(x.fix_by, "fix-by day"), "Fix by", "-due", "num"],
     ];
     for (const [text, label, suffix, cls] of cells) {
@@ -278,12 +298,14 @@
     return row;
   }
 
-  function render(summary, page, chosen) {
+  function render(summary, page, chosen, past) {
     const asof = el("asof");
     const day = make("span", { "data-testid": "summary-day" }, integer(summary.day, "day"));
     asof.replaceChildren("Fleet as of day ", day);
+    if (past !== null) asof.append(make("span", { class: "badge past" }, "past view"));
 
     const stats = STATS.map(([field, label, cls, note]) => {
+      if (field === "risk" && past !== null) note = "Sum of day " + past + "'s weights of every open exposure";
       const box = make("div", { class: ("stat " + cls).trim() });
       const dt = make("dt", { class: "label" }, label);
       const dd = make("dd", { "data-testid": TESTID[field] }, integer(summary[field], label.toLowerCase()));
@@ -294,7 +316,7 @@
 
     const shown = (page.exposures || []).slice(0, PAGE);
     rows.replaceChildren(...shown.map(exposureRow));
-    const where = chosen ? " in " + chosen : "";
+    const where = (chosen ? " in " + chosen : "") + (past !== null ? " at the end of day " + past : "");
     el("list-title").textContent = "Open exposures" + (chosen ? " · " + chosen : "");
     empty.textContent = "No open exposures" + where + ".";
     empty.hidden = shown.length > 0;
@@ -313,33 +335,66 @@
   async function read(path, bearer) {
     const response = await fetch(path, { headers: { Authorization: "Bearer " + bearer }, cache: "no-store" });
     if (response.status === 401 || response.status === 403) return { refused: true };
-    if (!response.ok) throw new Error("the service answered " + response.status);
+    if (!response.ok) {
+      let detail = "";
+      try { detail = (await response.json()).error.message || ""; } catch { detail = ""; }
+      const error = new Error("the service answered " + response.status + (detail ? ": " + detail : ""));
+      error.status = response.status;
+      throw error;
+    }
     return { body: await response.json() };
+  }
+
+  // The day to read the fleet at: null for today, undefined when not a day (R3-11 form).
+  function pastDay() {
+    const text = asOfInput.value.trim();
+    if (text === "") return null;
+    return /^[0-9]{1,9}$/.test(text) ? String(Number(text)) : undefined;
+  }
+
+  function showAsOfError(message) {
+    asOfError.textContent = message;
+    asOfError.hidden = !message;
+    if (message) asOfInput.setAttribute("aria-invalid", "true");
+    else asOfInput.removeAttribute("aria-invalid");
   }
 
   async function load() {
     const mine = ++sequence;
     const bearer = token;
     const chosen = ecosystem.value;
+    const past = pastDay();
     if (!bearer || /[^\x20-\x7e]/.test(bearer)) {   // cannot be sent, so cannot be the ops token
       refuse();
       return;
     }
+    if (past === undefined) {
+      showAsOfError("Enter a day as a whole number, such as 12, or choose Today.");
+      return;
+    }
+    showAsOfError("");
     status.textContent = "Reading the fleet…";
     try {
-      const summary = await read("/summary", bearer);
+      const summary = await read("/summary" + (past !== null ? "?as_of=" + past : ""), bearer);
       if (mine !== sequence) return;
       if (summary.refused) { refuse(); return; }
       const query = new URLSearchParams({ limit: String(PAGE) });
       if (chosen) query.set("ecosystem", chosen);
+      if (past !== null) query.set("as_of", past);
       const page = await read("/exposures?" + query.toString(), bearer);
       if (mine !== sequence) return;
       if (page.refused) { refuse(); return; }
-      render(summary.body, page.body, chosen);
+      render(summary.body, page.body, chosen, past);
     } catch (error) {
+      if (mine !== sequence) return;
+      if (error.status === 422 && past !== null) {     // a day the service cannot show (R3-6)
+        fail("Day " + past + " cannot be read: it is after the latest day or before the imported history. "
+             + "Choose an earlier day or Today.");
+        return;
+      }
       // fetch rejects with a TypeError when the service cannot be reached at all.
       const reason = error instanceof TypeError ? "the service could not be reached" : error.message;
-      if (mine === sequence) fail(reason || "the service could not be reached");
+      fail("Could not read the fleet (" + (reason || "the service could not be reached") + "). Try Refresh.");
     }
   }
 
@@ -353,6 +408,14 @@
     load();
   });
   ecosystem.addEventListener("change", () => {
+    if (token !== null) load();
+  });
+  asOfInput.addEventListener("change", () => {
+    if (token !== null) load();
+  });
+  el("today").addEventListener("click", () => {
+    asOfInput.value = "";
+    showAsOfError("");
     if (token !== null) load();
   });
 })();

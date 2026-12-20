@@ -61,6 +61,8 @@ def test_controls_exist_once_with_the_right_elements():
         "dashboard-error": "div",
         "exposures-ecosystem": "select",
         "exposures": "div",
+        "dashboard-as-of": "input",
+        "dashboard-as-of-today": "button",
     }
     for testid, tag in expected.items():
         found = by_testid(testid)
@@ -109,7 +111,7 @@ def test_every_named_field_is_rendered_by_the_script():
     for testid in ("summary-day", "summary-open-exposures", "summary-overdue",
                    "summary-exploited-open", "summary-risk"):
         assert f'"{testid}"' in HTML, testid
-    for suffix in ("-package", "-version", "-due", "-state"):
+    for suffix in ("-package", "-version", "-via", "-due", "-state"):
         assert f'"{suffix}"' in HTML, suffix
     assert '"exposure-" + x.deployment_id + "/" + x.advisory_id' in HTML
 
@@ -120,6 +122,8 @@ def test_reads_use_the_bearer_token_and_the_first_fifty():
     assert '"/exposures?"' in HTML
     assert "const PAGE = 50;" in HTML
     assert 'query.set("ecosystem", chosen)' in HTML
+    assert 'query.set("as_of", past)' in HTML
+    assert '"?as_of=" + past' in HTML
 
 
 def test_nothing_is_loaded_from_another_host():
@@ -139,3 +143,12 @@ def test_text_is_inserted_as_text():
     assert "innerHTML" not in HTML
     assert "insertAdjacentHTML" not in HTML
     assert "document.write" not in HTML
+
+
+def test_as_of_control_is_labelled_and_starts_on_today():
+    (_, attrs), = by_testid("dashboard-as-of")
+    labels = [a for t, a in parsed().elements if t == "label" and a.get("for") == attrs["id"]]
+    assert labels, "the as-of field needs a visible label"
+    assert "value" not in attrs
+    (_, today), = by_testid("dashboard-as-of-today")
+    assert today.get("type") == "button"
