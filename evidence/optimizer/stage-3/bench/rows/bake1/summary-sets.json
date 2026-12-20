@@ -1,0 +1,27 @@
+{
+  "n": 18,
+  "broken": 0,
+  "broken_reasons": [],
+  "score_mean": 59.589,
+  "score_by_group": {
+    "default": 62.667,
+    "large": 69.3,
+    "large-shared": 57.2,
+    "large-staggered": 61.8,
+    "shared": 71.133,
+    "small": 44.783,
+    "staggered": 71.4
+  },
+  "score_min": 30.8,
+  "gain_mean_raw": 0.595938,
+  "wins": 18,
+  "ties": 0,
+  "losses": 0,
+  "slowest_s_max": 0.6015875998418778,
+  "latency_limit": 1.0,
+  "latency_headroom": 0.398412,
+  "over_latency_limit": 0,
+  "baseline_score_mean": null,
+  "delta_vs_baseline": null,
+  "regressed_vs_baseline": null
+}
