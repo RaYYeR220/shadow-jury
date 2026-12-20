@@ -20,6 +20,7 @@ for PLANNER in "${@:-}"; do
   $RUNNER /work/innet2.py exposures $BASE
   docker kill -s KILL $SVC >/dev/null; docker start $SVC >/dev/null; healthy
   $RUNNER /work/innet2.py same $BASE /out
+  $RUNNER /work/innet2.py transfer $BASE /out
   echo "log 'planner failed': $(docker logs $SVC 2>&1 | grep -c 'planner failed'); 'dropped': $(docker logs $SVC 2>&1 | grep -c 'dropped'); 'slow plan': $(docker logs $SVC 2>&1 | grep -c 'slow plan'); 'Traceback|ERROR': $(docker logs $SVC 2>&1 | grep -cE 'Traceback|ERROR')"
   docker logs $SVC 2>&1 | grep -E "slow plan|Traceback" | head -5
 done
