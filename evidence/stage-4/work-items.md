@@ -23,3 +23,4 @@ No product commits before the stage-4 [SEAL] is on main.
 - Seal v1 6a2a26d merged; R4-12 and R4-13 issued; implementers released at 74ac8cc.
 - WI-22 8d75e14, WI-25 code 619aeeb and tools 4c64da8 merged at edd6924.
 - Blocked-on: Designer WI-25 runs wait for WI-23 (Engineer) on main. Forward the merge SHA when it lands.
+- WI-24 11371ca merged (1077 tests; lab4 skip-3d 41.94; large 62.87; max 56 ms).
