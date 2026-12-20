@@ -7,7 +7,7 @@ import os
 
 from .journal import Journal
 from .planning import load_planner, policy_from_env
-from .service import Service
+from .service import Page, Service
 
 log = logging.getLogger("exposure")
 
@@ -64,18 +64,21 @@ class App:
                                              scope.get("query_string", b"").decode("latin-1"),
                                              headers, b"".join(chunks))
             await service.journal.wait()
+            response_headers = JSON_HEADERS
             if payload is None:
                 data = b""
+            elif isinstance(payload, Page):         # not JSON (the dashboard)
+                data, response_headers = payload.body, payload.headers
             elif isinstance(payload, bytes):        # already JSON (export)
                 data = payload
             else:
                 data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         except Exception:  # pylint: disable=broad-exception-caught
             log.exception("%s %s failed", scope["method"], scope["path"])
-            status, data = 500, INTERNAL
+            status, data, response_headers = 500, INTERNAL, JSON_HEADERS
         await send({"type": "http.response.start", "status": status,
                     "headers": [] if status == 204 else
-                    JSON_HEADERS + [(b"content-length", str(len(data)).encode())]})
+                    response_headers + [(b"content-length", str(len(data)).encode())]})
         await send({"type": "http.response.body", "body": data})
 
 
