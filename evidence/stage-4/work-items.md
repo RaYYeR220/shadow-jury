@@ -20,3 +20,6 @@ No product commits before the stage-4 [SEAL] is on main.
 
 ## Progress
 - Stage 3 closed on 9132486 (252d7d9). Carry 5dd6bbe. Kickoff sent in 2 parts.
+- Seal v1 6a2a26d merged; R4-12 and R4-13 issued; implementers released at 74ac8cc.
+- WI-22 8d75e14, WI-25 code 619aeeb and tools 4c64da8 merged at edd6924.
+- Blocked-on: Designer WI-25 runs wait for WI-23 (Engineer) on main. Forward the merge SHA when it lands.
