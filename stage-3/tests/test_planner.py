@@ -1,4 +1,4 @@
-"""Tests of the plan's decisions (app/planner.py), stage 2: the starting policy and the candidate
+"""Tests of the plan's decisions (app/planner.py), stages 2 and 3: the starting policy and the candidate
 policy, with packages in ecosystems, shared slots, yanked releases (left out of `releases` by the
 core) and frozen deployments.
 
@@ -397,3 +397,248 @@ def test_the_product_version_order_is_used_by_default():
     result = plan("candidate", 0, 1, deployments, releases, advisories, exposures)
     assert ("d1", "crane:libz", "1.1-1") in ups(result)
     assert all(u["deployment_id"] != "d2" or u["version"] == "1.1-1" for u in result)
+
+
+# --- stage 3: requirements ----------------------------------------------------------------------
+
+def reqs(**named):
+    """reqs(api={"2.0.0": {"libz": rng("1.1.0", None)}}) -> the planner's `requires` input."""
+    out: dict = {}
+    for n, per in named.items():
+        pk = P(n.replace("__", ":"))
+        for v, wanted in per.items():
+            out.setdefault(pk, {})[order(pk[0], v)] = tuple(
+                ((pk[0], q), r) for q, r in wanted.items())
+    return out
+
+
+def plan3(policy, day, slots, deployments, releases, advisories, requires, exposures=None, frozen=()):
+    if exposures is None:
+        exposures = exposures_of(deployments, advisories)
+    return make_plan(day, slots, policy=policy, deployments=deployments, releases=releases,
+                     advisories=advisories, exposures=exposures, frozen=frozen, requires=requires)
+
+
+def libz_example():
+    """Stage 3, "Plans": libz, api and worker at 1.0.0; both clients require libz below 1.1.0."""
+    deployments = deps(d1=(3, [0], {"libz": "1.0.0", "api": "1.0.0", "worker": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "1.1.0", "2.0.0"], api=["1.0.0", "2.0.0"],
+                    worker=["1.0.0", "2.0.0"])
+    advisories = {"A": adv("libz", [rng(None, "1.1.0")])}
+    requires = reqs(api={"1.0.0": {"libz": rng(None, "1.1.0")}, "2.0.0": {"libz": rng("1.1.0", None)}},
+                    worker={"1.0.0": {"libz": rng(None, "1.1.0")},
+                            "2.0.0": {"libz": rng("1.1.0", "2.0.0")}})
+    return deployments, releases, advisories, requires
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+def test_the_spec_example_moves_both_clients_and_libz_together(policy):
+    deployments, releases, advisories, requires = libz_example()
+    result = plan3(policy, 0, 3, deployments, releases, advisories, requires)
+    assert sorted(ups(result)) == [("d1", "api", "2.0.0"), ("d1", "libz", "1.1.0"),
+                                   ("d1", "worker", "2.0.0")]
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+def test_the_spec_example_with_two_slots_leaves_the_exposure_open(policy):
+    deployments, releases, advisories, requires = libz_example()
+    result = plan3(policy, 0, 2, deployments, releases, advisories, requires)
+    assert not any(u["package"] == "libz" for u in result)
+    check_rules3(0, 2, deployments, releases, advisories, requires,
+                 exposures_of(deployments, advisories), (), result)
+
+
+def test_reference_takes_the_oldest_closer_rule_3_allows():
+    deployments = deps(d1=(3, [0], {"libz": "1.0.0", "api": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "2.0.0"], api=["1.0.0", "1.1.0", "1.2.0", "1.3.0"])
+    advisories = {"A": adv("api", [rng(None, "1.1.0")])}
+    requires = reqs(api={"1.1.0": {"libz": rng("2.0.0", None)}})
+    assert ups(plan3("reference", 0, 5, deployments, releases, advisories, requires)) == [
+        ("d1", "api", "1.2.0")]
+
+
+def test_reference_walks_again_after_an_upgrade_is_added():
+    """The heavier exposure on api needs libz at 1.1.0 first; the lighter one on libz moves it
+    in the first walk, and the second walk then moves api alone."""
+    deployments = deps(d1=(3, [0], {"libz": "1.0.0", "api": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "1.1.0"], api=["1.0.0", "2.0.0"])
+    advisories = {"A": adv("api", [rng(None, "2.0.0")], severity=90),
+                  "B": adv("libz", [rng(None, "1.1.0")], severity=10)}
+    requires = reqs(api={"2.0.0": {"libz": rng("1.1.0", None)}})
+    assert ups(plan3("reference", 0, 2, deployments, releases, advisories, requires)) == [
+        ("d1", "libz", "1.1.0"), ("d1", "api", "2.0.0")]
+
+
+def test_reference_adds_the_set_with_the_fewest_upgrades():
+    """Neither of api's closers moves alone: 2.0.0 needs libz at 1.1.0 (one more upgrade),
+    3.0.0 needs libz at 1.2.0, which the running worker forbids (two more). The set with the
+    fewest upgrades is api 2.0.0 with libz 1.1.0."""
+    deployments = deps(d1=(3, [0], {"libz": "1.0.0", "api": "1.0.0", "worker": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "1.1.0", "1.2.0"], api=["1.0.0", "2.0.0", "3.0.0"],
+                    worker=["1.0.0", "2.0.0"])
+    advisories = {"A": adv("api", [rng(None, "2.0.0")])}
+    requires = reqs(api={"2.0.0": {"libz": rng("1.1.0", None)},
+                         "3.0.0": {"libz": rng("1.2.0", None)}},
+                    worker={"1.0.0": {"libz": rng(None, "1.2.0")}})
+    result = plan3("reference", 0, 5, deployments, releases, advisories, requires)
+    assert sorted(ups(result)) == [("d1", "api", "2.0.0"), ("d1", "libz", "1.1.0")]
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+def test_a_shared_version_moves_only_deployments_rule_3_allows(policy):
+    """wren libz 2.0 would break d2's api; d1 moves, d2 stays (one slot, no second one)."""
+    deployments = deps(d1=(3, [0], {"wren:libz": "1.0", "wren:api": "2.0"}),
+                       d2=(3, [0], {"wren:libz": "1.0", "wren:api": "1.0"}))
+    releases = rels(wren__libz=["1.0", "2.0"], wren__api=["1.0", "2.0"])
+    advisories = {"A": adv("wren:libz", [rng(None, "2.0")])}
+    requires = reqs(wren__api={"1.0": {"libz": rng(None, "2.0")}})
+    result = plan3(policy, 0, 1, deployments, releases, advisories, requires)
+    assert ups(result) == [("d1", "wren:libz", "2.0")]
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+def test_a_planned_upgrade_binds_a_package_nothing_else_requires(policy):
+    """api 2.0.0, once planned, requires libz below 2.0.0: libz may not then move to 2.0.0,
+    although no release of libz and nothing the deployment runs requires anything of it."""
+    deployments = deps(d1=(3, [0], {"libz": "1.0.0", "api": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "2.0.0"], api=["1.0.0", "2.0.0"])
+    advisories = {"A": adv("api", [rng(None, "2.0.0")], severity=90),
+                  "B": adv("libz", [rng(None, "2.0.0")], severity=10)}
+    requires = reqs(api={"2.0.0": {"libz": rng("1.0.0", "2.0.0")}})
+    result = plan3(policy, 0, 5, deployments, releases, advisories, requires)
+    assert ups(result) == [("d1", "api", "2.0.0")]
+
+
+def needs_of(requires, pk, v):
+    return requires.get(pk, {}).get(order(pk[0], v), ())
+
+
+def broken3(running, moved, requires):
+    """The first requirement of or on a moved package that fails, as (holder, required, range)."""
+    for p, v in sorted(running.items()):
+        for q, r in needs_of(requires, p, v):
+            if (p in moved or q in moved) and (q not in running or not inside(q[0], running[q], [r])):
+                return p, q, r
+    return None
+
+
+def closing_set(dep, planned, used, shared, slots, releases, requires, pk, targets):
+    """An independent rule-4 search (depth first): a set of upgrades of one deployment that
+    rule 3 lets join the plan and that moves `pk` to one of `targets`, or None."""
+    running0 = dep["packages"]
+
+    def newer(q):
+        if q not in running0 or q in planned:
+            return []
+        return [v for v in releases.get(q, ()) if order(q[0], v) > order(q[0], running0[q])]
+
+    seen = set()
+
+    def go(chosen):
+        mark = frozenset(chosen.items())
+        if mark in seen:
+            return None
+        seen.add(mark)
+        extra = sum(1 for q, v in chosen.items()
+                    if q[0] == "plain" or (q, order(q[0], v)) not in shared)
+        if used + extra > slots:
+            return None
+        running = {**running0, **planned, **chosen}
+        problem = broken3(running, set(planned) | set(chosen), requires)
+        if problem is None:
+            return chosen
+        holder, q, r = problem
+        options = [(q, v) for v in newer(q) if q not in chosen and inside(q[0], v, [r])]
+        options += [(holder, v) for v in newer(holder) if holder not in chosen]
+        for p, v in options:
+            found = go({**chosen, p: v})
+            if found:
+                return found
+        return None
+
+    for v in targets:
+        found = go({pk: v})
+        if found:
+            return found
+    return None
+
+
+def check_rules3(day, slots, deployments, releases, advisories, requires, exposures, frozen, result):
+    assert cost(result) <= slots
+    planned: dict = {}
+    for u in result:
+        dep = deployments[u["deployment_id"]]
+        assert day % 7 in dep["windows"] and u["deployment_id"] not in frozen
+        pk = (u["ecosystem"], u["package"])
+        assert u["version"] in releases[pk]
+        assert order(pk[0], u["version"]) > order(pk[0], dep["packages"][pk])
+        assert pk not in planned.setdefault(u["deployment_id"], {})
+        planned[u["deployment_id"]][pk] = u["version"]
+    for d, moved in planned.items():                                  # rule 3
+        running = {**deployments[d]["packages"], **moved}
+        assert broken3(running, set(moved), requires) is None, (d, moved)
+    used = cost(result)
+    if used < slots:                                                  # rule 4
+        shared = {((u["ecosystem"], u["package"]), order(u["ecosystem"], u["version"]))
+                  for u in result if u["ecosystem"] != "plain"}
+        for e in exposures:
+            d = e["deployment_id"]
+            dep = deployments[d]
+            pk = (e["ecosystem"], e["package"])
+            mine = planned.get(d, {})
+            if day % 7 not in dep["windows"] or d in frozen or pk in mine:
+                continue
+            ranges = advisories[e["advisory_id"]]["ranges"]
+            targets = [v for v in releases[pk] if order(pk[0], v) > order(pk[0], dep["packages"][pk])
+                       and not inside(pk[0], v, ranges)]
+            assert closing_set(dep, mine, used, shared, slots, releases, requires, pk,
+                               targets) is None, (d, e["advisory_id"])
+
+
+def random_requires(r: random.Random, releases):
+    out: dict = {}
+    for pk, vs in releases.items():
+        others = [q for q in releases if q[0] == pk[0] and q != pk]
+        density = r.choice([0, 0, 0.3, 0.6])       # some packages require nothing at all
+        for v in vs:
+            if not others or r.random() >= density:
+                continue
+            wanted = []
+            for q in r.sample(others, min(len(others), r.randint(1, 2))):
+                qs = releases[q]
+                lo, hi = r.choice(qs), r.choice(qs)
+                if order(q[0], lo) > order(q[0], hi):
+                    lo, hi = hi, lo
+                wanted.append((q, rng(r.choice([None, lo]), r.choice([None, hi]) if lo != hi else None)))
+            out.setdefault(pk, {})[order(pk[0], v)] = tuple(wanted)
+    return out
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+@pytest.mark.parametrize("seed", range(120))
+def test_rules_3_and_4_hold_with_requirements(policy, seed):
+    r = random.Random(5000 + seed)
+    deployments, releases, advisories, frozen = random_state(r)
+    requires = random_requires(r, releases)
+    day, slots = r.randint(0, 30), r.choice([0, 1, 2, 3, 5, 8, 12, 1000])
+    exposures = exposures_of(deployments, advisories)
+    result = plan3(policy, day, slots, deployments, releases, advisories, requires, exposures, frozen)
+    check_rules3(day, slots, deployments, releases, advisories, requires, exposures, frozen, result)
+
+
+def test_candidate_buys_a_set_worth_more_than_the_singles():
+    """libz on d1 carries an exploited, critical exposure; closing it needs api too (two
+    slots). Two light exposures elsewhere close alone. With two slots the set wins."""
+    deployments = deps(d1=(5, [0], {"libz": "1.0.0", "api": "1.0.0"}),
+                       d2=(1, [0], {"zlib": "1.0.0", "xml": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "2.0.0"], api=["1.0.0", "2.0.0"],
+                    zlib=["1.0.0", "1.1.0"], xml=["1.0.0", "1.1.0"])
+    advisories = {"A": adv("libz", [rng(None, "2.0.0")], severity=95, exploited_day=0),
+                  "B": adv("zlib", [rng(None, "1.1.0")], severity=20),
+                  "C": adv("xml", [rng(None, "1.1.0")], severity=20)}
+    requires = reqs(api={"1.0.0": {"libz": rng("1.0.0", "2.0.0")}})
+    result = plan3("candidate", 0, 2, deployments, releases, advisories, requires)
+    assert sorted(ups(result)) == [("d1", "api", "2.0.0"), ("d1", "libz", "2.0.0")]
+    # the reference walks the singles first and has no slot left for the set
+    assert sorted(ups(plan3("reference", 0, 2, deployments, releases, advisories, requires))) == [
+        ("d2", "xml", "1.1.0"), ("d2", "zlib", "1.1.0")]
