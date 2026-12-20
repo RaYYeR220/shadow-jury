@@ -1,0 +1,17 @@
+{
+  "stage": 1,
+  "outcome": "passed",
+  "closing_sha": "223cbf343829c7cacf6edf7b6fb10cd8f0808e7c",
+  "requirements": {"rows": 53, "added_from_jury_map": 0, "rulings": 13},
+  "work_items": {"engineer": 4, "optimizer": 3, "designer": 5},
+  "candidates": 4,
+  "failed_verdicts": [
+    {"sha": "ca6a446f6c0a53edc459077b6f491c4f18fd029b", "findings": 0, "changed_work": false},
+    {"sha": "ca6a446f6c0a53edc459077b6f491c4f18fd029b", "findings": 0, "changed_work": false},
+    {"sha": "3c93faf4f945174c90ab30fc5432f996baa58bef", "findings": 1, "changed_work": true}
+  ],
+  "jury": {"tests": 434, "seal_versions": 7, "faults_applied": 13, "faults_caught": 13},
+  "external": {"claimed_stage": 1, "escapes": []},
+  "objective": {"scenarios": 8, "broken": 0, "mean_clamped_gain": 43.2, "slowest_s": 0.091},
+  "blockers": []
+}
