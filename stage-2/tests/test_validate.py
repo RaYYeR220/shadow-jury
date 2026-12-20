@@ -116,7 +116,8 @@ def test_reset_duplicate_deployment():
 
 @pytest.mark.parametrize("body", NOT_OBJECTS)
 def test_bodies_must_be_objects(body):
-    for fn in (v.reset, v.tokens, v.release, v.advisory, v.exploited, v.scan, v.change, v.plan):
+    for fn in (v.reset, v.tokens, v.release, v.advisory, v.exploited, v.scan, v.change, v.plan,
+               v.yank, v.freeze):
         refused(fn, body)
 
 
@@ -154,7 +155,11 @@ def test_tokens_invalid(body):
 
 def test_release():
     body = {"package": "libz", "version": "1.10.0", "day": 0}
-    assert v.release(body) == body
+    assert v.release(body) == {"ecosystem": "plain", **body}
+    for eco, text in (("plain", "1.0.0"), ("wren", "1.0.0-rc.1+b.7"), ("heron", "1!2.0rc1"),
+                      ("crane", "2:0.9~rc1-1")):
+        body = {"ecosystem": eco, "package": "libz", "version": text, "day": 3}
+        assert v.release(body) == body
 
 
 @pytest.mark.parametrize("body", [
@@ -170,13 +175,27 @@ def test_release():
     {"package": "libz", "version": "1.0.0", "day": None},
     {"package": "libz", "version": "1.0.0"},
     {"package": "libz", "version": "1.0.0", "day": 0, "extra": 0},
+    {"ecosystem": None, "package": "libz", "version": "1.0.0", "day": 0},
+    {"ecosystem": "", "package": "libz", "version": "1.0.0", "day": 0},
+    {"ecosystem": "Plain", "package": "libz", "version": "1.0.0", "day": 0},
+    {"ecosystem": "npm", "package": "libz", "version": "1.0.0", "day": 0},
+    {"ecosystem": 1, "package": "libz", "version": "1.0.0", "day": 0},
+    {"ecosystem": ["heron"], "package": "libz", "version": "1.0.0", "day": 0},
+    {"ecosystem": "plain", "package": "libz", "version": "2.0", "day": 0},
+    {"ecosystem": "heron", "package": "libz", "version": "1.0.0-rc.1", "day": 0},
+    {"ecosystem": "wren", "package": "libz", "version": "2.0", "day": 0},
+    {"ecosystem": "crane", "package": "libz", "version": "v1", "day": 0},
+    {"ecosystem": "crane", "package": "libz", "version": "1" * 65, "day": 0},
 ])
 def test_release_invalid(body):
     refused(v.release, body)
 
 
 def test_advisory():
-    assert v.advisory(ADVISORY) == ADVISORY
+    assert v.advisory(ADVISORY) == {"ecosystem": "plain", **ADVISORY}
+    heron = with_change(with_change(ADVISORY, ("ecosystem",), "heron"),
+                        ("ranges",), [{"introduced": "2.0.dev1", "fixed": "2.0"}])
+    assert v.advisory(heron) == heron
     open_range = with_change(ADVISORY, ("ranges",), [{"introduced": None, "fixed": None}])
     assert v.advisory(open_range)["ranges"] == [{"introduced": None, "fixed": None}]
     ten = with_change(ADVISORY, ("ranges",), [{"introduced": None, "fixed": "1.0.0"}] * 10)
@@ -207,9 +226,28 @@ def test_advisory():
     (("advisory_id",), "x" * 65),
     (("package",), "Libz"),
     (("day",), -1),
+    (("ecosystem",), None),
+    (("ecosystem",), "pypi"),
+    (("ranges", 0, "fixed"), "1.2.0-rc.1"),          # a wren text in a plain advisory
 ])
 def test_advisory_invalid(path, value):
     refused(v.advisory, with_change(ADVISORY, path, value))
+
+
+@pytest.mark.parametrize("eco, introduced, fixed", [
+    ("heron", "2.0", "2.0.0"),          # the same version: not older
+    ("heron", "2.0", "2.0rc1"),
+    ("crane", "1.2", "1.2-0"),
+    ("crane", "1.0", "1.0~rc1"),
+    ("wren", "1.0.0", "1.0.0-alpha"),
+    ("wren", "1.0.0+a", "1.0.0+b"),
+    ("plain", "1.0", "2.0"),            # not plain versions
+    ("crane", "1.0-rc-1", None),        # two '-': not crane (R2-3)
+])
+def test_advisory_ranges_in_its_ecosystem(eco, introduced, fixed):
+    body = with_change(with_change(ADVISORY, ("ecosystem",), eco),
+                       ("ranges",), [{"introduced": introduced, "fixed": fixed}])
+    refused(v.advisory, body)
 
 
 def test_exploited():
@@ -224,8 +262,18 @@ def test_exploited():
 def test_scan():
     out = v.scan({"day": 4, "packages": [{"package": "zlib", "version": "1.0.0"},
                                          {"package": "abc", "version": "2.0.0"}]})
-    assert out == {"day": 4, "packages": [{"package": "abc", "version": "2.0.0"},
-                                          {"package": "zlib", "version": "1.0.0"}]}
+    assert out == {"day": 4, "packages": [{"ecosystem": "plain", "package": "abc", "version": "2.0.0"},
+                                          {"ecosystem": "plain", "package": "zlib", "version": "1.0.0"}]}
+    mixed = v.scan({"day": 4, "packages": [
+        {"ecosystem": "wren", "package": "libz", "version": "1.0.0-rc.1"},
+        {"package": "libz", "version": "1.0.0"},
+        {"ecosystem": "crane", "package": "libz", "version": "1.0~rc1"},
+        {"ecosystem": "crane", "package": "abc", "version": "1:2"},
+        {"ecosystem": "heron", "package": "libz", "version": "1.0"},
+    ]})
+    assert [(p["ecosystem"], p["package"], p["version"]) for p in mixed["packages"]] == [
+        ("crane", "abc", "1:2"), ("crane", "libz", "1.0~rc1"), ("heron", "libz", "1.0"),
+        ("plain", "libz", "1.0.0"), ("wren", "libz", "1.0.0-rc.1")]
     assert v.scan({"day": 4, "packages": []}) == {"day": 4, "packages": []}
 
 
@@ -237,6 +285,13 @@ def test_scan():
     {"day": 4, "packages": [{"package": "libz"}]},
     {"day": 4, "packages": [{"package": "libz", "version": "1.0.0", "x": 1}]},
     {"day": 4, "packages": [{"package": "libz", "version": "1.0"}]},
+    {"day": 4, "packages": [{"ecosystem": "plain", "package": "libz", "version": "1.0.0"},
+                            {"package": "libz", "version": "1.0.0"}]},
+    {"day": 4, "packages": [{"ecosystem": "heron", "package": "libz", "version": "2.0"},
+                            {"ecosystem": "heron", "package": "libz", "version": "2.0.0"}]},
+    {"day": 4, "packages": [{"ecosystem": "heron", "package": "libz", "version": "1.0.0-1"}]},
+    {"day": 4, "packages": [{"ecosystem": None, "package": "libz", "version": "1.0.0"}]},
+    {"day": 4, "packages": [{"ecosystem": "deb", "package": "libz", "version": "1.0.0"}]},
     {"day": 4, "packages": ["libz"]},
     {"day": 4, "packages": {}},
     {"day": 4, "packages": None},
@@ -275,13 +330,74 @@ def test_plan():
         refused(v.plan, bad)
 
 
+# --- yanks, freezes ---------------------------------------------------------
+
+
+def test_yank():
+    body = {"package": "libz", "version": "1.0.0", "day": 9}
+    assert v.yank(body) == {"ecosystem": "plain", **body}
+    heron = {"ecosystem": "heron", "package": "libz", "version": "2.0.0", "day": 9}
+    assert v.yank(heron) == heron
+
+
+@pytest.mark.parametrize("body", [
+    {"package": "libz", "version": "1.0", "day": 9},
+    {"ecosystem": "heron", "package": "libz", "version": "2.0-1", "day": 9},
+    {"ecosystem": None, "package": "libz", "version": "1.0.0", "day": 9},
+    {"ecosystem": "pip", "package": "libz", "version": "1.0.0", "day": 9},
+    {"package": "libz", "version": "1.0.0"},
+    {"package": "libz", "day": 9},
+    {"version": "1.0.0", "day": 9},
+    {"package": "libz", "version": "1.0.0", "day": 9, "reason": "bad"},
+    {"package": "libz", "version": "1.0.0", "day": -1},
+])
+def test_yank_invalid(body):
+    refused(v.yank, body)
+
+
+FREEZE = {"deployment_id": "d1", "from": 12, "until": 15, "day": 10}
+
+
+def test_freeze():
+    assert v.freeze(FREEZE) == FREEZE
+    same_day = {"deployment_id": "d1", "from": 10, "until": 10, "day": 10}
+    assert v.freeze(same_day) == same_day
+    assert v.freeze({"deployment_id": "d1", "from": 0, "until": 0, "day": 0})["until"] == 0
+
+
+@pytest.mark.parametrize("path, value", [
+    (("from",), 9),                  # before day
+    (("until",), 11),                # before from
+    (("from",), -1),
+    (("until",), -1),
+    (("day",), -1),
+    (("from",), 12.0),
+    (("until",), True),
+    (("day",), "10"),
+    (("from",), None),
+    (("deployment_id",), "d/1"),     # breaks the id pattern: 422 (R2-6)
+    (("deployment_id",), ""),
+    (("deployment_id",), "x" * 65),
+    (("deployment_id",), 1),
+    (("deployment_id",), ...),
+    (("from",), ...),
+    (("until",), ...),
+    (("day",), ...),
+    (("team_id",), "t1"),
+])
+def test_freeze_invalid(path, value):
+    refused(v.freeze, with_change(FREEZE, path, value))
+
+
 # --- exposures query (R-7) --------------------------------------------------
 
 
 def test_exposures_query():
-    assert v.exposures_query({}) == {"deployment_id": None, "limit": 100, "after": None}
+    assert v.exposures_query({}) == {"deployment_id": None, "limit": 100, "after": None, "ecosystem": None}
     out = v.exposures_query({"limit": ["500"], "after": ["d1/A1"], "deployment_id": ["d1"]})
-    assert out == {"deployment_id": "d1", "limit": 500, "after": ("d1", "A1")}
+    assert out == {"deployment_id": "d1", "limit": 500, "after": ("d1", "A1"), "ecosystem": None}
+    for eco in ("plain", "wren", "heron", "crane"):
+        assert v.exposures_query({"ecosystem": [eco]})["ecosystem"] == eco
     assert v.exposures_query({"limit": ["1"]})["limit"] == 1
     assert v.exposures_query({"deployment_id": ["no such/id"]})["deployment_id"] == "no such/id"
 
@@ -293,6 +409,8 @@ def test_exposures_query():
     {"after": ["d 1/A1"]}, {"after": [""]},
     {"limit": ["5", "6"]}, {"deployment_id": ["d1", "d2"]}, {"limit": []},
     {"page": ["2"]},
+    {"ecosystem": [""]}, {"ecosystem": ["Wren"]}, {"ecosystem": ["npm"]}, {"ecosystem": [" plain"]},
+    {"ecosystem": ["plain", "plain"]}, {"ecosystem": ["plain", "wren"]}, {"ecosystem": []},
 ])
 def test_exposures_query_invalid(params):
     with pytest.raises(ValidationError):
