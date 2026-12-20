@@ -44,3 +44,10 @@ by `factory/tools/seal.py make`.
   carry_commit is f75ce7a.
 - Dry run against the accepted stage-2 build (191b9c0): the stage-3 tests fail where stage 3 adds behaviour.
   The tests themselves raised no error other than the missing `requires` and `via` keys.
+
+## v2 (2026-12-20)
+- `limits_check.py` adds reading the past at full volume. At 42,297 open exposures it reads `as_of` 0, 30, 60,
+  90 and 119 for exposures (every page), the summary and a deployment, and holds each to the 1 s limit. It
+  checks that each summary's count matches the exposures listed, and that `as_of` 119 equals the live state.
+  After the SIGKILL restart, the same reads must give the same answers.
+- No sealed test was changed or removed.
