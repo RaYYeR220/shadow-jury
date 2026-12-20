@@ -1,0 +1,3 @@
+{"scenario": "large-601", "group": "large", "control": 154981888, "candidate": 51428363, "broken": null, "slowest_s": 0.012553600128740072}
+{"scenario": "large-602", "group": "large", "control": 108548087, "candidate": 34785038, "broken": null, "slowest_s": 0.00770709989592433}
+{"scenario": "large-603", "group": "large", "control": 198769489, "candidate": 71314853, "broken": null, "slowest_s": 0.021097700111567974}

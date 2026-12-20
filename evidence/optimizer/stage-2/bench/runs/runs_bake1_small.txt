@@ -1,0 +1,19 @@
+seed   401  reference=822352 (1ms, 0s)  cand=495258 (1ms, 0s)  pair=508764 (1ms, 0s)  free=490683 (1ms, 0s)   | gains cand:39.8 pair:38.1 free:40.3
+seed   402  reference=1541943 (1ms, 0s)  cand=1032753 (1ms, 0s)  pair=1009134 (1ms, 0s)  free=1032753 (1ms, 0s)   | gains cand:33.0 pair:34.6 free:33.0
+seed   403  reference=1437454 (2ms, 1s)  cand=1310944 (1ms, 1s)  pair=1317441 (1ms, 0s)  free=1310944 (1ms, 0s)   | gains cand:8.8 pair:8.3 free:8.8
+seed   404  reference=1166693 (1ms, 1s)  cand=885758 (3ms, 1s)  pair=945034 (3ms, 1s)  free=888673 (2ms, 1s)   | gains cand:24.1 pair:19.0 free:23.8
+seed   405  reference=2639982 (2ms, 1s)  cand=1803846 (1ms, 1s)  pair=1956139 (2ms, 1s)  free=1803147 (2ms, 0s)   | gains cand:31.7 pair:25.9 free:31.7
+seed   406  reference=2519516 (1ms, 0s)  cand=1661551 (1ms, 0s)  pair=1676498 (1ms, 0s)  free=1656562 (4ms, 0s)   | gains cand:34.1 pair:33.5 free:34.3
+seed   407  reference=1884980 (1ms, 1s)  cand=1047701 (1ms, 0s)  pair=1107554 (1ms, 0s)  free=1054655 (2ms, 1s)   | gains cand:44.4 pair:41.2 free:44.0
+seed   408  reference=1930924 (1ms, 0s)  cand=1256718 (1ms, 0s)  pair=1277085 (1ms, 0s)  free=1255320 (1ms, 0s)   | gains cand:34.9 pair:33.9 free:35.0
+seed   409  reference=1725785 (1ms, 0s)  cand=1221551 (3ms, 1s)  pair=1187746 (1ms, 0s)  free=1221551 (2ms, 0s)   | gains cand:29.2 pair:31.2 free:29.2
+seed   410  reference=1767358 (1ms, 0s)  cand=1326711 (1ms, 0s)  pair=1340833 (2ms, 0s)  free=1326486 (1ms, 0s)   | gains cand:24.9 pair:24.1 free:24.9
+seed   411  reference=899662 (1ms, 0s)  cand=636331 (1ms, 0s)  pair=644967 (1ms, 0s)  free=635933 (1ms, 0s)   | gains cand:29.3 pair:28.3 free:29.3
+seed   412  reference=1054825 (1ms, 0s)  cand=827844 (1ms, 0s)  pair=850612 (2ms, 0s)  free=813903 (1ms, 0s)   | gains cand:21.5 pair:19.4 free:22.8
+seed   413  reference=1349366 (1ms, 0s)  cand=1035092 (1ms, 0s)  pair=1035822 (1ms, 0s)  free=1033820 (1ms, 0s)   | gains cand:23.3 pair:23.2 free:23.4
+seed   414  reference=1672661 (1ms, 0s)  cand=1020790 (1ms, 0s)  pair=1033690 (2ms, 0s)  free=1020790 (2ms, 1s)   | gains cand:39.0 pair:38.2 free:39.0
+seed   415  reference=1554948 (1ms, 1s)  cand=1153190 (2ms, 0s)  pair=1212520 (2ms, 1s)  free=1154200 (1ms, 0s)   | gains cand:25.8 pair:22.0 free:25.8
+seed   416  reference=1240350 (1ms, 0s)  cand=924957 (2ms, 0s)  pair=939220 (1ms, 0s)  free=925725 (1ms, 0s)   | gains cand:25.4 pair:24.3 free:25.4
+cand: mean clamped gain 29.33 over 16
+pair: mean clamped gain 27.83 over 16
+free: mean clamped gain 29.42 over 16

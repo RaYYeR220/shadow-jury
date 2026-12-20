@@ -1,0 +1,267 @@
+"""Stage-2 policy lab: an in-process stand-in for the Exposure service, just enough of it for
+`world_2.World` to play a quarter, holding its state in the shapes the product planner takes
+(stage-2/app/planner.py) and asking that planner for each plan.
+
+    python lab2.py --seeds 1-10 --policies reference candidate [--family small|large] [--out rows/]
+
+Releases yanked by the feed are left out of `releases`; `frozen` is the set of deployments
+frozen on the plan's day. Versions are ordered by the instrument's own `world_2.order`, so the
+lab measures the planner, not a version parser. A research tool; the bench plays HTTP.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import sys
+import time
+from functools import lru_cache
+from pathlib import Path
+
+sys.path.insert(0, "C:/ws/instruments")
+ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / "stage-2"))
+
+import world_2  # noqa: E402
+
+FIX = ((90, 7), (70, 30), (40, 90), (0, 180))
+
+
+def band(severity):
+    for floor, days in FIX:
+        if severity >= floor:
+            return days
+    return 180
+
+
+@lru_cache(maxsize=None)
+def order(eco, text):
+    return world_2.order(eco, text)
+
+
+def inside(eco, v, ranges):
+    at = order(eco, v)
+    return any((r["introduced"] is None or at >= order(eco, r["introduced"]))
+               and (r["fixed"] is None or at < order(eco, r["fixed"])) for r in ranges)
+
+
+def pk_of(row):
+    return (row.get("ecosystem", "plain"), row["package"])
+
+
+class Fake:
+    """Holds the state a plan needs and answers the World's calls."""
+
+    def __init__(self, decide):
+        self.decide = decide
+        self.slowest = 0.0
+        self.times = []
+
+    def reset(self, body):
+        self.deployments = {d["deployment_id"]: {"criticality": d["criticality"],
+                                                 "windows": list(d["windows"]),
+                                                 "packages": {}}
+                            for d in body["deployments"]}
+        self.all_releases, self.yanked, self.advisories, self.by_package = {}, {}, {}, {}
+        self.open = {d: {} for d in self.deployments}
+        self.freezes = {}
+        self.day = 0
+
+    def close(self):
+        pass
+
+    def releases(self):
+        out = {}
+        for pk, texts in self.all_releases.items():
+            gone = self.yanked.get(pk, set())
+            out[pk] = [t for t in texts if order(pk[0], t) not in gone]
+        return out
+
+    def frozen(self, day):
+        return {d for d, spans in self.freezes.items() if any(a <= day <= b for a, b in spans)}
+
+    def get(self, path, token, **params):
+        rows = []
+        for d in sorted(self.open):
+            for a in sorted(self.open[d]):
+                e = self.open[d][a]
+                adv = self.advisories[a]
+                rows.append({"deployment_id": d, "advisory_id": a, "ecosystem": e["ecosystem"],
+                             "package": e["package"], "version": e["version"],
+                             "opened_day": e["opened_day"], "fix_by": e["fix_by"],
+                             "exploited": adv["exploited_day"] is not None,
+                             "overdue": self.day > e["fix_by"]})
+        return {"exposures": rows, "has_more": False}
+
+    def post(self, path, token, body, key):  # pylint: disable=too-many-return-statements
+        self.day = max(self.day, body["day"])
+        parts = path.strip("/").split("/")
+        if parts[0] == "releases":
+            pk = pk_of(body)
+            rel = self.all_releases.setdefault(pk, [])
+            rel.append(body["version"])
+            rel.sort(key=lambda t: order(pk[0], t))
+            return 201, {}
+        if parts[0] == "yanks":
+            pk = pk_of(body)
+            self.yanked.setdefault(pk, set()).add(order(pk[0], body["version"]))
+            return 200, {}
+        if parts[0] == "freezes":
+            self.freezes.setdefault(body["deployment_id"], []).append((body["from"], body["until"]))
+            return 201, {}
+        if parts[0] == "advisories" and len(parts) == 1:
+            a = body["advisory_id"]
+            pk = pk_of(body)
+            self.advisories[a] = {"ecosystem": pk[0], "package": pk[1], "ranges": body["ranges"],
+                                  "severity": body["severity"], "likelihood": body["likelihood"],
+                                  "exploited_day": None, "published_day": body["day"]}
+            self.by_package.setdefault(pk, []).append(a)
+            for d, dep in self.deployments.items():
+                if pk in dep["packages"]:
+                    self.recompute(d)
+            return 201, {}
+        if parts[0] == "advisories":
+            self.advisories[parts[1]]["exploited_day"] = body["day"]
+            return 200, {}
+        if parts[0] == "deployments" and parts[2] == "scans":
+            self.deployments[parts[1]]["packages"] = {pk_of(p): p["version"]
+                                                      for p in body["packages"]}
+            self.recompute(parts[1])
+            return 200, {}
+        if parts[0] == "deployments" and parts[2] == "changes":
+            dep = self.deployments[parts[1]]
+            for k in ("criticality", "windows"):
+                if k in body:
+                    dep[k] = body[k]
+            return 200, {}
+        if parts[0] == "tokens":
+            return 200, {}
+        if parts[0] == "plans":
+            day, slots = body["day"], body["slots"]
+            started = time.perf_counter()
+            plan = self.decide(day, slots, self)
+            took = time.perf_counter() - started
+            self.times.append(took)
+            self.slowest = max(self.slowest, took)
+            return 201, {"plan": {"day": day, "slots": slots, "upgrades": plan}}
+        raise AssertionError(path)
+
+    def recompute(self, d):
+        packages = self.deployments[d]["packages"]
+        holding = {}
+        for pk, v in packages.items():
+            for a in self.by_package.get(pk, ()):
+                if inside(pk[0], v, self.advisories[a]["ranges"]):
+                    holding[a] = (pk, v)
+        held = self.open[d]
+        for a in [a for a in held if a not in holding]:
+            del held[a]
+        for a, (pk, v) in holding.items():
+            if a in held:
+                held[a]["version"] = v
+            else:
+                adv = self.advisories[a]
+                held[a] = {"deployment_id": d, "advisory_id": a, "ecosystem": pk[0],
+                           "package": pk[1], "version": v, "opened_day": self.day,
+                           "fix_by": self.day + band(adv["severity"])}
+
+
+PRODUCT_ORDER = False     # --product-order: the planner uses app.versions.key, not the instrument
+
+
+def product(policy, module="app.planner"):
+    planner = importlib.import_module(module)
+    planner.set_order(None if PRODUCT_ORDER else order)
+
+    def decide(day, slots, fake):
+        return planner.make_plan(day, slots, policy=policy, deployments=fake.deployments,
+                                 releases=fake.releases(), advisories=fake.advisories,
+                                 open_exposures=fake.open, frozen=fake.frozen(day))
+    return decide
+
+
+FAMILIES = {   # practice families drawn by the Optimizer (sizes only)
+    "default": {},
+    "small": {"deployments": 60, "teams": 4, "packages": 30, "advisories": 120, "days": 45},
+    "wide": {"deployments": 300, "teams": 20, "packages": 100, "advisories": 200, "days": 90},
+    "large": world_2.largest(),
+}
+
+
+def seeds(text):
+    out = []
+    for part in text.split(","):
+        if "-" in part:
+            a, b = part.split("-")
+            out += range(int(a), int(b) + 1)
+        else:
+            out.append(int(part))
+    return out
+
+
+def arms(names):
+    """`name` or `name=module:policy` (module defaults to app.planner, policy to name)."""
+    out = []
+    for n in names:
+        label, _, spec = n.partition("=")
+        module, _, pol = (spec or "app.planner").partition(":")
+        out.append((label, module or "app.planner", pol or label))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seeds", default="1-5")
+    ap.add_argument("--policies", nargs="+", default=["reference", "candidate"])
+    ap.add_argument("--family", default="default")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--product-order", action="store_true")
+    a = ap.parse_args()
+    global PRODUCT_ORDER  # pylint: disable=global-statement
+    PRODUCT_ORDER = a.product_order
+    plan = arms(a.policies)
+    results = {label: {} for label, _, _ in plan}
+    size = FAMILIES[a.family]
+    for seed in seeds(a.seeds):
+        q = world_2.make_quarter(seed, **size)
+        text = json.dumps(q)
+        line = [f"seed {seed:5}"]
+        for label, module, pol in plan:
+            fake = Fake(product(pol, module))
+            started = time.perf_counter()
+            w = world_2.World(json.loads(text), fake)
+            broken = None
+            try:
+                w.play()
+            except world_2.WorldError as err:
+                broken = str(err)[:300]
+            results[label][seed] = (w.result.loss, fake.slowest, broken)
+            line.append(f"{label}={w.result.loss}{' BROKEN' if broken else ''} "
+                        f"({fake.slowest*1000:.0f}ms, {time.perf_counter()-started:.0f}s)")
+            if broken:
+                print("   ", label, broken, flush=True)
+        base = results[plan[0][0]][seed][0]
+        line.append(" | gains " + " ".join(
+            f"{n}:{100*(base-results[n][seed][0])/max(base, 1):.1f}" for n, _, _ in plan[1:]))
+        print("  ".join(line), flush=True)
+    base = plan[0][0]
+    for name, _, _ in plan[1:]:
+        scores = [0 if results[name][s][2] else
+                  max(0, min(1, (results[base][s][0] - results[name][s][0]) / max(results[base][s][0], 1)))
+                  for s in results[base]]
+        print(f"{name}: mean clamped gain {100*sum(scores)/len(scores):.2f} over {len(scores)}")
+    if a.out:
+        out = Path(a.out)
+        out.mkdir(parents=True, exist_ok=True)
+        for name, _, _ in plan[1:]:
+            with open(out / f"{name}-{a.family}.jsonl", "a", encoding="utf-8", newline="\n") as fh:
+                for s in results[base]:
+                    fh.write(json.dumps({"scenario": f"{a.family}-{s}", "group": a.family,
+                                         "control": results[base][s][0],
+                                         "candidate": results[name][s][0],
+                                         "broken": results[name][s][2],
+                                         "slowest_s": results[name][s][1]}) + "\n")
+
+
+if __name__ == "__main__":
+    main()

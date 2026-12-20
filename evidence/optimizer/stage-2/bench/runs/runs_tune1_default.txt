@@ -1,0 +1,13 @@
+seed   801  reference=68953855 (4ms, 8s)  cand=23432959 (3ms, 7s)  r5=23473255 (5ms, 8s)  r10=23942214 (4ms, 7s)  g0=24086051 (3ms, 7s)  g5=23530429 (8ms, 7s)  t14=23432959 (3ms, 7s)  t60=23432959 (5ms, 8s)   | gains cand:66.0 r5:66.0 r10:65.3 g0:65.1 g5:65.9 t14:66.0 t60:66.0
+seed   802  reference=55546636 (7ms, 9s)  cand=19932317 (3ms, 7s)  r5=19773115 (3ms, 7s)  r10=19887014 (6ms, 10s)  g0=19861746 (4ms, 8s)  g5=19904318 (4ms, 7s)  t14=19932317 (6ms, 8s)  t60=19932317 (6ms, 7s)   | gains cand:64.1 r5:64.4 r10:64.2 g0:64.2 g5:64.2 t14:64.1 t60:64.1
+seed   803  reference=46350354 (4ms, 7s)  cand=19073486 (3ms, 6s)  r5=19371155 (6ms, 6s)  r10=18452642 (6ms, 6s)  g0=19551237 (3ms, 7s)  g5=18887053 (6ms, 7s)  t14=19073486 (5ms, 6s)  t60=19073486 (5ms, 6s)   | gains cand:58.8 r5:58.2 r10:60.2 g0:57.8 g5:59.3 t14:58.8 t60:58.8
+seed   804  reference=46883538 (5ms, 7s)  cand=22443188 (3ms, 6s)  r5=22304467 (5ms, 7s)  r10=21927715 (4ms, 6s)  g0=22494469 (5ms, 7s)  g5=22307481 (4ms, 7s)  t14=22301518 (7ms, 6s)  t60=22301518 (4ms, 6s)   | gains cand:52.1 r5:52.4 r10:53.2 g0:52.0 g5:52.4 t14:52.4 t60:52.4
+seed   805  reference=50981938 (3ms, 7s)  cand=17628337 (5ms, 7s)  r5=16737710 (11ms, 9s)  r10=17844505 (6ms, 7s)  g0=18186980 (4ms, 7s)  g5=17810455 (8ms, 7s)  t14=17628337 (9ms, 7s)  t60=17628337 (4ms, 7s)   | gains cand:65.4 r5:67.2 r10:65.0 g0:64.3 g5:65.1 t14:65.4 t60:65.4
+seed   806  reference=43957945 (7ms, 8s)  cand=17268448 (4ms, 7s)  r5=17428158 (5ms, 7s)  r10=17524191 (4ms, 7s)  g0=17562095 (3ms, 6s)  g5=17370170 (3ms, 6s)  t14=17268448 (6ms, 7s)  t60=17268448 (3ms, 6s)   | gains cand:60.7 r5:60.4 r10:60.1 g0:60.0 g5:60.5 t14:60.7 t60:60.7
+cand: mean clamped gain 61.21 over 6
+r5: mean clamped gain 61.42 over 6
+r10: mean clamped gain 61.34 over 6
+g0: mean clamped gain 60.59 over 6
+g5: mean clamped gain 61.21 over 6
+t14: mean clamped gain 61.26 over 6
+t60: mean clamped gain 61.26 over 6

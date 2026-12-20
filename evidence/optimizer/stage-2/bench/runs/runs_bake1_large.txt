@@ -1,0 +1,6 @@
+seed   601  reference=154981888 (12ms, 22s)  cand=51428363 (13ms, 20s)  pair=59438463 (13ms, 24s)  free=49854810 (18ms, 23s)   | gains cand:66.8 pair:61.6 free:67.8
+seed   602  reference=108548087 (11ms, 21s)  cand=34785038 (8ms, 19s)  pair=39465465 (19ms, 22s)  free=33894791 (8ms, 20s)   | gains cand:68.0 pair:63.6 free:68.8
+seed   603  reference=198769489 (9ms, 27s)  cand=71314853 (21ms, 22s)  pair=84801652 (12ms, 21s)  free=70052340 (9ms, 23s)   | gains cand:64.1 pair:57.3 free:64.8
+cand: mean clamped gain 66.30 over 3
+pair: mean clamped gain 60.88 over 3
+free: mean clamped gain 67.12 over 3
