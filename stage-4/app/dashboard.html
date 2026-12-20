@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet exposure · Operations</title>
+<style>
+  :root {
+    --ink: #1a1d21; --muted: #545d68; --line: #c9d0d8; --edge: #6b7480;
+    --surface: #ffffff; --panel: #f5f7f9; --accent: #1f5fbf; --accent-ink: #ffffff;
+    --danger: #a8221a; --danger-bg: #fdecea; --warn: #7a4a00; --warn-bg: #fff3dc;
+    --neutral: #3d4653; --neutral-bg: #eceff3;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background: var(--surface);
+    font: 400 14px/20px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .page { max-width: 1200px; margin: 0 auto; padding: var(--s5) var(--s6) var(--s7); }
+  [hidden] { display: none !important; }
+  h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0; }
+  .lede { color: var(--muted); margin: var(--s1) 0 0; }
+  header { margin-bottom: var(--s5); }
+
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3);
+    padding: var(--s4); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  .field { display: flex; flex-direction: column; gap: var(--s1); }
+  .field-token { flex: 1 1 280px; min-width: 0; }
+  label, .label {
+    font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  input, select, button { font: inherit; font-size: 16px; line-height: 24px; }
+  input, select {
+    height: 40px; padding: 0 var(--s3); color: var(--ink); background: var(--surface);
+    border: 1px solid var(--edge); border-radius: var(--radius); min-width: 0;
+  }
+  select { padding-right: var(--s6); }
+  button {
+    height: 40px; padding: 0 var(--s4); border-radius: var(--radius); cursor: pointer;
+    border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font-weight: 600;
+  }
+  button.primary { background: var(--accent); color: var(--accent-ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .buttons { display: flex; gap: var(--s2); }
+  .asof-row { display: flex; gap: var(--s2); }
+  .asof-row input { width: 112px; }
+  .field-error { margin: var(--s1) 0 0; color: var(--danger); font-size: 12px; line-height: 16px; font-weight: 600; }
+  input[aria-invalid="true"] { border-color: var(--danger); }
+  .past { margin-left: var(--s2); vertical-align: middle; }
+
+  .alert {
+    margin: var(--s4) 0 0; padding: var(--s3) var(--s4); border-radius: var(--radius);
+    border: 1px solid var(--danger); background: var(--danger-bg); color: var(--danger); font-weight: 600;
+  }
+  .alert.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+  .status { margin: var(--s3) 0 0; min-height: 20px; color: var(--muted); }
+
+  .fleet { margin-top: var(--s5); }
+  .asof { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 var(--s3); }
+  .stats {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: var(--s3); margin: 0;
+  }
+  .stat {
+    margin: 0; padding: var(--s4); min-height: 104px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: var(--radius); border-top: 4px solid var(--edge);
+  }
+  .stat dt { margin-bottom: var(--s2); }
+  .stat dd { margin: 0; font-size: 28px; line-height: 32px; font-weight: 600; overflow-wrap: anywhere; }
+  .stat-risk dd { font-size: 40px; line-height: 44px; font-weight: 700; }
+  .stat-risk { border-top-color: var(--ink); }
+  .stat-exploited { border-top-color: var(--danger); }
+  .stat-overdue { border-top-color: var(--warn); }
+  .stat .note { display: block; margin-top: var(--s1); color: var(--muted); }
+
+  .list { margin-top: var(--s6); }
+  .list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+  .list-head h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 var(--s3); }
+  .grid-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) 64px 96px;
+    gap: var(--s3); align-items: center; padding: var(--s2) var(--s3);
+  }
+  .grid-head {
+    background: var(--panel); border: 1px solid var(--line); border-bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .rows { border: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); }
+  .rows > .grid-row + .grid-row { border-top: 1px solid var(--line); }
+  .rows:empty { border-bottom: 0; border-radius: 0; }
+  .cell { overflow-wrap: anywhere; min-width: 0; }
+  .num { text-align: right; }
+  .badge {
+    display: inline-block; padding: 0 var(--s2); border-radius: 999px; font-size: 12px; line-height: 20px;
+    font-weight: 600; background: var(--neutral-bg); color: var(--neutral);
+  }
+  .badge.exploited { background: var(--danger-bg); color: var(--danger); }
+  .badge.overdue { background: var(--warn-bg); color: var(--warn); }
+  .empty {
+    margin: 0; padding: var(--s5) var(--s4); color: var(--muted);
+    border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  @media (max-width: 1023px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 719px) {
+    .page { padding: var(--s4) var(--s4) var(--s6); }
+    .buttons { flex: 1 1 100%; }
+    .buttons button { flex: 1 1 0; }
+    .field-eco, .field-asof { flex: 1 1 100%; }
+    .asof-row input { flex: 1 1 0; width: auto; }
+    .grid-head { display: none; }
+    .rows { border-radius: var(--radius); }
+    .rows:empty { border-color: transparent; }
+    .empty { border-top: 1px solid var(--line); border-radius: var(--radius); }
+    .grid-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--s1) var(--s3); padding: var(--s3); }
+    .cell::before {
+      content: attr(data-label); display: inline; margin-right: var(--s2);
+      font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+    }
+    .grid-row .cell { grid-column: 1 / -1; }
+    .num { text-align: left; }
+    .stat-risk, .stat:last-child { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Fleet exposure</h1>
+    <p class="lede">Operations dashboard: today's risk and the exposures to patch first.</p>
+  </header>
+
+  <form id="open-form" class="controls" autocomplete="off" novalidate>
+    <div class="field field-token">
+      <label for="token">Ops token</label>
+      <input id="token" data-testid="dashboard-token" type="password" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="buttons">
+      <button type="submit" class="primary" data-testid="dashboard-open">Open</button>
+      <button type="button" id="refresh" data-testid="dashboard-refresh">Refresh</button>
+    </div>
+    <div class="field field-eco">
+      <label for="ecosystem">Ecosystem</label>
+      <select id="ecosystem" data-testid="exposures-ecosystem">
+        <option value="">All ecosystems</option>
+        <option value="plain">plain</option>
+        <option value="wren">wren</option>
+        <option value="heron">heron</option>
+        <option value="crane">crane</option>
+      </select>
+    </div>
+    <div class="field field-asof">
+      <label for="as-of">As of day</label>
+      <div class="asof-row">
+        <input id="as-of" data-testid="dashboard-as-of" inputmode="numeric" autocomplete="off" spellcheck="false"
+               placeholder="today" aria-describedby="as-of-error">
+        <button type="button" id="today" data-testid="dashboard-as-of-today">Today</button>
+      </div>
+      <p class="field-error" id="as-of-error" hidden></p>
+    </div>
+  </form>
+
+  <div class="alert" role="alert" data-testid="dashboard-error" hidden></div>
+  <div class="alert warn" role="alert" id="problem" hidden></div>
+  <p class="status" id="status" aria-live="polite">Paste the ops token and choose Open to read the fleet.</p>
+
+  <section class="fleet" id="fleet" aria-labelledby="asof" hidden>
+    <h2 class="asof" id="asof"></h2>
+    <dl class="stats" id="stats"></dl>
+  </section>
+
+  <section class="list" id="list" aria-labelledby="list-title" hidden>
+    <div class="list-head">
+      <h2 id="list-title">Open exposures</h2>
+    </div>
+    <div role="table" aria-labelledby="list-title">
+      <div role="rowgroup">
+        <div role="row" class="grid-row grid-head label">
+          <span role="columnheader">Deployment</span>
+          <span role="columnheader">Advisory</span>
+          <span role="columnheader">Package</span>
+          <span role="columnheader">Version</span>
+          <span role="columnheader">Via</span>
+          <span role="columnheader" class="num">Fix by</span>
+          <span role="columnheader">State</span>
+        </div>
+      </div>
+      <div role="rowgroup" class="rows" id="rows" data-testid="exposures"></div>
+    </div>
+    <p class="empty" id="empty" hidden></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const STATS = [
+    ["risk", "Risk", "stat-risk", "Sum of today's weights of every open exposure"],
+    ["exploited_open", "Exploited open", "stat-exploited", "Open exposures to exploited advisories"],
+    ["overdue", "Overdue", "stat-overdue", "Open exposures past their fix\u2060-\u2060by day"],
+    ["open_exposures", "Open exposures", "", "Across every deployment"],
+  ];
+  const TESTID = {
+    risk: "summary-risk", exploited_open: "summary-exploited-open", overdue: "summary-overdue",
+    open_exposures: "summary-open-exposures",
+  };
+  const PAGE = 50;
+
+  const el = (id) => document.getElementById(id);
+  const form = el("open-form");
+  const tokenInput = el("token");
+  const ecosystem = el("ecosystem");
+  const asOfInput = el("as-of");
+  const asOfError = el("as-of-error");
+  const refused = document.querySelector('[data-testid="dashboard-error"]');
+  const problem = el("problem");
+  const status = el("status");
+  const fleet = el("fleet");
+  const list = el("list");
+  const rows = el("rows");
+  const empty = el("empty");
+
+  let token = null;     // the token of the last Open; Refresh and the filter keep it
+  let sequence = 0;     // only the newest read may change the page
+  let appliedDay = "";  // the as-of text of the last read, so a change event does not read it twice
+
+  function make(tag, attrs, text) {
+    const node = document.createElement(tag);
+    for (const [name, value] of Object.entries(attrs || {})) node.setAttribute(name, value);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function clearFleet() {
+    el("asof").replaceChildren();
+    el("stats").replaceChildren();
+    rows.replaceChildren();
+    fleet.hidden = true;
+    list.hidden = true;
+    empty.hidden = true;
+  }
+
+  function refuse() {
+    clearFleet();
+    problem.hidden = true;
+    refused.textContent = "That token is not the operations token. The dashboard needs the ops token.";
+    refused.hidden = false;
+    status.textContent = "";
+  }
+
+  function fail(message) {
+    clearFleet();
+    refused.hidden = true;
+    refused.textContent = "";
+    problem.textContent = message;
+    problem.hidden = false;
+    status.textContent = "";
+  }
+
+  function integer(value, name) {
+    if (!Number.isInteger(value)) throw new Error("the service sent a malformed " + name);
+    return String(value);
+  }
+
+  function stateOf(exposure) {
+    if (exposure.exploited) return "exploited";
+    if (exposure.overdue) return "overdue";
+    return "open";
+  }
+
+  function exposureRow(x) {
+    const id = "exposure-" + x.deployment_id + "/" + x.advisory_id;
+    const row = make("div", { role: "row", class: "grid-row", "data-testid": id });
+    const state = stateOf(x);
+    const cells = [
+      [x.deployment_id, "Deployment", null, ""],
+      [x.advisory_id, "Advisory", null, ""],
+      [x.ecosystem + " " + x.package, "Package", "-package", ""],
+      [x.version, "Version", "-version", ""],
+      [Array.isArray(x.via) && x.via.length ? x.via.join(", ") : "\u2014", "Via", "-via", ""],
+      [integer(x.fix_by, "fix-by day"), "Fix by", "-due", "num"],
+    ];
+    for (const [text, label, suffix, cls] of cells) {
+      const attrs = { role: "cell", class: ("cell " + cls).trim(), "data-label": label };
+      if (suffix) attrs["data-testid"] = id + suffix;
+      row.append(make("span", attrs, text));
+    }
+    const stateCell = make("span", { role: "cell", class: "cell", "data-label": "State" });
+    stateCell.append(make("span", { class: "badge " + state, "data-testid": id + "-state" }, state));
+    row.append(stateCell);
+    return row;
+  }
+
+  function render(summary, page, chosen, past) {
+    const asof = el("asof");
+    const day = make("span", { "data-testid": "summary-day" }, integer(summary.day, "day"));
+    asof.replaceChildren("Fleet as of day ", day);
+    if (past !== null) asof.append(make("span", { class: "badge past" }, "past view"));
+
+    const stats = STATS.map(([field, label, cls, note]) => {
+      if (field === "risk" && past !== null) note = "Sum of day " + past + "'s weights of every open exposure";
+      const box = make("div", { class: ("stat " + cls).trim() });
+      const dt = make("dt", { class: "label" }, label);
+      const dd = make("dd", { "data-testid": TESTID[field] }, integer(summary[field], label.toLowerCase()));
+      box.append(dt, dd, make("span", { class: "note" }, note));
+      return box;
+    });
+    el("stats").replaceChildren(...stats);
+
+    const shown = (page.exposures || []).slice(0, PAGE);
+    rows.replaceChildren(...shown.map(exposureRow));
+    const where = (chosen ? " in " + chosen : "") + (past !== null ? " at the end of day " + past : "");
+    el("list-title").textContent = "Open exposures" + (chosen ? " · " + chosen : "");
+    empty.textContent = "No open exposures" + where + ".";
+    empty.hidden = shown.length > 0;
+
+    refused.hidden = true;
+    refused.textContent = "";
+    problem.hidden = true;
+    fleet.hidden = false;
+    list.hidden = false;
+
+    const count = shown.length === 1 ? "1 exposure" : shown.length + " exposures";
+    const more = page.has_more ? " (the first " + PAGE + "; more are open)" : "";
+    status.textContent = "Read at " + new Date().toLocaleTimeString() + ". Showing " + count + where + more + ".";
+  }
+
+  async function read(path, bearer) {
+    const response = await fetch(path, { headers: { Authorization: "Bearer " + bearer }, cache: "no-store" });
+    if (response.status === 401 || response.status === 403) return { refused: true };
+    if (!response.ok) {
+      let detail = "";
+      try { detail = (await response.json()).error.message || ""; } catch { detail = ""; }
+      const error = new Error("the service answered " + response.status + (detail ? ": " + detail : ""));
+      error.status = response.status;
+      throw error;
+    }
+    return { body: await response.json() };
+  }
+
+  // The day to read the fleet at: null for today, undefined when not a day (R3-11 form).
+  function pastDay() {
+    const text = asOfInput.value.trim();
+    if (text === "") return null;
+    return /^[0-9]{1,9}$/.test(text) ? String(Number(text)) : undefined;
+  }
+
+  function showAsOfError(message) {
+    asOfError.textContent = message;
+    asOfError.hidden = !message;
+    if (message) asOfInput.setAttribute("aria-invalid", "true");
+    else asOfInput.removeAttribute("aria-invalid");
+  }
+
+  async function load() {
+    const mine = ++sequence;
+    const bearer = token;
+    const chosen = ecosystem.value;
+    const past = pastDay();
+    appliedDay = asOfInput.value;
+    if (!bearer || /[^\x20-\x7e]/.test(bearer)) {   // cannot be sent, so cannot be the ops token
+      refuse();
+      return;
+    }
+    if (past === undefined) {
+      showAsOfError("Enter a day as a whole number, such as 12, or choose Today.");
+      return;
+    }
+    showAsOfError("");
+    status.textContent = "Reading the fleet…";
+    try {
+      const summary = await read("/summary" + (past !== null ? "?as_of=" + past : ""), bearer);
+      if (mine !== sequence) return;
+      if (summary.refused) { refuse(); return; }
+      const query = new URLSearchParams({ limit: String(PAGE) });
+      if (chosen) query.set("ecosystem", chosen);
+      if (past !== null) query.set("as_of", past);
+      const page = await read("/exposures?" + query.toString(), bearer);
+      if (mine !== sequence) return;
+      if (page.refused) { refuse(); return; }
+      render(summary.body, page.body, chosen, past);
+    } catch (error) {
+      if (mine !== sequence) return;
+      if (error.status === 422 && past !== null) {     // a day the service cannot show (R3-6)
+        fail("Day " + past + " cannot be read: it is after the latest day or before the imported history. "
+             + "Choose an earlier day or Today.");
+        return;
+      }
+      // fetch rejects with a TypeError when the service cannot be reached at all.
+      const reason = error instanceof TypeError ? "the service could not be reached" : error.message;
+      fail("Could not read the fleet (" + (reason || "the service could not be reached") + "). Try Refresh.");
+    }
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    token = tokenInput.value;
+    load();
+  });
+  el("refresh").addEventListener("click", () => {
+    if (token === null) token = tokenInput.value;
+    load();
+  });
+  ecosystem.addEventListener("change", () => {
+    if (token !== null) load();
+  });
+  // Enter applies the day with the token already open; it does not re-submit the token form.
+  asOfInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (token !== null) load();
+  });
+  asOfInput.addEventListener("change", () => {
+    if (token !== null && asOfInput.value !== appliedDay) load();
+  });
+  el("today").addEventListener("click", () => {
+    asOfInput.value = "";
+    showAsOfError("");
+    if (token !== null) load();
+  });
+})();
+</script>
+</body>
+</html>
