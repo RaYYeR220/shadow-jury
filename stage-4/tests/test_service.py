@@ -120,7 +120,8 @@ def test_exposure_lifecycle(c):
     assert body["exposures"] == [{"deployment_id": "d1", "advisory_id": "A1",
                                   "ecosystem": "plain", "package": "libz",
                                   "version": "1.0.0", "via": ["libz"], "opened_day": 3,
-                                  "fix_by": 33, "exploited": False, "overdue": False}]
+                                  "fix_by": 33, "exploited": False, "overdue": False,
+                                  "accepted_until": None}]
     # still inside the range: same exposure, new version
     c.post("/deployments/d1/scans", "S", {"day": 5, "packages": [
         {"package": "libz", "version": "1.1.0"}]})

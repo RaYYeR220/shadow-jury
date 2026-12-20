@@ -1,0 +1,112 @@
+[
+ {
+  "path": "/exposures",
+  "query": "as_of=0",
+  "sent": "{\"exposures\":[],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=0",
+  "sent": "{\"day\":0,\"open_exposures\":0,\"overdue\":0,\"exploited_open\":0,\"risk\":0}"
+ },
+ {
+  "path": "/exposures",
+  "query": "as_of=1",
+  "sent": "{\"exposures\":[],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=1",
+  "sent": "{\"day\":1,\"open_exposures\":0,\"overdue\":0,\"exploited_open\":0,\"risk\":0}"
+ },
+ {
+  "path": "/exposures",
+  "query": "as_of=2",
+  "sent": "{\"exposures\":[],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=2",
+  "sent": "{\"day\":2,\"open_exposures\":0,\"overdue\":0,\"exploited_open\":0,\"risk\":0}"
+ },
+ {
+  "path": "/exposures",
+  "query": "as_of=3",
+  "sent": "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"app\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d3\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=3",
+  "sent": "{\"day\":3,\"open_exposures\":4,\"overdue\":0,\"exploited_open\":0,\"risk\":750}"
+ },
+ {
+  "path": "/exposures",
+  "query": "as_of=4",
+  "sent": "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"app\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d3\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=4",
+  "sent": "{\"day\":4,\"open_exposures\":4,\"overdue\":0,\"exploited_open\":2,\"risk\":6150}"
+ },
+ {
+  "path": "/exposures",
+  "query": "as_of=5",
+  "sent": "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"app\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d3\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=5",
+  "sent": "{\"day\":5,\"open_exposures\":4,\"overdue\":0,\"exploited_open\":2,\"risk\":5400}"
+ },
+ {
+  "path": "/exposures",
+  "query": "as_of=6",
+  "sent": "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d3\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=6",
+  "sent": "{\"day\":6,\"open_exposures\":3,\"overdue\":0,\"exploited_open\":1,\"risk\":3150}"
+ },
+ {
+  "path": "/exposures",
+  "query": "as_of=7",
+  "sent": "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d3\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=7",
+  "sent": "{\"day\":7,\"open_exposures\":3,\"overdue\":0,\"exploited_open\":1,\"risk\":3150}"
+ },
+ {
+  "path": "/exposures",
+  "query": "as_of=8",
+  "sent": "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d3\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=8",
+  "sent": "{\"day\":8,\"open_exposures\":3,\"overdue\":0,\"exploited_open\":1,\"risk\":3150}"
+ },
+ {
+  "path": "/exposures",
+  "query": "as_of=9",
+  "sent": "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":true,\"overdue\":false}],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "as_of=9",
+  "sent": "{\"day\":9,\"open_exposures\":2,\"overdue\":0,\"exploited_open\":1,\"risk\":3090}"
+ },
+ {
+  "path": "/exposures",
+  "query": "",
+  "sent": "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"heron\",\"package\":\"api\",\"version\":\"1.0\",\"via\":[\"api\"],\"opened_day\":3,\"fix_by\":183,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":3,\"fix_by\":33,\"exploited\":true,\"overdue\":false}],\"has_more\":false}"
+ },
+ {
+  "path": "/summary",
+  "query": "",
+  "sent": "{\"day\":9,\"open_exposures\":2,\"overdue\":0,\"exploited_open\":1,\"risk\":3090}"
+ }
+]

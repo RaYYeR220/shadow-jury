@@ -60,6 +60,8 @@ DASHBOARD_HEADERS = [
 # nothing else. It guards against foreign or edited documents, not against an attacker.
 EXPORT_KEY = b"exposure-state-export/v1"
 
+LATE = 14            # stage 4: how many days before the highest accepted day a scan may be
+
 
 def role_of(caller: str) -> str:
     return TEAM if caller.startswith("team:") else caller
@@ -81,11 +83,14 @@ ROUTES = [
     Route("POST", r"/yanks", (FEED,), "post_yank"),
     Route("POST", r"/advisories", (FEED,), "post_advisory"),
     Route("POST", r"/advisories/([^/]+)/exploited", (FEED,), "post_exploited"),
+    Route("POST", r"/advisories/([^/]+)/amendments", (FEED,), "post_amendment"),
+    Route("POST", r"/advisories/([^/]+)/withdrawal", (FEED,), "post_withdrawal"),
     Route("GET", r"/advisories/([^/]+)", (OPS,), "get_advisory"),
     Route("POST", r"/deployments/([^/]+)/scans", (SCANNER,), "post_scan"),
     Route("POST", r"/deployments/([^/]+)/changes", (OPS,), "post_change"),
     Route("GET", r"/deployments/([^/]+)", (OPS, TEAM), "get_deployment"),
     Route("POST", r"/freezes", (OPS, TEAM), "post_freeze"),
+    Route("POST", r"/acceptances", (OPS, TEAM), "post_acceptance"),
     Route("GET", r"/exposures", (OPS, TEAM), "get_exposures"),
     Route("POST", r"/plans", (OPS,), "post_plan"),
     Route("GET", r"/summary", (OPS,), "get_summary"),
@@ -151,9 +156,10 @@ class Service:
         self.journal.append(mutation)
 
     def _mutate(self, caller: str, key: str | None, path: str, parsed: Any, day: int,  # pylint: disable=too-many-arguments,too-many-positional-arguments
-                execute: Callable[[], Result]) -> Result:
-        """Steps 5-7 of the §4 order for a valid body: repeated key, stale_time, then the
-        request's own state checks and change (`execute`). `parsed` is the body as sent."""
+                execute: Callable[[], Result], earliest: int | None = None) -> Result:
+        """Steps 5-7 of the §4 order for a valid body: repeated key, stale_time (a `day`
+        before `earliest`, by default the highest accepted day), then the request's own state
+        checks and change (`execute`). `parsed` is the body as sent."""
         key = v.idempotency_key(key)
         canon = canonical(parsed)
         first = self.state.idem.get((caller, key))
@@ -161,9 +167,10 @@ class Service:
             if first["path"] == path and first["body"] == canon:
                 return first["status"], first["raw"].encode("utf-8")      # as first sent
             raise conflict("idempotency_key_reuse", "this key was used for another request")
-        if day < self.state.highest_day:
+        earliest = self.state.highest_day if earliest is None else earliest
+        if day < earliest:
             status, response = 409, conflict(
-                "stale_time", f"day {day} is before day {self.state.highest_day}").body()
+                "stale_time", f"day {day} is before day {earliest}").body()
         else:
             try:
                 status, response = execute()
@@ -301,11 +308,52 @@ class Service:
         body = v.exploited(parsed)
 
         def execute() -> Result:
-            if self.state.advisories[advisory_id]["exploited_day"] is not None:
+            advisory = self._live_advisory(advisory_id)
+            if advisory["exploited_day"] is not None:
                 raise conflict("already_exploited", "this advisory is already flagged")
-            self._commit({"t": "exploited", "advisory_id": advisory_id, "day": body["day"]})
+            flag = {"t": "exploited", "advisory_id": advisory_id, "day": body["day"]}
+            if body.get("since") is not None:
+                if body["since"] < advisory["published_day"]:
+                    raise conflict("before_publication",
+                                   f"since is before day {advisory['published_day']}, when "
+                                   "the advisory was published")
+                flag["since"] = body["since"]
+            self._commit(flag)
             return 200, {"advisory": self.state.advisory_view(advisory_id)}
         return self._mutate(caller, key, path, parsed, body["day"], execute)
+
+    def post_amendment(self, caller: str, advisory_id: str, *, raw: bytes, key: str | None,
+                       path: str) -> Result:
+        """Stage 4: new `ranges` and/or `severity` from `day` on."""
+        self._advisory(advisory_id)
+        parsed = parse_json(raw)
+        body = v.amendment(parsed, self.state.advisories[advisory_id]["ecosystem"])
+
+        def execute() -> Result:
+            self._live_advisory(advisory_id)
+            self._commit({"t": "amend", "advisory_id": advisory_id, **body})
+            return 200, {"advisory": self.state.advisory_view(advisory_id)}
+        return self._mutate(caller, key, path, parsed, body["day"], execute)
+
+    def post_withdrawal(self, caller: str, advisory_id: str, *, raw: bytes, key: str | None,
+                        path: str) -> Result:
+        """Stage 4: from `day` on the advisory exposes nothing."""
+        self._advisory(advisory_id)
+        parsed = parse_json(raw)
+        body = v.withdrawal(parsed)
+
+        def execute() -> Result:
+            self._live_advisory(advisory_id)
+            self._commit({"t": "withdraw", "advisory_id": advisory_id, "day": body["day"]})
+            return 200, {"advisory": self.state.advisory_view(advisory_id)}
+        return self._mutate(caller, key, path, parsed, body["day"], execute)
+
+    def _live_advisory(self, advisory_id: str) -> dict:
+        advisory = self.state.advisories[advisory_id]
+        if advisory["withdrawn_day"] is not None:
+            raise conflict("withdrawn", f"advisory {advisory_id} was withdrawn on day "
+                           f"{advisory['withdrawn_day']}")
+        return advisory
 
     def get_advisory(self, caller: str, advisory_id: str, *, query: str) -> Result:
         del caller, query
@@ -329,7 +377,8 @@ class Service:
                           "packages": [[p["ecosystem"], p["package"], p["version"]]
                                        for p in body["packages"]]})
             return 200, {"deployment": self.state.deployment_view(deployment_id)}
-        return self._mutate(caller, key, path, parsed, body["day"], execute)
+        earliest = max(self.state.highest_day - LATE, self.state.known_from)
+        return self._mutate(caller, key, path, parsed, body["day"], execute, earliest)
 
     def post_change(self, caller: str, deployment_id: str, *, raw: bytes, key: str | None,
                     path: str) -> Result:
@@ -356,6 +405,25 @@ class Service:
             return 201, {"freeze": freeze}
         return self._mutate(caller, key, path, parsed, body["day"], execute)
 
+    def post_acceptance(self, caller: str, *, raw: bytes, key: str | None, path: str) -> Result:
+        """Stage 4 "Accepted risk": the deployment is named in the body, so, as for a freeze
+        (R2-6), its 404 is a state check, after the key and stale_time."""
+        parsed = parse_json(raw)
+        body = v.acceptance(parsed)
+
+        def execute() -> Result:
+            deployment_id = self._deployment(caller, body["deployment_id"])
+            if body["advisory_id"] not in self.state.open[deployment_id]:
+                raise conflict("not_exposed", f"deployment {deployment_id} has no open "
+                               f"exposure to {body['advisory_id']}")
+            self._commit({"t": "accept", "deployment_id": deployment_id,
+                          "advisory_id": body["advisory_id"], "until": body["until"],
+                          "day": body["day"]})
+            return 201, {"acceptance": {"deployment_id": deployment_id,
+                                        "advisory_id": body["advisory_id"],
+                                        "from": body["day"], "until": body["until"]}}
+        return self._mutate(caller, key, path, parsed, body["day"], execute)
+
     def get_deployment(self, caller: str, deployment_id: str, *, query: str) -> Result:
         self._deployment(caller, deployment_id)
         day = self._as_of(v.as_of_query(parse_qs(query, keep_blank_values=True))["as_of"])
@@ -371,11 +439,26 @@ class Service:
                           f"{self.state.highest_day}")
         return day
 
+    def _known(self, day: int | None, known: int | None) -> int | None:
+        """A valid `known` (stage 4, "Reading what was known"), checked after `as_of`: with
+        `as_of`, a day from it (and from the first day this service knows what it knew) to the
+        highest accepted day; None when absent or the highest accepted day (what is known
+        now); else 422."""
+        if known is None:
+            return None
+        if day is None:
+            raise invalid("known needs as_of")
+        if not max(day, self.state.known_from) <= known <= self.state.highest_day:
+            raise invalid(f"known must be a day from {max(day, self.state.known_from)} to "
+                          f"{self.state.highest_day}")
+        return None if known == self.state.highest_day else known
+
     # --- exposures and summary (§9, §11) ----------------------------------------------
 
     def get_exposures(self, caller: str, *, query: str) -> Result:
         q = v.exposures_query(parse_qs(query, keep_blank_values=True))
         day = self._as_of(q["as_of"])
+        known = self._known(day, q["known"])
         if q["deployment_id"] is not None:
             deployments = [self._deployment(caller, q["deployment_id"])]
         elif role_of(caller) == TEAM:
@@ -389,14 +472,16 @@ class Service:
                                                    q["ecosystem"])
         else:
             rows, more = history.list_exposures(self.state, deployments, q["after"], q["limit"],
-                                                q["ecosystem"], day)
+                                                q["ecosystem"], day, known)
         return 200, {"exposures": rows, "has_more": more}
 
     def get_summary(self, caller: str, *, query: str) -> Result:
         del caller
-        day = self._as_of(v.as_of_query(parse_qs(query, keep_blank_values=True))["as_of"])
+        q = v.summary_query(parse_qs(query, keep_blank_values=True))
+        day = self._as_of(q["as_of"])
+        known = self._known(day, q["known"])
         if day is not None and day != self.state.highest_day:
-            return 200, history.summary(self.state, day)
+            return 200, history.summary(self.state, day, known)
         if self._summary is None or self._summary[0] != self.state.seq:
             self._summary = (self.state.seq, self.state.summary())
         return 200, dict(self._summary[1])
@@ -455,11 +540,13 @@ class Service:
             planning, self._planning = self._planning, None
             planning.set_result(None)
         try:              # no await from here on: the commit follows the plan directly
-            return self._mutate(payload.caller, payload.key, payload.path, payload.parsed,
-                                payload.day,
-                                lambda: self._commit_plan(payload.day, payload.slots, upgrades))
+            result = self._mutate(payload.caller, payload.key, payload.path, payload.parsed,
+                                  payload.day,
+                                  lambda: self._commit_plan(payload.day, payload.slots, upgrades))
         except ApiError as error:
             return error.status, error.body()
+        self.journal.write_now()
+        return result
 
 
 def _sign(version: int, encoded: bytes) -> str:
@@ -478,10 +565,11 @@ def _read_dashboard() -> bytes | None:
 
 
 def _verified(raw: bytes) -> tuple[State, bytes]:
-    """The state of a document this service exported, now or as stage 1 (format version 1,
-    R2-7), and the canonical bytes of its state as version 2; 422 for anything else. orjson
-    first; the standard library when orjson could not read it exactly (an integer beyond 64
-    bits comes back from orjson as a float, and the signature fails)."""
+    """The state of a document this service exported, now or as stage 1, 2 or 3 (format
+    versions 1 to 3, R2-7, R3-8, stage 4 "Upgrades"), and the canonical bytes of its state in
+    the current version; 422 for
+    anything else. orjson first; the standard library when orjson could not read it exactly
+    (an integer beyond 64 bits comes back from orjson as a float, and the signature fails)."""
     for loads in decoders():
         try:
             doc = loads(raw)
@@ -489,7 +577,7 @@ def _verified(raw: bytes) -> tuple[State, bytes]:
             continue
         if not isinstance(doc, dict) or set(doc) != {"format", "version", "state", "signature"} \
                 or doc["format"] != FORMAT or type(doc["version"]) is not int \
-                or doc["version"] not in (1, 2, FORMAT_VERSION) \
+                or doc["version"] not in (1, 2, 3, FORMAT_VERSION) \
                 or not isinstance(doc["signature"], str):
             raise invalid("not a document this service exported")
         encoded = encode(doc["state"])

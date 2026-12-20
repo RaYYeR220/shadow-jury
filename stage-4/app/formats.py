@@ -1,13 +1,19 @@
 """Reading state written by earlier versions of the service.
 
 A state document (snapshot, export) carries a format version: 1 from stage 1, 2 from stage 2,
-3 now. `upgrade_state` turns any of them into a version-3 document; `upgrade_mutation` does
-the same for a journal line. Every later version reads every earlier one.
+3 from stage 3, 4 now. `upgrade_state` turns any of them into a version-4 document;
+`upgrade_mutation` does the same for a journal line. Every later version reads every earlier
+one.
 
 - 1 → 2: every package is in `plain`; completed responses become the text stage 1 sent.
 - 2 → 3: releases require nothing, so every package a deployment runs is top-level and an
   exposure's `via` is its own package; exposures become intervals; the past before the
   document's highest day is not known (`history_from`).
+- 3 → 4: no advisory was amended or withdrawn and nothing was accepted; an exploit flag's day
+  is the exploit's; an exposure's fix-by day follows its advisory's severity on the day read,
+  so it is no longer kept; day summaries are worked out from the intervals again. Every
+  earlier moment is ordered before any later one (`order` 0), no scan was late, and what was
+  known can be read, and a scan dated, from the document's highest day on (`known_from`).
 """
 from __future__ import annotations
 
@@ -16,19 +22,21 @@ from typing import Any
 from .jsonio import response_text
 
 PLAIN = "plain"
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 
 
 def upgrade_state(version: int, state: dict) -> dict:
-    """A state document of format `version` as a version-3 one (a new dict; `state` is not
+    """A state document of format `version` as a version-4 one (a new dict; `state` is not
     changed). ValueError for an unknown version; KeyError/TypeError/ValueError for a
     malformed document."""
     if version == FORMAT_VERSION:
         return state
     if version == 1:
-        return _from_2(_from_1(state))
+        return _from_3(_from_2(_from_1(state)))
     if version == 2:
-        return _from_2(state)
+        return _from_3(_from_2(state))
+    if version == 3:
+        return _from_3(state)
     raise ValueError(f"unknown state format version {version!r}")
 
 
@@ -71,6 +79,27 @@ def _from_2(state: dict) -> dict:
             grouped[d], key=lambda i: (i["opened_day"], i["advisory_id"]))],
         "day_summaries": [],
         "history_from": state["highest_day"],
+    }
+
+
+def _from_3(state: dict) -> dict:
+    rest = {k: v for k, v in state.items() if k != "day_summaries"}
+    advisories = state["advisories"]
+    return {
+        **rest,
+        "advisories": [{**a, "amended_day": None, "withdrawn_day": None} for a in advisories],
+        "revisions": [[a["advisory_id"], a["published_day"], 0, a["ranges"], a["severity"]]
+                      for a in advisories],
+        "withdrawals": [],
+        "flags": [[a["advisory_id"], a["exploited_day"]] for a in advisories
+                  if a["exploited_day"] is not None],
+        "exposures": [{k: v for k, v in i.items() if k != "fix_by"}
+                      for i in state["exposures"]],
+        "superseded": [],
+        "scans": [{**s, "order": 0, "received": s["day"]} for s in state["scans"]],
+        "acceptances": [],
+        "known_from": state["highest_day"],
+        "order": 0,
     }
 
 

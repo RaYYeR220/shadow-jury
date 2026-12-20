@@ -82,14 +82,14 @@ class Journal:
         """The state on disk: the snapshot with its journal replayed. Leaves a fresh snapshot
         and an empty journal behind."""
         snapshot = self.dir / "snapshot.json"
-        state, earlier = State(), False
+        state, version = State(), FORMAT_VERSION
         if snapshot.exists():
             with paused_gc():
                 doc = json.loads(snapshot.read_bytes())
                 if doc["format"] != FORMAT:
                     raise ValueError(f"{snapshot} is not an {FORMAT} snapshot")
                 self.generation = doc["generation"]
-                earlier = doc["version"] < FORMAT_VERSION
+                version = doc["version"]
                 state = State.load(upgrade_state(doc["version"], doc["state"]))
         log = self._log_path(self.generation)
         if log.exists():
@@ -99,8 +99,8 @@ class Journal:
                     if mutation is None:
                         break                      # a torn tail: never acknowledged
                     state.apply(upgrade_mutation(mutation))
-        if earlier:
-            state.start_history()
+        if version < FORMAT_VERSION:
+            state.start_history(version)
         self.compact(state)
         return state
 
@@ -113,6 +113,22 @@ class Journal:
         self.pending.append(_encode(mutation))
         self.appended += 1
         return self.appended
+
+    def write_now(self) -> None:
+        """Make every appended mutation durable before returning, on the calling (event loop)
+        thread, unless a group flush is under way (it would then write after this, out of
+        order; `wait` covers that case). For a rare commit that must not queue behind busy
+        reads for its flush: a plan's."""
+        if self.flushing or not self.pending:
+            return
+        batch, self.pending = self.pending, []
+        target = self.appended
+        try:
+            self._write(batch, self.generation)
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            self._release(target, error)
+            raise
+        self._release(target)
 
     async def wait(self, seq: int | None = None) -> None:
         """Return once mutations up to `seq` (default: all appended) are durable."""

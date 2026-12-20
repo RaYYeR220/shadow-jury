@@ -161,7 +161,7 @@ def test_reset_starts_the_quarter_over_with_history(c):
                   raw=(FIXTURES / "stage2-export.json").read_bytes()) == (204, None)
     assert code(c.get("/summary", "O", "as_of=0")) == (422, "validation_failed")
     assert c.call("POST", "/_test/reset", body=RESET) == (204, None)
-    assert c.service.state.history_from == 0 and not c.service.state.day_summaries
+    assert c.service.state.history_from == 0 and c.service.state.known_from == 0
     assert c.get("/summary", "O", "as_of=0")[1]["day"] == 0
 
 
@@ -220,7 +220,7 @@ def test_start_on_a_stage2_data_directory(tmp_path):
     imported = Client(tmp_path / "imported")
     imported.call("POST", "/_test/import", raw=(FIXTURES / "stage2-export.json").read_bytes())
     assert client.call("GET", "/_test/export")[1] == imported.call("GET", "/_test/export")[1]
-    assert json.loads((data / "snapshot.json").read_bytes())["version"] == 3
+    assert json.loads((data / "snapshot.json").read_bytes())["version"] == 4
     assert client.service.state.history_from == 8
 
 
@@ -229,7 +229,7 @@ def test_start_on_an_earlier_data_directory_starts_history(tmp_path):
     shutil.copytree(FIXTURES / "stage1-data", data)
     client = Client(data)
     state = client.service.state
-    assert state.history_from == state.highest_day and not state.day_summaries
+    assert state.history_from == state.highest_day == state.known_from
 
 
 def _brute_force(state, running, moved):
@@ -256,14 +256,30 @@ def test_breaks_agrees_with_the_rule_on_random_sets(c):
                 for o in others])
     scan(c, "d1", [("wren", n, "1.0.0") for n in names[:5]])
     state = c.service.state
-    for _ in range(400):
+    for _ in range(1500):
         plan = Plan(state, 3, 100)
         plan.moves["d1"] = {("wren", n): rng.choice(versions[1:])
                             for n in rng.sample(names[:5], rng.randint(0, 2))}
         chosen = [(("wren", n), rng.choice(list(state.released[("wren", n)])))
                   for n in rng.sample([n for n in names[:5] if ("wren", n) not in
                                        plan.moves["d1"]], rng.randint(1, 2))]
-        running = {**state.deployments["d1"]["packages"], **plan.moves["d1"],
-                   **{p: state.released[p][k] for p, k in chosen}}
+        before = {**state.deployments["d1"]["packages"], **plan.moves["d1"]}
+        if _brute_force(state, before, set(plan.moves["d1"])):
+            continue                  # a plan never holds moves that break rule 3 already
+        running = {**before, **{p: state.released[p][k] for p, k in chosen}}
         moved = set(plan.moves["d1"]) | {p for p, _ in chosen}
         assert (plan.breaks("d1", chosen) is not None) == _brute_force(state, running, moved)
+
+
+def test_a_plan_is_durable_when_its_answer_is_ready(c):
+    """The plan's commit is written and synced before the answer, without queueing behind
+    reads for a group flush; a restart keeps it."""
+    import asyncio  # pylint: disable=import-outside-toplevel
+    spec_example(c)
+    journal = c.service.journal
+    status, _ = asyncio.run(c.service.handle_async(
+        "POST", "/plans", "", {"authorization": "Bearer O", "idempotency-key": "p1"},
+        json.dumps({"day": 3, "slots": 3}).encode()))
+    assert status == 201 and not journal.pending and journal.durable == journal.appended
+    c.restart()
+    assert c.service.state.plans[3]["slots"] == 3
