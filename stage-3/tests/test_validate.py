@@ -155,11 +155,11 @@ def test_tokens_invalid(body):
 
 def test_release():
     body = {"package": "libz", "version": "1.10.0", "day": 0}
-    assert v.release(body) == {"ecosystem": "plain", **body}
+    assert v.release(body) == {"ecosystem": "plain", **body, "requires": []}
     for eco, text in (("plain", "1.0.0"), ("wren", "1.0.0-rc.1+b.7"), ("heron", "1!2.0rc1"),
                       ("crane", "2:0.9~rc1-1")):
         body = {"ecosystem": eco, "package": "libz", "version": text, "day": 3}
-        assert v.release(body) == body
+        assert v.release(body) == {**body, "requires": []}
 
 
 @pytest.mark.parametrize("body", [
@@ -393,9 +393,11 @@ def test_freeze_invalid(path, value):
 
 
 def test_exposures_query():
-    assert v.exposures_query({}) == {"deployment_id": None, "limit": 100, "after": None, "ecosystem": None}
+    assert v.exposures_query({}) == {"deployment_id": None, "limit": 100, "after": None, "ecosystem": None,
+                                     "as_of": None}
     out = v.exposures_query({"limit": ["500"], "after": ["d1/A1"], "deployment_id": ["d1"]})
-    assert out == {"deployment_id": "d1", "limit": 500, "after": ("d1", "A1"), "ecosystem": None}
+    assert out == {"deployment_id": "d1", "limit": 500, "after": ("d1", "A1"), "ecosystem": None,
+                   "as_of": None}
     for eco in ("plain", "wren", "heron", "crane"):
         assert v.exposures_query({"ecosystem": [eco]})["ecosystem"] == eco
     assert v.exposures_query({"limit": ["1"]})["limit"] == 1
@@ -411,7 +413,84 @@ def test_exposures_query():
     {"page": ["2"]},
     {"ecosystem": [""]}, {"ecosystem": ["Wren"]}, {"ecosystem": ["npm"]}, {"ecosystem": [" plain"]},
     {"ecosystem": ["plain", "plain"]}, {"ecosystem": ["plain", "wren"]}, {"ecosystem": []},
+    {"as_of": [""]}, {"as_of": ["-1"]}, {"as_of": ["1.0"]}, {"as_of": ["x"]}, {"as_of": [" 3"]},
+    {"as_of": ["3", "3"]}, {"as_of": ["1234567890"]}, {"as_of": ["+3"]}, {"as_of": ["1e3"]},
+    {"limit": ["0"], "as_of": ["x"]},
 ])
 def test_exposures_query_invalid(params):
     with pytest.raises(ValidationError):
         v.exposures_query(params)
+
+
+# --- stage 3: requires and as_of ---------------------------------------------
+
+
+REQ = {"package": "libz", "range": {"introduced": "1.2.0", "fixed": "2.0.0"}}
+
+
+def test_release_requires():
+    body = {"ecosystem": "wren", "package": "app", "version": "2.1.0", "day": 3, "requires": [REQ]}
+    assert v.release(body) == body
+    assert v.release({**body, "requires": []})["requires"] == []
+    ten = [{"package": f"lib{n}", "range": {"introduced": None, "fixed": None}} for n in range(10)]
+    assert len(v.release({**body, "requires": ten})["requires"]) == 10
+    heron = {"ecosystem": "heron", "package": "app", "version": "2.0", "day": 0,
+             "requires": [{"package": "libz", "range": {"introduced": "1.0rc1", "fixed": "1.0"}}]}
+    assert v.release(heron)["requires"] == heron["requires"]
+
+
+@pytest.mark.parametrize("requires", [
+    None,
+    {},
+    "libz",
+    [REQ, REQ],                                                    # a package at most once
+    [{"package": "app", "range": {"introduced": None, "fixed": None}}],   # not the release's own
+    [{"package": f"lib{n}", "range": {"introduced": None, "fixed": None}} for n in range(11)],
+    [{"package": "libz"}],
+    [{"range": {"introduced": None, "fixed": None}}],
+    [{"package": "libz", "range": {"introduced": None, "fixed": None}, "x": 1}],
+    [{"package": "LibZ", "range": {"introduced": None, "fixed": None}}],
+    [{"package": "libz", "range": {"introduced": "2.0.0", "fixed": "1.0.0"}}],
+    [{"package": "libz", "range": {"introduced": "1.0.0", "fixed": "1.0.0+b"}}],   # same version
+    [{"package": "libz", "range": {"introduced": "1.0", "fixed": None}}],          # not wren
+    [{"package": "libz", "range": [None, None]}],
+    [{"package": "libz", "range": {"introduced": None}}],
+])
+def test_release_requires_invalid(requires):
+    refused(v.release, {"ecosystem": "wren", "package": "app", "version": "2.1.0", "day": 3,
+                        "requires": requires})
+
+
+def test_yank_takes_no_requires():
+    refused(v.yank, {"package": "libz", "version": "1.0.0", "day": 3, "requires": []})
+
+
+def test_as_of():
+    assert v.exposures_query({"as_of": ["0"]})["as_of"] == 0
+    assert v.exposures_query({"as_of": ["41"], "ecosystem": ["heron"]})["as_of"] == 41
+    assert v.as_of_query({}) == {"as_of": None}
+    assert v.as_of_query({"as_of": ["7"]}) == {"as_of": 7}
+    assert v.as_of_query({"as_of": ["999999999"]}) == {"as_of": 999999999}
+    assert v.as_of_query({"as_of": ["07"]}) == {"as_of": 7}               # R3-11: like limit
+    assert v.exposures_query({"as_of": ["00"]})["as_of"] == 0
+    assert v.as_of_query({"other": ["x", "y"]}) == {"as_of": None}     # ignored, as in stages 1-2
+    for bad in ({"as_of": [""]}, {"as_of": ["-1"]}, {"as_of": ["7", "8"]}, {"as_of": ["7.0"]},
+                {"as_of": ["1e3"]}, {"as_of": ["+3"]}, {"as_of": [" 3"]}, {"as_of": ["1234567890"]},
+                {"as_of": []}):
+        with pytest.raises(ValidationError):
+            v.as_of_query(bad)
+
+
+def test_exposures_query_checks_limit_before_as_of():
+    with pytest.raises(ValidationError, match="limit"):
+        v.exposures_query({"limit": ["0"], "as_of": ["-1"]})
+    with pytest.raises(ValidationError, match="after"):
+        v.exposures_query({"after": ["d1"], "as_of": ["-1"]})
+    with pytest.raises(ValidationError, match="as_of"):
+        v.exposures_query({"as_of": ["-1"], "ecosystem": ["npm"]})
+
+
+def test_requires_on_a_never_released_package_is_fine():
+    out = v.release({"package": "app", "version": "1.0.0", "day": 0,
+                     "requires": [{"package": "never-released", "range": {"introduced": None, "fixed": None}}]})
+    assert out["requires"][0]["package"] == "never-released"

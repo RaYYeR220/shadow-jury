@@ -19,7 +19,8 @@ _PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}", re.ASCII)
 _LIMIT_RE = re.compile(r"[0-9]{1,9}", re.ASCII)
 
 TOKEN_ROLES = ("feed", "scanner")
-EXPOSURES_PARAMS = ("deployment_id", "limit", "after", "ecosystem")
+EXPOSURES_PARAMS = ("deployment_id", "limit", "after", "ecosystem", "as_of")
+MAX_REQUIRES = 10
 
 
 class ValidationError(Exception):
@@ -196,9 +197,27 @@ def _release_fields(body: Any) -> Dict[str, Any]:
     }
 
 
+def _requires(value: Any, ecosystem: str, own: str) -> List[Dict[str, Any]]:
+    """Stage 3 "Requirements": up to 10, each another package of the release's ecosystem,
+    at most once, with a range in that ecosystem's order."""
+    out = []
+    for item in _list(value, "requires", 0, MAX_REQUIRES):
+        _fields(item, "requirement", ("package", "range"))
+        package = _package(item["package"])
+        if package == own:
+            raise ValidationError("a requirement names a package other than the release's own")
+        out.append({"package": package, "range": _range(item["range"], ecosystem)})
+    _distinct([r["package"] for r in out], "required packages")
+    return out
+
+
 def release(body: Any) -> Dict[str, Any]:
-    """``POST /releases``: ``{"ecosystem", "package", "version", "day"}``."""
-    return _release_fields(body)
+    """``POST /releases``: ``{"ecosystem", "package", "version", "day", "requires"}``;
+    ``requires`` is ``[]`` when the request has none."""
+    _fields(body, "body", ("package", "version", "day"), ("ecosystem", "requires"))
+    fields = _release_fields({k: v for k, v in body.items() if k != "requires"})
+    fields["requires"] = _requires(body.get("requires", []), fields["ecosystem"], fields["package"])
+    return fields
 
 
 def yank(body: Any) -> Dict[str, Any]:
@@ -279,16 +298,40 @@ def plan(body: Any) -> Dict[str, Any]:
 # --- query parameters -------------------------------------------------------
 
 
+def _once(params: Mapping[str, List[str]], allowed: Tuple[str, ...]) -> None:
+    for name, values in params.items():
+        if name not in allowed:
+            raise ValidationError(f"unknown query parameter {name!r}")
+        if len(values) != 1:
+            raise ValidationError(f"query parameter {name!r} must be given once")
+
+
+def _as_of(params: Mapping[str, List[str]]) -> Optional[int]:
+    """Stage 3 "Reading the past" (R3-6 as amended by R3-11): parsed exactly like ``limit``,
+    1 to 9 decimal digits (``07`` is 7). Whether it is at most the highest accepted day
+    (and at least the import floor, R3-8) is the core's check, also 422."""
+    if "as_of" not in params:
+        return None
+    if len(params["as_of"]) != 1:
+        raise ValidationError("query parameter 'as_of' must be given once")
+    raw = params["as_of"][0]
+    if not _LIMIT_RE.fullmatch(raw):
+        raise ValidationError("as_of must be a day: an integer from 0 to the highest accepted day")
+    return int(raw)
+
+
+def as_of_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
+    """``GET /summary`` and ``GET /deployments/{id}``: ``as_of``, given at most once.
+    Other parameters are ignored there, as in stages 1 and 2."""
+    return {"as_of": _as_of(params)}
+
+
 def exposures_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
     """``GET /exposures`` (R1.44, R-7, R2-1). ``params`` maps each name to all its values.
 
     ``deployment_id`` comes back as given; whether it exists is a state check.
     """
-    for name, values in params.items():
-        if name not in EXPOSURES_PARAMS:
-            raise ValidationError(f"unknown query parameter {name!r}")
-        if len(values) != 1:
-            raise ValidationError(f"query parameter {name!r} must be given once")
+    _once(params, EXPOSURES_PARAMS)
     limit = 100
     if "limit" in params:
         raw = params["limit"][0]
@@ -301,10 +344,12 @@ def exposures_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
         if len(parts) != 2 or not all(is_id(part) for part in parts):
             raise ValidationError("after must be <deployment_id>/<advisory_id>")
         after = (parts[0], parts[1])
+    as_of = _as_of(params)                                   # checked after limit and after
     ecosystem = None
     if "ecosystem" in params:
         ecosystem = params["ecosystem"][0]
         if ecosystem not in ECOSYSTEMS:
             raise ValidationError("ecosystem must be one of " + ", ".join(ECOSYSTEMS))
     deployment_id = params["deployment_id"][0] if "deployment_id" in params else None
-    return {"deployment_id": deployment_id, "limit": limit, "after": after, "ecosystem": ecosystem}
+    return {"deployment_id": deployment_id, "limit": limit, "after": after, "ecosystem": ecosystem,
+            "as_of": as_of}
