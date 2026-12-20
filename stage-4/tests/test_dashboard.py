@@ -63,6 +63,7 @@ def test_controls_exist_once_with_the_right_elements():
         "exposures": "div",
         "dashboard-as-of": "input",
         "dashboard-as-of-today": "button",
+        "dashboard-known": "input",
     }
     for testid, tag in expected.items():
         found = by_testid(testid)
@@ -111,7 +112,7 @@ def test_every_named_field_is_rendered_by_the_script():
     for testid in ("summary-day", "summary-open-exposures", "summary-overdue",
                    "summary-exploited-open", "summary-risk"):
         assert f'"{testid}"' in HTML, testid
-    for suffix in ("-package", "-version", "-via", "-due", "-state"):
+    for suffix in ("-package", "-version", "-via", "-due", "-state", "-accepted"):
         assert f'"{suffix}"' in HTML, suffix
     assert '"exposure-" + x.deployment_id + "/" + x.advisory_id' in HTML
 
@@ -123,7 +124,9 @@ def test_reads_use_the_bearer_token_and_the_first_fifty():
     assert "const PAGE = 50;" in HTML
     assert 'query.set("ecosystem", chosen)' in HTML
     assert 'query.set("as_of", past)' in HTML
-    assert '"?as_of=" + past' in HTML
+    assert '"as_of=" + past' in HTML
+    assert 'query.set("known", known)' in HTML
+    assert '"&known=" + known' in HTML
 
 
 def test_nothing_is_loaded_from_another_host():
@@ -152,3 +155,20 @@ def test_as_of_control_is_labelled_and_starts_on_today():
     assert "value" not in attrs
     (_, today), = by_testid("dashboard-as-of-today")
     assert today.get("type") == "button"
+
+
+def test_known_control_is_labelled_and_starts_disabled():
+    (_, attrs), = by_testid("dashboard-known")
+    labels = [a for t, a in parsed().elements if t == "label" and a.get("for") == attrs["id"]]
+    assert labels, "the known field needs a visible label"
+    assert "disabled" in attrs, "known is usable only once an as-of day is set (R4-6)"
+    assert "value" not in attrs
+    assert "known-error" in attrs.get("aria-describedby", "")
+
+
+def test_state_keeps_the_three_spec_values_and_acceptance_has_its_own_cell():
+    # stage-2 "Dashboard": -state is exploited, else overdue, else open; an accepted
+    # exposure is never overdue, so acceptance is shown in its own -accepted cell.
+    assert 'if (exposure.exploited) return "exploited";' in HTML
+    assert 'if (exposure.overdue) return "overdue";' in HTML
+    assert '"accepted until day " + integer(x.accepted_until' in HTML

@@ -9,7 +9,7 @@
     --ink: #1a1d21; --muted: #545d68; --line: #c9d0d8; --edge: #6b7480;
     --surface: #ffffff; --panel: #f5f7f9; --accent: #1f5fbf; --accent-ink: #ffffff;
     --danger: #a8221a; --danger-bg: #fdecea; --warn: #7a4a00; --warn-bg: #fff3dc;
-    --neutral: #3d4653; --neutral-bg: #eceff3;
+    --neutral: #3d4653; --neutral-bg: #eceff3; --ok: #1b5e33; --ok-bg: #e3f2e8;
     --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
     --radius: 6px;
   }
@@ -48,11 +48,16 @@
   button.primary { background: var(--accent); color: var(--accent-ink); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .buttons { display: flex; gap: var(--s2); }
-  .asof-row { display: flex; gap: var(--s2); }
+  .asof-row { display: flex; align-items: flex-end; gap: var(--s2); }
   .asof-row input { width: 112px; }
+  input:disabled { background: var(--panel); color: var(--muted); border-color: var(--line); cursor: not-allowed; }
   .field-error { margin: var(--s1) 0 0; color: var(--danger); font-size: 12px; line-height: 16px; font-weight: 600; }
   input[aria-invalid="true"] { border-color: var(--danger); }
   .past { margin-left: var(--s2); vertical-align: middle; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
 
   .alert {
     margin: var(--s4) 0 0; padding: var(--s3) var(--s4); border-radius: var(--radius);
@@ -83,7 +88,7 @@
   .list-head h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 var(--s3); }
   .grid-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) 64px 96px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1.3fr) 56px minmax(0, 1fr) 88px;
     gap: var(--s3); align-items: center; padding: var(--s2) var(--s3);
   }
   .grid-head {
@@ -101,6 +106,7 @@
   }
   .badge.exploited { background: var(--danger-bg); color: var(--danger); }
   .badge.overdue { background: var(--warn-bg); color: var(--warn); }
+  .badge.accepted { background: var(--ok-bg); color: var(--ok); }
   .empty {
     margin: 0; padding: var(--s5) var(--s4); color: var(--muted);
     border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius);
@@ -109,23 +115,27 @@
   @media (max-width: 1023px) {
     .stats { grid-template-columns: 1fr 1fr; }
   }
+  /* Eight columns need about 900px; below that each exposure becomes a labelled card. */
+  @media (max-width: 899px) {
+    .grid-head { display: none; }
+    .rows { border-radius: var(--radius); }
+    .rows:empty { border-color: transparent; }
+    .empty { border-top: 1px solid var(--line); border-radius: var(--radius); }
+    .grid-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s1) var(--s4); padding: var(--s3); }
+    .cell::before {
+      content: attr(data-label); display: inline; margin-right: var(--s2);
+      font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+    }
+    .num { text-align: left; }
+  }
   @media (max-width: 719px) {
     .page { padding: var(--s4) var(--s4) var(--s6); }
     .buttons { flex: 1 1 100%; }
     .buttons button { flex: 1 1 0; }
     .field-eco, .field-asof { flex: 1 1 100%; }
-    .asof-row input { flex: 1 1 0; width: auto; }
-    .grid-head { display: none; }
-    .rows { border-radius: var(--radius); }
-    .rows:empty { border-color: transparent; }
-    .empty { border-top: 1px solid var(--line); border-radius: var(--radius); }
-    .grid-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--s1) var(--s3); padding: var(--s3); }
-    .cell::before {
-      content: attr(data-label); display: inline; margin-right: var(--s2);
-      font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
-    }
+    .asof-row .field { flex: 1 1 0; min-width: 0; }
+    .asof-row input { width: 100%; }
     .grid-row .cell { grid-column: 1 / -1; }
-    .num { text-align: left; }
     .stat-risk, .stat:last-child { grid-column: 1 / -1; }
   }
 </style>
@@ -157,13 +167,22 @@
       </select>
     </div>
     <div class="field field-asof">
-      <label for="as-of">As of day</label>
       <div class="asof-row">
-        <input id="as-of" data-testid="dashboard-as-of" inputmode="numeric" autocomplete="off" spellcheck="false"
-               placeholder="today" aria-describedby="as-of-error">
+        <div class="field">
+          <label for="as-of">As of day</label>
+          <input id="as-of" data-testid="dashboard-as-of" inputmode="numeric" autocomplete="off" spellcheck="false"
+                 placeholder="today" aria-describedby="as-of-error">
+        </div>
+        <div class="field">
+          <label for="known">Known on day</label>
+          <input id="known" data-testid="dashboard-known" inputmode="numeric" autocomplete="off" spellcheck="false"
+                 placeholder="latest" aria-describedby="known-hint known-error" disabled>
+        </div>
         <button type="button" id="today" data-testid="dashboard-as-of-today">Today</button>
       </div>
       <p class="field-error" id="as-of-error" hidden></p>
+      <p class="field-error" id="known-error" hidden></p>
+      <p class="visually-hidden" id="known-hint">Set an as-of day first. Shows that day as the service knew it at the end of this day.</p>
     </div>
   </form>
 
@@ -189,6 +208,7 @@
           <span role="columnheader">Version</span>
           <span role="columnheader">Via</span>
           <span role="columnheader" class="num">Fix by</span>
+          <span role="columnheader">Accepted</span>
           <span role="columnheader">State</span>
         </div>
       </div>
@@ -220,6 +240,8 @@
   const ecosystem = el("ecosystem");
   const asOfInput = el("as-of");
   const asOfError = el("as-of-error");
+  const knownInput = el("known");
+  const knownError = el("known-error");
   const refused = document.querySelector('[data-testid="dashboard-error"]');
   const problem = el("problem");
   const status = el("status");
@@ -230,7 +252,7 @@
 
   let token = null;     // the token of the last Open; Refresh and the filter keep it
   let sequence = 0;     // only the newest read may change the page
-  let appliedDay = "";  // the as-of text of the last read, so a change event does not read it twice
+  let appliedDay = "";  // the as-of and known text of the last read, so a change event does not read it twice
 
   function make(tag, attrs, text) {
     const node = document.createElement(tag);
@@ -293,16 +315,26 @@
       if (suffix) attrs["data-testid"] = id + suffix;
       row.append(make("span", attrs, text));
     }
+    // Accepted risk (stage 4): weighs 0 and is never overdue on the days it covers.
+    const acceptedCell = make("span", { role: "cell", class: "cell", "data-label": "Accepted" });
+    if (x.accepted_until === null || x.accepted_until === undefined) {
+      acceptedCell.append(make("span", { "data-testid": id + "-accepted" }, "\u2014"));
+    } else {
+      acceptedCell.append(make("span", { class: "badge accepted", "data-testid": id + "-accepted" },
+                               "accepted until day " + integer(x.accepted_until, "accepted-until day")));
+    }
+    row.append(acceptedCell);
     const stateCell = make("span", { role: "cell", class: "cell", "data-label": "State" });
     stateCell.append(make("span", { class: "badge " + state, "data-testid": id + "-state" }, state));
     row.append(stateCell);
     return row;
   }
 
-  function render(summary, page, chosen, past) {
+  function render(summary, page, chosen, past, known) {
     const asof = el("asof");
     const day = make("span", { "data-testid": "summary-day" }, integer(summary.day, "day"));
     asof.replaceChildren("Fleet as of day ", day);
+    if (known !== null) asof.append(" as known on day " + known);
     if (past !== null) asof.append(make("span", { class: "badge past" }, "past view"));
 
     const stats = STATS.map(([field, label, cls, note]) => {
@@ -317,7 +349,8 @@
 
     const shown = (page.exposures || []).slice(0, PAGE);
     rows.replaceChildren(...shown.map(exposureRow));
-    const where = (chosen ? " in " + chosen : "") + (past !== null ? " at the end of day " + past : "");
+    const where = (chosen ? " in " + chosen : "") + (past !== null ? " at the end of day " + past : "")
+                  + (known !== null ? " as known on day " + known : "");
     el("list-title").textContent = "Open exposures" + (chosen ? " · " + chosen : "");
     empty.textContent = "No open exposures" + where + ".";
     empty.hidden = shown.length > 0;
@@ -353,11 +386,28 @@
     return /^[0-9]{1,9}$/.test(text) ? String(Number(text)) : undefined;
   }
 
-  function showAsOfError(message) {
-    asOfError.textContent = message;
-    asOfError.hidden = !message;
-    if (message) asOfInput.setAttribute("aria-invalid", "true");
-    else asOfInput.removeAttribute("aria-invalid");
+  // The day the past is read as known on: null when not used, undefined when not a day.
+  function knownDay() {
+    const text = knownInput.value.trim();
+    if (knownInput.disabled || text === "") return null;
+    return /^[0-9]{1,9}$/.test(text) ? String(Number(text)) : undefined;
+  }
+
+  function showFieldError(input, box, message) {
+    box.textContent = message;
+    box.hidden = !message;
+    if (message) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  }
+
+  function showAsOfError(message) { showFieldError(asOfInput, asOfError, message); }
+  function showKnownError(message) { showFieldError(knownInput, knownError, message); }
+
+  // "Known on day" only makes sense with an as-of day (R4-6); without one it is cleared.
+  function syncKnown() {
+    const off = asOfInput.value.trim() === "";
+    knownInput.disabled = off;
+    if (off) { knownInput.value = ""; showKnownError(""); }
   }
 
   async function load() {
@@ -365,7 +415,8 @@
     const bearer = token;
     const chosen = ecosystem.value;
     const past = pastDay();
-    appliedDay = asOfInput.value;
+    const known = knownDay();
+    appliedDay = asOfInput.value + "|" + knownInput.value;
     if (!bearer || /[^\x20-\x7e]/.test(bearer)) {   // cannot be sent, so cannot be the ops token
       refuse();
       return;
@@ -375,20 +426,36 @@
       return;
     }
     showAsOfError("");
+    if (known === undefined) {
+      showKnownError("Enter the day it was known on as a whole number, or leave it empty for the latest.");
+      return;
+    }
+    if (known !== null && Number(known) < Number(past)) {
+      showKnownError("Known on day must be day " + past + " or later.");
+      return;
+    }
+    showKnownError("");
+    const pastQuery = past === null ? "" : "as_of=" + past + (known !== null ? "&known=" + known : "");
     status.textContent = "Reading the fleet…";
     try {
-      const summary = await read("/summary" + (past !== null ? "?as_of=" + past : ""), bearer);
+      const summary = await read("/summary" + (pastQuery ? "?" + pastQuery : ""), bearer);
       if (mine !== sequence) return;
       if (summary.refused) { refuse(); return; }
       const query = new URLSearchParams({ limit: String(PAGE) });
       if (chosen) query.set("ecosystem", chosen);
       if (past !== null) query.set("as_of", past);
+      if (known !== null) query.set("known", known);
       const page = await read("/exposures?" + query.toString(), bearer);
       if (mine !== sequence) return;
       if (page.refused) { refuse(); return; }
-      render(summary.body, page.body, chosen, past);
+      render(summary.body, page.body, chosen, past, known);
     } catch (error) {
       if (mine !== sequence) return;
+      if (error.status === 422 && known !== null) {    // a day the service cannot show (R4-6)
+        fail("Day " + past + " as known on day " + known + " cannot be read: a day is after the latest day "
+             + "or before the imported history. Choose earlier days or Today.");
+        return;
+      }
       if (error.status === 422 && past !== null) {     // a day the service cannot show (R3-6)
         fail("Day " + past + " cannot be read: it is after the latest day or before the imported history. "
              + "Choose an earlier day or Today.");
@@ -412,18 +479,24 @@
   ecosystem.addEventListener("change", () => {
     if (token !== null) load();
   });
-  // Enter applies the day with the token already open; it does not re-submit the token form.
-  asOfInput.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    if (token !== null) load();
-  });
-  asOfInput.addEventListener("change", () => {
-    if (token !== null && asOfInput.value !== appliedDay) load();
-  });
+  // Enter applies the days with the token already open; it does not re-submit the token form.
+  for (const input of [asOfInput, knownInput]) {
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      syncKnown();
+      if (token !== null) load();
+    });
+    input.addEventListener("change", () => {
+      syncKnown();
+      if (token !== null && asOfInput.value + "|" + knownInput.value !== appliedDay) load();
+    });
+  }
+  asOfInput.addEventListener("input", syncKnown);
   el("today").addEventListener("click", () => {
     asOfInput.value = "";
     showAsOfError("");
+    syncKnown();
     if (token !== null) load();
   });
 })();
