@@ -1,0 +1,27 @@
+# Stage 2 report: passed on 191b9c0
+
+- **Closing SHA:** 191b9c001e44345865cb3ab7ae086701a5968695. The verdict is `verdicts/verdict-2.json` (PASS, accept_check exit 0, fresh clone, R-13 trusted authors).
+- **Requirements:** 33 rows, R2.1–R2.33, in `ledger.md`. There are 9 rulings, R2-1..R2-9, in `rulings.md`. The jury map added no rows.
+- **Work items:** five, in `work-items.md`.
+  - Engineer: WI-15, the core. It had one rework round for byte-exact stage-1 replays.
+  - Optimizer: WI-16, the planner and its bench.
+  - Designer: WI-13 (versions and validation), WI-14 (dashboard), and WI-17 (contract probe and dashboard walk).
+- **Candidates:**
+  - C1 0beef3e: FAIL, caused only by four faulty jury tests (heron epoch range; 401 vs 403). Seal v4 fixed the tests, and the product was unchanged.
+  - C2 191b9c0: PASS.
+- **Jury:** the Examiner published seal v4 next to this report.
+  - Suite: 640/640 in-network under 2 vCPU / 3 GiB.
+  - Chromium dashboard walk: 17/17.
+  - Stage-1 regression: 434/434.
+  - Faultproxy: 8 of 9 applied mutants were killed. The survivor shortened the ranges list in GET /advisories/{id}. Its test goes into the stage-3 suite (see `faultproxy.md`).
+- **Limits** at full volume (42,297 open exposures across four ecosystems):
+  - Slowest plan: 0.097 s, with 0 late answers.
+  - Restart after SIGKILL: 1.4–2.1 s.
+  - Slowest import: 1.00 s.
+  - The Engineer separately measured the candidate planner on a 28,827-open state with 50 reads in flight: worst 0.179 s, including after SIGKILL.
+- **Objective:** 8 sealed world_2 quarters against PLANNER=reference. 0 broken, 8/8 wins.
+  - Mean clamped gain: 55.74 (min 35.9).
+  - By family: default 68.3, dense 62.4, largest 62.0, wide 40.3, small 38.2.
+  - Slowest answer: 0.035 s.
+- **External check:** isolated mode passes. It claims stage 2, with stages 1 and 2 passing.
+- **Blockers:** none.
