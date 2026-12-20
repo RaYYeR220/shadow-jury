@@ -1,0 +1,14 @@
+{
+  "room": "b26f7b31-c0bc-4f0c-8495-dfa77fb89d6a",
+  "dispatched_utc": "2026-12-19T19:44:48+00:00",
+  "participants": {
+    "egorivaschenko77/timekeeper": "0cc401a9-2ecc-41ec-815a-6f7b0207dd51",
+    "egorivaschenko77/optimizer": "1ec9956f-c63d-4115-8453-d782c83710d2",
+    "egorivaschenko77/examiner": "29f3f2c1-e5fe-4a72-974d-adb94ed99f1d",
+    "egorivaschenko77/designer": "351726eb-8043-494b-ac4b-987ae135adca",
+    "egorivaschenko77/engineer": "6d499950-13a3-4e2f-8028-930a7f6ffb00",
+    "egorivaschenko77": "e2be23b3-34c9-4dcc-a48a-e7a18ed6820e",
+    "egorivaschenko77/lead": "fe231820-ee69-4fb2-b35b-bb84a9fbc53f"
+  },
+  "sent": "sent to b26f7b31-c0bc-4f0c-8495-dfa77fb89d6a"
+}

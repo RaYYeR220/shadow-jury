@@ -1,0 +1,92 @@
+{
+  "lead": {
+    "workspace": "C:\\ws\\result",
+    "sessions": 1,
+    "models": {
+      "claude-opus-5-5": {
+        "input": 856,
+        "cache_write": 819986,
+        "cache_read": 72021939,
+        "output": 234329,
+        "first": "2026-12-19T19:44:50.709Z",
+        "last": "2026-12-20T07:55:40.840Z",
+        "sessions": 1
+      }
+    },
+    "logs": [
+      ".claude-seats\\projects\\C--ws-result\\47e24245-5965-4048-884a-e5dc157e09c0.jsonl"
+    ]
+  },
+  "engineer": {
+    "workspace": "C:\\ws\\seats\\engineer",
+    "sessions": 1,
+    "models": {
+      "claude-opus-5-5": {
+        "input": 1536,
+        "cache_write": 1750523,
+        "cache_read": 157398335,
+        "output": 732019,
+        "first": "2026-12-19T19:45:24.594Z",
+        "last": "2026-12-20T07:20:12.566Z",
+        "sessions": 1
+      }
+    },
+    "logs": [
+      ".claude-seats\\projects\\C--ws-seats-engineer\\651dd6c2-7df0-443c-84a8-aec25ef83621.jsonl"
+    ]
+  },
+  "optimizer": {
+    "workspace": "C:\\ws\\seats\\optimizer",
+    "sessions": 1,
+    "models": {
+      "claude-opus-5-5": {
+        "input": 1086,
+        "cache_write": 1217850,
+        "cache_read": 111815207,
+        "output": 462937,
+        "first": "2026-12-19T19:45:22.162Z",
+        "last": "2026-12-20T06:02:32.588Z",
+        "sessions": 1
+      }
+    },
+    "logs": [
+      ".claude-seats\\projects\\C--ws-seats-optimizer\\2d9701db-cb57-447c-a43b-80cc1bfeb6a6.jsonl"
+    ]
+  },
+  "designer": {
+    "workspace": "C:\\ws\\seats\\designer",
+    "sessions": 1,
+    "models": {
+      "claude-opus-5-5": {
+        "input": 888,
+        "cache_write": 1589211,
+        "cache_read": 82005797,
+        "output": 446467,
+        "first": "2026-12-19T19:45:27.585Z",
+        "last": "2026-12-20T05:49:27.648Z",
+        "sessions": 1
+      }
+    },
+    "logs": [
+      ".claude-seats\\projects\\C--ws-seats-designer\\d1d66a5e-5ce3-4342-bf20-d104a4222b03.jsonl"
+    ]
+  },
+  "examiner": {
+    "workspace": "C:\\ws\\seats\\examiner",
+    "sessions": 1,
+    "models": {
+      "claude-opus-5-5": {
+        "input": 950,
+        "cache_write": 1199988,
+        "cache_read": 99208000,
+        "output": 488502,
+        "first": "2026-12-19T19:45:29.786Z",
+        "last": "2026-12-20T07:55:40.603Z",
+        "sessions": 1
+      }
+    },
+    "logs": [
+      ".claude-seats\\projects\\C--ws-seats-examiner\\d7d4aba3-9761-4fd1-9d72-91772e0a1ec7.jsonl"
+    ]
+  }
+}

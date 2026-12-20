@@ -1,0 +1,15 @@
+{
+  "workspace": "C:\\ws",
+  "sessions": 5,
+  "models": {
+    "claude-opus-5-5": {
+      "input": 5316,
+      "cache_write": 6577558,
+      "cache_read": 522449278,
+      "output": 2364254,
+      "first": "2026-12-19T19:44:50.709Z",
+      "last": "2026-12-20T07:55:40.840Z",
+      "sessions": 5
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "lead": {
+    "sessions": 1,
+    "totalCost": 25.65,
+    "totalTokens": 73077110,
+    "inputTokens": 856,
+    "outputTokens": 234329,
+    "cacheReadTokens": 72021939,
+    "cacheCreationTokens": 819986,
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "engineer": {
+    "sessions": 1,
+    "totalCost": 60.13,
+    "totalTokens": 159882413,
+    "inputTokens": 1536,
+    "outputTokens": 732019,
+    "cacheReadTokens": 157398335,
+    "cacheCreationTokens": 1750523,
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "optimizer": {
+    "sessions": 1,
+    "totalCost": 41.37,
+    "totalTokens": 113497080,
+    "inputTokens": 1086,
+    "outputTokens": 462937,
+    "cacheReadTokens": 111815207,
+    "cacheCreationTokens": 1217850,
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "designer": {
+    "sessions": 1,
+    "totalCost": 38.05,
+    "totalTokens": 84042363,
+    "inputTokens": 888,
+    "outputTokens": 446467,
+    "cacheReadTokens": 82005797,
+    "cacheCreationTokens": 1589211,
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "examiner": {
+    "sessions": 1,
+    "totalCost": 39.22,
+    "totalTokens": 100897440,
+    "inputTokens": 950,
+    "outputTokens": 488502,
+    "cacheReadTokens": 99208000,
+    "cacheCreationTokens": 1199988,
+    "models": [
+      "claude-opus-5-5"
+    ]
+  }
+}
