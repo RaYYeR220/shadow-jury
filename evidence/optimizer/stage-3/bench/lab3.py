@@ -181,18 +181,24 @@ class Fake:
                            "fix_by": self.day + band(adv["severity"])}
 
 
+DEFAULTS: dict = {}       # module -> its tunable constants as first imported
 PRODUCT_ORDER = False     # --product-order: the planner uses app.versions.key, not the instrument
 
 
 def product(policy, module="app.planner", flags=None):
     planner = importlib.import_module(module)
     planner.set_order(None if PRODUCT_ORDER else order)
-    defaults = {k: getattr(planner, k) for k in (flags or {})}
+    base = DEFAULTS.setdefault(module, {k: v for k, v in vars(planner).items()
+                                        if k.isupper() and isinstance(v, (bool, int, float, str))})
+    flags = flags or {}
+    for k in flags:
+        assert k in base, f"unknown flag {k}"
+    mine = {k: (flags[k] in ("1", "True", "true") if isinstance(v, bool) else type(v)(flags[k]))
+            if k in flags else v for k, v in base.items()}
 
     def decide(day, slots, fake):
-        for k, v in defaults.items():           # each arm's flags, set for its own plans
-            setattr(planner, k, flags[k] in ("1", "True", "true") if isinstance(v, bool)
-                    else type(v)(flags[k]))
+        for k, v in mine.items():     # every arm sets every flag: one arm's never leak into the next
+            setattr(planner, k, v)
         return planner.make_plan(day, slots, policy=policy, deployments=fake.deployments,
                                  releases=fake.releases(), advisories=fake.advisories,
                                  open_exposures=fake.open, frozen=fake.frozen(day),
