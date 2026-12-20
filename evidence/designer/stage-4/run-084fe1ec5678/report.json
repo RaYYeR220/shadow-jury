@@ -1,0 +1,255 @@
+{
+  "sha": "084fe1ec567853b0dcf883b19c07d54852538952",
+  "image": "designer-exposure:084fe1ec5678",
+  "planner": "(unset)",
+  "profile": "interrupted",
+  "build_s": 1.5,
+  "cold_start_upper_bound_s": 1.33,
+  "health": {
+    "start_to_healthy_s": 0.042,
+    "limit_s": 60,
+    "ok": true
+  },
+  "contract": {
+    "ok": true,
+    "checks": 2401,
+    "passed": 2401,
+    "failed": 0,
+    "failures_by_id": [],
+    "crashed_sections": [],
+    "changed_by_stage_4": 0
+  },
+  "walk": {
+    "ok": true,
+    "checks": 533,
+    "failed": [],
+    "shots": [
+      "shots/before-375.png",
+      "shots/refused-375.png",
+      "shots/empty-375.png",
+      "shots/before-768.png",
+      "shots/refused-768.png",
+      "shots/empty-768.png",
+      "shots/before-1280.png",
+      "shots/refused-1280.png",
+      "shots/empty-1280.png",
+      "shots/success-375.png",
+      "shots/success-375-fold.png",
+      "shots/filtered-375.png",
+      "shots/filtered-375-fold.png",
+      "shots/loading-375.png",
+      "shots/loading-375-fold.png",
+      "shots/error-375.png",
+      "shots/success-768.png",
+      "shots/success-768-fold.png",
+      "shots/filtered-768.png",
+      "shots/filtered-768-fold.png",
+      "shots/loading-768.png",
+      "shots/loading-768-fold.png",
+      "shots/error-768.png",
+      "shots/success-1280.png",
+      "shots/success-1280-fold.png",
+      "shots/filtered-1280.png",
+      "shots/filtered-1280-fold.png",
+      "shots/loading-1280.png",
+      "shots/loading-1280-fold.png",
+      "shots/error-1280.png",
+      "shots/stale-375.png",
+      "shots/stale-375-fold.png",
+      "shots/refreshed-375.png",
+      "shots/refreshed-375-fold.png",
+      "shots/stale-768.png",
+      "shots/stale-768-fold.png",
+      "shots/refreshed-768.png",
+      "shots/refreshed-768-fold.png",
+      "shots/stale-1280.png",
+      "shots/stale-1280-fold.png",
+      "shots/refreshed-1280.png",
+      "shots/refreshed-1280-fold.png",
+      "shots/refused-after-open-1280.png",
+      "shots/past-375.png",
+      "shots/past-375-fold.png",
+      "shots/past-filtered-375.png",
+      "shots/past-filtered-375-fold.png",
+      "shots/past-invalid-375.png",
+      "shots/past-invalid-375-fold.png",
+      "shots/past-too-late-375.png",
+      "shots/known-375.png",
+      "shots/known-375-fold.png",
+      "shots/known-invalid-375.png",
+      "shots/known-invalid-375-fold.png",
+      "shots/known-too-late-375.png",
+      "shots/today-375.png",
+      "shots/today-375-fold.png",
+      "shots/past-768.png",
+      "shots/past-768-fold.png",
+      "shots/past-filtered-768.png",
+      "shots/past-filtered-768-fold.png",
+      "shots/past-invalid-768.png",
+      "shots/past-invalid-768-fold.png",
+      "shots/past-too-late-768.png",
+      "shots/known-768.png",
+      "shots/known-768-fold.png",
+      "shots/known-invalid-768.png",
+      "shots/known-invalid-768-fold.png",
+      "shots/known-too-late-768.png",
+      "shots/today-768.png",
+      "shots/today-768-fold.png",
+      "shots/past-1280.png",
+      "shots/past-1280-fold.png",
+      "shots/past-filtered-1280.png",
+      "shots/past-filtered-1280-fold.png",
+      "shots/past-invalid-1280.png",
+      "shots/past-invalid-1280-fold.png",
+      "shots/past-too-late-1280.png",
+      "shots/known-1280.png",
+      "shots/known-1280-fold.png",
+      "shots/known-invalid-1280.png",
+      "shots/known-invalid-1280-fold.png",
+      "shots/known-too-late-1280.png",
+      "shots/today-1280.png",
+      "shots/today-1280-fold.png"
+    ],
+    "day": 29
+  },
+  "memory": "125.7MiB / 3GiB",
+  "play": {
+    "seed": 9301,
+    "profile": "interrupted",
+    "size": {
+      "deployments": 300,
+      "teams": 20,
+      "packages": 85,
+      "advisories": 595,
+      "days": 180
+    },
+    "kill_day": 90,
+    "before_kill": {
+      "day": 90,
+      "calls": 14135,
+      "slowest_s": 0.115
+    },
+    "bursts": [
+      {
+        "label": "mixed round 1.0",
+        "requests": 50,
+        "slowest_s": 0.133,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 1.1",
+        "requests": 50,
+        "slowest_s": 0.12,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 1.2",
+        "requests": 50,
+        "slowest_s": 0.236,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 1.3",
+        "requests": 50,
+        "slowest_s": 0.107,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 1.4",
+        "requests": 50,
+        "slowest_s": 0.116,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "same-key round 1",
+        "requests": 50,
+        "slowest_s": 0.054,
+        "statuses": [
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.0",
+        "requests": 50,
+        "slowest_s": 0.181,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.1",
+        "requests": 50,
+        "slowest_s": 0.116,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.2",
+        "requests": 50,
+        "slowest_s": 0.126,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.3",
+        "requests": 50,
+        "slowest_s": 0.144,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "mixed round 2.4",
+        "requests": 50,
+        "slowest_s": 0.121,
+        "statuses": [
+          200,
+          201
+        ]
+      },
+      {
+        "label": "same-key round 2",
+        "requests": 50,
+        "slowest_s": 0.048,
+        "statuses": [
+          201
+        ]
+      }
+    ],
+    "restart_to_healthy_s": 1.815,
+    "replayed_after_kill": 52,
+    "after_kill": {
+      "days": 180,
+      "calls": 45000,
+      "slowest_s": 0.178,
+      "loss": 894354566
+    },
+    "slowest_any_s": 0.236,
+    "wall_s": 221.7,
+    "problems": [],
+    "ok": true
+  },
+  "service_log_tail": "",
+  "ok": true
+}
