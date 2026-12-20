@@ -2,21 +2,24 @@
 
 Each body function takes the parsed JSON (any type) and returns a normalised
 dict or raises ``ValidationError`` with a readable message (R1.29). Versions stay
-strings; a valid version string is already canonical. State checks (unknown ids,
-unknown releases, stale days, taken tokens) are not made here.
+strings, as the request wrote them; ``versions.key`` decides order and sameness.
+Every record naming a package comes back with its ``ecosystem`` (``plain`` when
+absent, R2-1). State checks (unknown ids, unknown releases, stale days, taken
+tokens) are not made here.
 """
 
 import re
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from . import versions
+from .versions import ECOSYSTEMS
 
 _ID_RE = re.compile(r"[A-Za-z0-9_.:-]{1,64}", re.ASCII)
 _PACKAGE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}", re.ASCII)
 _LIMIT_RE = re.compile(r"[0-9]{1,9}", re.ASCII)
 
 TOKEN_ROLES = ("feed", "scanner")
-EXPOSURES_PARAMS = ("deployment_id", "limit", "after")
+EXPOSURES_PARAMS = ("deployment_id", "limit", "after", "ecosystem")
 
 
 class ValidationError(Exception):
@@ -79,9 +82,17 @@ def _package(value: Any) -> str:
     return value
 
 
-def _version(value: Any, name: str = "version") -> str:
-    if not versions.is_version(value):
-        raise ValidationError(f"{name} must be MAJOR.MINOR.PATCH")
+def _ecosystem(body: Mapping[str, Any]) -> str:
+    """The optional ``ecosystem`` field: absent means ``plain`` (R2-1)."""
+    value = body.get("ecosystem", "plain")
+    if type(value) is not str or value not in ECOSYSTEMS:
+        raise ValidationError("ecosystem must be one of " + ", ".join(ECOSYSTEMS))
+    return value
+
+
+def _version(value: Any, ecosystem: str, name: str = "version") -> str:
+    if not versions.is_version(ecosystem, value):
+        raise ValidationError(f"{name} must be a {ecosystem} version of at most {versions.MAX_LENGTH} characters")
     return value
 
 
@@ -115,11 +126,12 @@ def _windows(value: Any) -> List[int]:
     return items
 
 
-def _range(value: Any) -> Dict[str, Optional[str]]:
+def _range(value: Any, ecosystem: str) -> Dict[str, Optional[str]]:
     _fields(value, "range", ("introduced", "fixed"))
-    introduced = None if value["introduced"] is None else _version(value["introduced"], "introduced")
-    fixed = None if value["fixed"] is None else _version(value["fixed"], "fixed")
-    if introduced is not None and fixed is not None and not versions.key(introduced) < versions.key(fixed):
+    introduced = None if value["introduced"] is None else _version(value["introduced"], ecosystem, "introduced")
+    fixed = None if value["fixed"] is None else _version(value["fixed"], ecosystem, "fixed")
+    if (introduced is not None and fixed is not None
+            and not versions.key(ecosystem, introduced) < versions.key(ecosystem, fixed)):
         raise ValidationError("introduced must be older than fixed")
     return {"introduced": introduced, "fixed": fixed}
 
@@ -173,17 +185,50 @@ def tokens(body: Any) -> Dict[str, Any]:
     return {**caller, "token": _token(body["token"], "token"), "day": _day(body["day"])}
 
 
+def _release_fields(body: Any) -> Dict[str, Any]:
+    _fields(body, "body", ("package", "version", "day"), ("ecosystem",))
+    ecosystem = _ecosystem(body)
+    return {
+        "ecosystem": ecosystem,
+        "package": _package(body["package"]),
+        "version": _version(body["version"], ecosystem),
+        "day": _day(body["day"]),
+    }
+
+
 def release(body: Any) -> Dict[str, Any]:
-    _fields(body, "body", ("package", "version", "day"))
-    return {"package": _package(body["package"]), "version": _version(body["version"]), "day": _day(body["day"])}
+    """``POST /releases``: ``{"ecosystem", "package", "version", "day"}``."""
+    return _release_fields(body)
+
+
+def yank(body: Any) -> Dict[str, Any]:
+    """``POST /yanks``: ``{"ecosystem", "package", "version", "day"}``; the version may be
+    any text of a released version (R2-2), so only its form is checked here."""
+    return _release_fields(body)
+
+
+def freeze(body: Any) -> Dict[str, Any]:
+    """``POST /freezes`` (R2-6): ``day`` <= ``from`` <= ``until``."""
+    _fields(body, "body", ("deployment_id", "from", "until", "day"))
+    deployment_id = _id(body["deployment_id"], "deployment_id")
+    day = _day(body["day"])
+    start = _int(body["from"], "from", 0)
+    until = _int(body["until"], "until", 0)
+    if start < day:
+        raise ValidationError("from must be at least day")
+    if until < start:
+        raise ValidationError("until must be at least from")
+    return {"deployment_id": deployment_id, "from": start, "until": until, "day": day}
 
 
 def advisory(body: Any) -> Dict[str, Any]:
-    _fields(body, "body", ("advisory_id", "package", "ranges", "severity", "likelihood", "day"))
+    _fields(body, "body", ("advisory_id", "package", "ranges", "severity", "likelihood", "day"), ("ecosystem",))
+    ecosystem = _ecosystem(body)
     return {
         "advisory_id": _id(body["advisory_id"], "advisory_id"),
+        "ecosystem": ecosystem,
         "package": _package(body["package"]),
-        "ranges": [_range(item) for item in _list(body["ranges"], "ranges", 1, 10)],
+        "ranges": [_range(item, ecosystem) for item in _list(body["ranges"], "ranges", 1, 10)],
         "severity": _int(body["severity"], "severity", 0, 100),
         "likelihood": _int(body["likelihood"], "likelihood", 0, 1000),
         "day": _day(body["day"]),
@@ -196,14 +241,20 @@ def exploited(body: Any) -> Dict[str, Any]:
 
 
 def scan(body: Any) -> Dict[str, Any]:
-    """``packages`` comes back as ``[{"package", "version"}]`` sorted by package name."""
+    """``packages`` comes back as ``[{"ecosystem", "package", "version"}]`` sorted by
+    ecosystem name, then package name; each (ecosystem, package) appears once."""
     _fields(body, "body", ("day", "packages"))
     packages = []
     for item in _list(body["packages"], "packages", 0):
-        _fields(item, "package entry", ("package", "version"))
-        packages.append({"package": _package(item["package"]), "version": _version(item["version"])})
-    _distinct([p["package"] for p in packages], "packages")
-    packages.sort(key=lambda p: p["package"])
+        _fields(item, "package entry", ("package", "version"), ("ecosystem",))
+        ecosystem = _ecosystem(item)
+        packages.append({
+            "ecosystem": ecosystem,
+            "package": _package(item["package"]),
+            "version": _version(item["version"], ecosystem),
+        })
+    _distinct([(p["ecosystem"], p["package"]) for p in packages], "packages")
+    packages.sort(key=lambda p: (p["ecosystem"], p["package"]))
     return {"day": _day(body["day"]), "packages": packages}
 
 
@@ -229,7 +280,7 @@ def plan(body: Any) -> Dict[str, Any]:
 
 
 def exposures_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
-    """``GET /exposures`` (R1.44, R-7). ``params`` maps each name to all its values.
+    """``GET /exposures`` (R1.44, R-7, R2-1). ``params`` maps each name to all its values.
 
     ``deployment_id`` comes back as given; whether it exists is a state check.
     """
@@ -250,5 +301,10 @@ def exposures_query(params: Mapping[str, List[str]]) -> Dict[str, Any]:
         if len(parts) != 2 or not all(is_id(part) for part in parts):
             raise ValidationError("after must be <deployment_id>/<advisory_id>")
         after = (parts[0], parts[1])
+    ecosystem = None
+    if "ecosystem" in params:
+        ecosystem = params["ecosystem"][0]
+        if ecosystem not in ECOSYSTEMS:
+            raise ValidationError("ecosystem must be one of " + ", ".join(ECOSYSTEMS))
     deployment_id = params["deployment_id"][0] if "deployment_id" in params else None
-    return {"deployment_id": deployment_id, "limit": limit, "after": after}
+    return {"deployment_id": deployment_id, "limit": limit, "after": after, "ecosystem": ecosystem}
