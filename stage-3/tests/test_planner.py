@@ -624,3 +624,21 @@ def test_rules_3_and_4_hold_with_requirements(policy, seed):
     exposures = exposures_of(deployments, advisories)
     result = plan3(policy, day, slots, deployments, releases, advisories, requires, exposures, frozen)
     check_rules3(day, slots, deployments, releases, advisories, requires, exposures, frozen, result)
+
+
+def test_candidate_buys_a_set_worth_more_than_the_singles():
+    """libz on d1 carries an exploited, critical exposure; closing it needs api too (two
+    slots). Two light exposures elsewhere close alone. With two slots the set wins."""
+    deployments = deps(d1=(5, [0], {"libz": "1.0.0", "api": "1.0.0"}),
+                       d2=(1, [0], {"zlib": "1.0.0", "xml": "1.0.0"}))
+    releases = rels(libz=["1.0.0", "2.0.0"], api=["1.0.0", "2.0.0"],
+                    zlib=["1.0.0", "1.1.0"], xml=["1.0.0", "1.1.0"])
+    advisories = {"A": adv("libz", [rng(None, "2.0.0")], severity=95, exploited_day=0),
+                  "B": adv("zlib", [rng(None, "1.1.0")], severity=20),
+                  "C": adv("xml", [rng(None, "1.1.0")], severity=20)}
+    requires = reqs(api={"1.0.0": {"libz": rng("1.0.0", "2.0.0")}})
+    result = plan3("candidate", 0, 2, deployments, releases, advisories, requires)
+    assert sorted(ups(result)) == [("d1", "api", "2.0.0"), ("d1", "libz", "2.0.0")]
+    # the reference walks the singles first and has no slot left for the set
+    assert sorted(ups(plan3("reference", 0, 2, deployments, releases, advisories, requires))) == [
+        ("d2", "xml", "1.1.0"), ("d2", "zlib", "1.1.0")]
